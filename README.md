@@ -1,5 +1,3 @@
-# ppsv
-
 # PPSV
 
 PPSV - People Personal Stars Valuation
