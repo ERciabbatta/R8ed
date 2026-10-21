@@ -39,3 +39,7 @@ Per garantire la veridicità totale delle valutazioni ed evitare scambi di favor
 Vincolo Economico: Il diritto di voto si sblocca solo a transazione o ingaggio realmente registrato sulla piattaforma.
 Check-in Geoguidato: L'attivazione e la chiusura del servizio sul campo avvengono tramite scansione reciproca di un QR Code tra il dispositivo del lavoratore e quello del gestore, certificando la presenza fisica sul posto.
 Ponderazione del Voto: L'algoritmo assegna un peso maggiore ai voti espressi dai gestori storici e dai locali partner, monitorando e segnalando scambi di voti ripetitivi o anomali tra gli stessi account.
+
+*/
+Login per i lavoratori, per i datori e voti a parte per le persone con qr code personale del lavoratore.
+/*
