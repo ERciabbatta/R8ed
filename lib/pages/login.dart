@@ -9,105 +9,120 @@ class Login extends StatefulWidget {
 }
 
 class _LoginState extends State<Login> {
+  static const Color green = Color.fromARGB(255, 31, 111, 92);
+  static const Color dark = Color.fromARGB(255, 20, 32, 28);
+  static const Color grey = Color.fromARGB(255, 92, 107, 102);
+  static const Color background = Color(0xFFF4F7F5);
+
   @override
   Widget build(BuildContext context) {
+    final double height = MediaQuery.of(context).size.height;
+    final double panelHeight = height * 0.45;
+
     return Scaffold(
-      body: SingleChildScrollView(
-        child: Column(
-          children: [
-            SizedBox(
-              width: MediaQuery.of(context).size.width,
-              height: MediaQuery.of(context).size.height / 2,
-              child: Image.asset(
-                "placeholder.png",
-                fit: BoxFit.fill,
-              ),
+      backgroundColor: background,
+      body: Stack(
+        children: [
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: panelHeight - 24,
+            child: Image.asset(
+              "lib/images/placeholder.png",
+              fit: BoxFit.cover,
             ),
-            SizedBox(
-              height: MediaQuery.of(context).size.width / 5,
-            ),
-            Text(
-              "People Personal Stars Valutation",
-              style: GoogleFonts.montserrat(
-                color: Color.fromARGB(255, 31, 111, 92),
-                fontSize: 15,
-              ),
-            ),
-            Padding(
-              padding: EdgeInsets.only(top: 20),
-              child: Text(
-                "Lorem ipsum dolor",
-                style: GoogleFonts.montserrat(
-                  color: Color.fromARGB(255, 20, 32, 28),
-                  fontSize: 35,
+          ),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            height: panelHeight,
+            child: Container(
+              decoration: const BoxDecoration(
+                color: background,
+                borderRadius: BorderRadius.only(
+                  topLeft: Radius.circular(24),
+                  topRight: Radius.circular(24),
                 ),
               ),
-            ),
-            Padding(
-              padding: EdgeInsets.only(top: 20),
-              child: Text(
-                "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Nunc eu ullamcorper sapien. ",
-                style: GoogleFonts.montserrat(
-                  color: Color.fromARGB(255, 92, 107, 102),
-                  fontSize: 25,
-                ),
-              ),
-            ),
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 32,
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 480),
-                  child: FractionallySizedBox(
-                    widthFactor: 0.875,
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        SizedBox(
-                          width: double.infinity,
-                          height: 52,
-                          child: ElevatedButton(
-                            onPressed: () {},
-                            style: ButtonStyle(
-                              backgroundColor: const WidgetStatePropertyAll(
-                                Color.fromARGB(255, 31, 111, 92),
-                              ),
-                              foregroundColor: const WidgetStatePropertyAll(Colors.white),
-                              shape: WidgetStatePropertyAll(
-                                RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(20),
-                                ),
-                              ),
-                            ),
-                            child: Text(
-                              "Inizia",
-                              style: GoogleFonts.montserrat(),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        TextButton(
-                          onPressed: () {},
-                          style: const ButtonStyle(
-                            foregroundColor: WidgetStatePropertyAll(
-                              Color.fromARGB(255, 31, 111, 92),
-                            ),
-                          ),
-                          child: Text(
-                            "Ho già un account",
-                            style: GoogleFonts.montserrat(),
-                          ),
-                        ),
-                      ],
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      "People Personal Stars Valutation",
+                      style: GoogleFonts.montserrat(
+                        color: green,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w500,
+                        letterSpacing: 1.2,
+                      ),
                     ),
-                  ),
+                    const SizedBox(height: 10),
+                    Text(
+                      "Lorem ipsum",
+                      style: GoogleFonts.montserrat(
+                        color: dark,
+                        fontSize: 26,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      "Lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum lorem ipsum.",
+                      style: GoogleFonts.montserrat(
+                        color: grey,
+                        fontSize: 13,
+                        height: 1.5,
+                      ),
+                    ),
+                    const Spacer(),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 52,
+                      child: ElevatedButton(
+                        onPressed: () {},
+                        style: ButtonStyle(
+                          elevation: const WidgetStatePropertyAll(0),
+                          backgroundColor: const WidgetStatePropertyAll(green),
+                          foregroundColor:
+                          const WidgetStatePropertyAll(Colors.white),
+                          shape: WidgetStatePropertyAll(
+                            RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                        ),
+                        child: Text(
+                          "Inizia",
+                          style: GoogleFonts.montserrat(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Center(
+                      child: TextButton(
+                        onPressed: () {},
+                        style: const ButtonStyle(
+                          foregroundColor: WidgetStatePropertyAll(green),
+                        ),
+                        child: Text(
+                          "Ho già un account",
+                          style: GoogleFonts.montserrat(fontSize: 12),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            )
-          ],
-        ),
+            ),
+          ),
+        ],
       ),
     );
   }
