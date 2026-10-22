@@ -43,3 +43,20 @@ Ponderazione del Voto: L'algoritmo assegna un peso maggiore ai voti espressi dai
 */
 Login per i lavoratori, per i datori e voti a parte per le persone con qr code personale del lavoratore.
 /*
+
+1. Gestione Utenti e Autenticazione. La tabella principale gestisce l'accesso centralizzato. I ruoli determinano i privilegi e le dashboard.
+User: id, email, password, ruolo (Lavoratore, Datore, Cliente), data_creazione.
+2. Datori di Lavoro (Locali / Agenzie) Gestisce i profili di chi assume, inclusa la visibilità (partner commerciale o anonimo).
+Datore: user_id (FK), compagnia, vat_number, indirizzo, anonimo (booleano), partner (Booleano), trust_scoreSe is_anonymous è true, il nome non appare negli annunci. is_partner sblocca la vetrina pubblicitaria. trust_score pesa i voti rilasciati.
+3. Lavoratori e "Passaporto delle Stelle" Separa i dati anagrafici dalle singole "Schede Prestazione" (Profili Multi-Servizio).
+Lavoratore: user_id (FK), nome, cognome, qr_code (String/UUID), stelle. Anagrafica base del lavoratore e il suo QR Code personale (usato per i voti diretti dei clienti).
+Service_Cards: id, id_lavoratore (FK), tipo_lavoro (es. Maître, Cameriere), livello (Entry, Pro, Elite), tipo_prezzo (Orario, Prestazione, Budget), price_value, card_stars_avg, is_active. Permette allo stesso utente di essere "Entry" come barista e "Elite" come Wedding Planner, con tariffe e recensioni separate.
+Card_Portfolios: id, service_card_id (FK), media_url, descrizione. Foto e video specifici per una singola scheda prestazione.
+4. PPSV Match (Annunci e Incarichi)Gestisce la creazione degli annunci e l'algoritmo invertito (budget bloccato, invio ai profili in target).
+Jobs: id, employer_id (FK), title, description, required_level (Entry/Pro/Elite), budget_locked, datetime_start, status. L'annuncio inserito dal locale con il budget già definito.
+Job_Matches: id, job_id (FK), service_card_id (FK), match_score, status (Proposto, Accettato, Rifiutato)Le proposte inviate dall'algoritmo ai lavoratori compatibili per stelle, livello e tariffa.
+5. Validazione Sul Campo (Antisofisticazione e Check-in) Traccia la prestazione reale tramite scansione incrociata, sbloccando i pagamenti e il diritto di voto.
+Engagements: id, job_match_id (FK), check_in_time, check_in_lat, check_in_lon, check_out_time, status. Generato quando un Match è accettato. I campi check-in/out si popolano scansionando il QR del locale. Sblocca la recensione.
+6. Sistema di Valutazione Meritocratica (Feedback e Clienti) Gestisce i voti sia dai datori di lavoro (post-ingaggio) sia dai clienti finali (tramite QR personale del lavoratore).
+Reviews: id, reviewer_user_id (FK), service_card_id (FK), engagement_id (FK, Nullable), score (1-5), comment, review_type (Datore, Cliente), calculated_weight, created_at. engagement_id è obbligatorio per i datori di lavoro (vincolo economico). Se review_type è Cliente, il voto passa tramite scansione del personal_qr_code.
+Fraud_Logs: id, reviewer_id, worker_id, flag_reason, created_at. Tabella di log per l'algoritmo antisofisticazione (es. segnala se lo stesso locale o cliente vota lo stesso lavoratore in modo anomalo e ripetitivo).
