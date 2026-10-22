@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:ppsv/pages/login.dart';
+import 'package:ppsv/pages/welcome.dart';
 
 void main() {
   runApp(const MyApp());
@@ -15,8 +16,10 @@ class MyApp extends StatelessWidget {
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
       ),
-      home: Login(),
-      //home: const MyHomePage(title: 'Flutter Demo Home Page'),
+      home: Welcome(),
+      routes: {
+        '/login': (context) => Login()
+      }
     );
   }
 }

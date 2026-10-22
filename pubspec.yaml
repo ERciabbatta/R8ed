@@ -23,6 +23,6 @@ dev_dependencies:
 
 flutter:
   assets:
-    - C:\Users\UTENTE\AndroidStudioProjects\People_Personal_Stars_Valuation\lib\images
+    - lib/images/placeholder.png
 
   uses-material-design: true
