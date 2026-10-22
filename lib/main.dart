@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:ppsv/pages/login.dart';
+import 'package:ppsv/pages/register.dart';
 import 'package:ppsv/pages/welcome.dart';
 
 void main() {
@@ -18,7 +19,8 @@ class MyApp extends StatelessWidget {
       ),
       home: Welcome(),
       routes: {
-        '/login': (context) => Login()
+        '/login': (context) => Login(),
+        '/register': (context) => Register(),
       }
     );
   }
