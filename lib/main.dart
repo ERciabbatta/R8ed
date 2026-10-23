@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:ppsv/pages/login.dart';
 import 'package:ppsv/pages/register.dart';
+import 'package:ppsv/pages/register_employer.dart';
 import 'package:ppsv/pages/welcome.dart';
 
 void main() {
@@ -21,6 +22,11 @@ class MyApp extends StatelessWidget {
       routes: {
         '/login': (context) => Login(),
         '/register': (context) => Register(),
+        '/register-employer': (context) {
+          final data = ModalRoute.of(context)!.settings.arguments
+          as Map<String, dynamic>;
+          return RegisterEmployer(userData: data);
+        },
       }
     );
   }
