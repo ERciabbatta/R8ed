@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'dart:io' show Platform;
+import 'register_employer.dart';
 
 class Register extends StatefulWidget {
   const Register({super.key});
@@ -10,8 +11,13 @@ class Register extends StatefulWidget {
 }
 
 class _RegisterState extends State<Register> {
+  List<String> accountType = ['Lavoratore', 'Datore', 'Cliente'];
+  String? selectedType = 'Lavoratore';
+  DateTime? _birthDate;
+
   final _nameController = TextEditingController();
   final _surnameController = TextEditingController();
+  final _birthController = TextEditingController();
   final _phoneController = TextEditingController();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
@@ -23,20 +29,79 @@ class _RegisterState extends State<Register> {
   static const _grey = Color(0xFF5C6B66);
   static const _line = Color(0xFFDDE5E1);
 
+  bool get _isEmployer => selectedType == 'Datore';
+
   @override
   void dispose() {
     _nameController.dispose();
     _surnameController.dispose();
+    _birthController.dispose();
     _phoneController.dispose();
     _emailController.dispose();
     _passwordController.dispose();
     super.dispose();
   }
 
+  String _formatDate(DateTime d) {
+    final day = d.day.toString().padLeft(2, '0');
+    final month = d.month.toString().padLeft(2, '0');
+    return '$day/$month/${d.year}';
+  }
+
+  Future<void> _pickBirthDate() async {
+    FocusScope.of(context).unfocus();
+    final now = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _birthDate ?? DateTime(now.year - 18, now.month, now.day),
+      firstDate: DateTime(1900),
+      lastDate: now,
+      builder: (context, child) {
+        return Theme(
+          data: Theme.of(context).copyWith(
+            colorScheme: const ColorScheme.light(
+              primary: _green,
+              onPrimary: Colors.white,
+              onSurface: _dark,
+            ),
+          ),
+          child: child!,
+        );
+      },
+    );
+    if (picked != null) {
+      setState(() {
+        _birthDate = picked;
+        _birthController.text = _formatDate(picked);
+      });
+    }
+  }
+
+  void _continueAsEmployer() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => RegisterEmployer(
+          userData: {
+            'nome': _nameController.text.trim(),
+            'cognome': _surnameController.text.trim(),
+            'data_nascita': _birthDate,
+            'telefono': _phoneController.text.trim(),
+            'email': _emailController.text.trim(),
+            'password': _passwordController.text,
+            'ruolo': selectedType,
+          },
+        ),
+      ),
+    );
+  }
+
   Widget _field({
     required String label,
     required TextEditingController controller,
     bool password = false,
+    bool readOnly = false,
+    VoidCallback? onTap,
     TextInputType? keyboardType,
   }) {
     return Container(
@@ -58,6 +123,9 @@ class _RegisterState extends State<Register> {
                   controller: controller,
                   obscureText: password && _obscure,
                   keyboardType: keyboardType,
+                  readOnly: readOnly,
+                  showCursor: !readOnly,
+                  onTap: onTap,
                   cursorColor: _green,
                   style: GoogleFonts.montserrat(fontSize: 15, color: _dark),
                   decoration: const InputDecoration(
@@ -82,6 +150,56 @@ class _RegisterState extends State<Register> {
                 size: 22,
               ),
             ),
+        ],
+      ),
+    );
+  }
+
+  Widget _typeField() {
+    return Container(
+      decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(color: _line, width: 1.5)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Tipo di account',
+            style: GoogleFonts.montserrat(fontSize: 12, color: _grey),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: DropdownButtonHideUnderline(
+              child: DropdownButton<String>(
+                value: selectedType,
+                isExpanded: true,
+                isDense: true,
+                dropdownColor: Colors.white,
+                borderRadius: BorderRadius.circular(12),
+                icon: const Icon(
+                  Icons.keyboard_arrow_down,
+                  color: _grey,
+                  size: 22,
+                ),
+                style: GoogleFonts.montserrat(fontSize: 15, color: _dark),
+                items: accountType
+                    .map(
+                      (type) => DropdownMenuItem<String>(
+                    value: type,
+                    child: Text(
+                      type,
+                      style: GoogleFonts.montserrat(
+                        fontSize: 15,
+                        color: _dark,
+                      ),
+                    ),
+                  ),
+                )
+                    .toList(),
+                onChanged: (value) => setState(() => selectedType = value),
+              ),
+            ),
+          ),
         ],
       ),
     );
@@ -238,6 +356,21 @@ class _RegisterState extends State<Register> {
                                     ],
                                   ),
                                   const SizedBox(height: 18),
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child: _field(
+                                          label: 'Data di nascita',
+                                          controller: _birthController,
+                                          readOnly: true,
+                                          onTap: _pickBirthDate,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 16),
+                                      Expanded(child: _typeField()),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 18),
                                   _field(
                                     label: 'Numero di telefono',
                                     controller: _phoneController,
@@ -260,7 +393,8 @@ class _RegisterState extends State<Register> {
                                     width: double.infinity,
                                     height: 54,
                                     child: ElevatedButton(
-                                      onPressed: () {},
+                                      onPressed:
+                                      _isEmployer ? _continueAsEmployer : () {},
                                       style: ElevatedButton.styleFrom(
                                         backgroundColor: _green,
                                         foregroundColor: Colors.white,
@@ -272,7 +406,7 @@ class _RegisterState extends State<Register> {
                                         ),
                                       ),
                                       child: Text(
-                                        'Registrati',
+                                        _isEmployer ? 'Continua' : 'Registrati',
                                         style: GoogleFonts.montserrat(
                                           fontSize: 15,
                                           fontWeight: FontWeight.w600,
