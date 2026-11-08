@@ -1,0 +1,82 @@
+const { onDocumentCreated } = require("firebase-functions/v2/firestore");
+const admin = require("firebase-admin");
+
+admin.initializeApp();
+
+async function pushToWorker(uid, notification, data) {
+  if (!uid) return;
+  const workerRef = admin.firestore().doc(`workers/${uid}`);
+  const worker = await workerRef.get();
+  const tokens = worker.get("fcm_tokens") || [];
+  if (tokens.length === 0) return;
+
+  const res = await admin.messaging().sendEachForMulticast({
+    tokens,
+    notification,
+    data,
+    android: { priority: "high" },
+  });
+
+  const bad = [];
+  res.responses.forEach((r, i) => {
+    const code = r.error && r.error.code;
+    if (
+      !r.success &&
+      (code === "messaging/registration-token-not-registered" ||
+        code === "messaging/invalid-registration-token")
+    ) {
+      bad.push(tokens[i]);
+    }
+  });
+  if (bad.length > 0) {
+    await workerRef.update({
+      fcm_tokens: admin.firestore.FieldValue.arrayRemove(...bad),
+    });
+  }
+}
+
+exports.sendPush = onDocumentCreated("notifications/{id}", async (event) => {
+  const n = event.data.data();
+  if (!n || !n.user_id) return;
+  await pushToWorker(
+    n.user_id,
+    { title: n.title || "", body: n.body || "" },
+    { type: n.type || "", notification_id: event.params.id }
+  );
+});
+
+exports.sendMessagePush = onDocumentCreated(
+  "conversations/{convId}/messages/{msgId}",
+  async (event) => {
+    const m = event.data.data();
+    if (!m || !m.sender_id) return;
+    const conv = await admin
+      .firestore()
+      .doc(`conversations/${event.params.convId}`)
+      .get();
+    const participants = conv.get("participants") || [];
+    const recipient = participants.find((p) => p !== m.sender_id);
+    if (!recipient) return;
+    await pushToWorker(
+      recipient,
+      {
+        title: conv.get("employer_name") || "Nuovo messaggio",
+        body: m.text || "",
+      },
+      { type: "message", conversation_id: event.params.convId }
+    );
+  }
+);
+
+exports.notifyMatch = onDocumentCreated("job_matches/{id}", async (event) => {
+  const m = event.data.data();
+  if (!m || !m.worker_id) return;
+  await admin.firestore().collection("notifications").add({
+    user_id: m.worker_id,
+    type: "match",
+    title: `Nuovo match: ${m.job_title || "lavoro"}${m.match ? " " + m.match + "%" : ""}`,
+    body: `Il tuo profilo è perfetto per questo lavoro${m.company ? " presso " + m.company : ""}.`,
+    read: false,
+    created_at: admin.firestore.FieldValue.serverTimestamp(),
+  });
+});
