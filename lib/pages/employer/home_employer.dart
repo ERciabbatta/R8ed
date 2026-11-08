@@ -9,6 +9,7 @@ import 'package:ppsv/pages/employer/employer_ui.dart';
 import 'package:ppsv/pages/employer/engagements.dart';
 import 'package:ppsv/pages/employer/messages_employer.dart';
 import 'package:ppsv/pages/employer/profile_employer.dart';
+import 'package:ppsv/widgets/push_service.dart';
 
 class HomeEmployer extends StatefulWidget {
   const HomeEmployer({super.key});
@@ -31,6 +32,7 @@ class _HomeEmployerState extends State<HomeEmployer> {
   @override
   void initState() {
     super.initState();
+    PushService.init();
     _uid = FirebaseAuth.instance.currentUser?.uid ?? '';
     final db = FirebaseFirestore.instance;
     _userS = db.collection('users').doc(_uid).snapshots();

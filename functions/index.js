@@ -3,11 +3,18 @@ const admin = require("firebase-admin");
 
 admin.initializeApp();
 
-async function pushToWorker(uid, notification, data) {
+async function pushToUser(uid, notification, data) {
   if (!uid) return;
-  const workerRef = admin.firestore().doc(`workers/${uid}`);
-  const worker = await workerRef.get();
-  const tokens = worker.get("fcm_tokens") || [];
+  const db = admin.firestore();
+  const userRef = db.doc(`users/${uid}`);
+  const user = await userRef.get();
+  const role = user.get("role");
+  const roleRef = db.doc(`${role === "employer" ? "employers" : "workers"}/${uid}`);
+  const roleDoc = await roleRef.get();
+  const tokens = [
+    ...(user.get("fcm_tokens") || []),
+    ...(roleDoc.get("fcm_tokens") || []),
+  ].filter((token, index, all) => all.indexOf(token) === index);
   if (tokens.length === 0) return;
 
   const res = await admin.messaging().sendEachForMulticast({
@@ -29,16 +36,19 @@ async function pushToWorker(uid, notification, data) {
     }
   });
   if (bad.length > 0) {
-    await workerRef.update({
+    await userRef.set({
       fcm_tokens: admin.firestore.FieldValue.arrayRemove(...bad),
-    });
+    }, { merge: true });
+    await roleRef.set({
+      fcm_tokens: admin.firestore.FieldValue.arrayRemove(...bad),
+    }, { merge: true });
   }
 }
 
 exports.sendPush = onDocumentCreated("notifications/{id}", async (event) => {
   const n = event.data.data();
   if (!n || !n.user_id) return;
-  await pushToWorker(
+  await pushToUser(
     n.user_id,
     { title: n.title || "", body: n.body || "" },
     { type: n.type || "", notification_id: event.params.id }
@@ -57,7 +67,7 @@ exports.sendMessagePush = onDocumentCreated(
     const participants = conv.get("participants") || [];
     const recipient = participants.find((p) => p !== m.sender_id);
     if (!recipient) return;
-    await pushToWorker(
+    await pushToUser(
       recipient,
       {
         title: conv.get("employer_name") || "Nuovo messaggio",

@@ -8,12 +8,15 @@ import 'package:ppsv/pages/worker/register_worker.dart';
 import 'package:ppsv/pages/employer/register_employer.dart';
 import 'package:ppsv/pages/welcome.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:ppsv/pages/worker/settings_worker.dart';
+import 'package:ppsv/widgets/push_service.dart';
 import 'firebase_options.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
   runApp(const MyApp());
 }
 
@@ -62,4 +65,3 @@ class _MyHomePageState extends State<MyHomePage> {
     );
   }
 }
-
