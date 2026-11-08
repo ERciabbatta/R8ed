@@ -41,7 +41,7 @@ class _JobDetailWorkerState extends State<JobDetailWorker> {
   late final Stream<DocumentSnapshot<Map<String, dynamic>>> _propStream =
   _propRef.snapshots();
 
-  Future<DocumentSnapshot<Map<String, dynamic>>>? _employerFuture;
+  Future<Map<String, dynamic>>? _employerFuture;
   bool _busy = false;
 
   String _norm(dynamic v) => v?.toString().trim().toLowerCase() ?? '';
@@ -263,18 +263,35 @@ class _JobDetailWorkerState extends State<JobDetailWorker> {
     final employerId = _text(job, ['employer_id']);
     _employerFuture ??= employerId.isEmpty
         ? null
-        : FirebaseFirestore.instance
-        .collection('employers')
-        .doc(employerId)
-        .get();
+        : Future.wait([
+            FirebaseFirestore.instance
+                .collection('users')
+                .doc(employerId)
+                .get(),
+            FirebaseFirestore.instance
+                .collection('employers')
+                .doc(employerId)
+                .get(),
+          ]).then((snapshots) => {
+            'user': snapshots[0].data() ?? <String, dynamic>{},
+            'employer': snapshots[1].data() ?? <String, dynamic>{},
+          });
 
-    return FutureBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+    return FutureBuilder<Map<String, dynamic>>(
       future: _employerFuture,
       builder: (context, snap) {
-        final data = snap.data?.data() ?? <String, dynamic>{};
-        final real = _text(data, ['company_name', 'business_name', 'name']);
-        final name = revealed && real.isNotEmpty ? real : 'Anonimo';
-        final created = _date(data['created_at']);
+        final user = snap.data?['user'] as Map<String, dynamic>? ??
+            <String, dynamic>{};
+        final employer = snap.data?['employer'] as Map<String, dynamic>? ??
+            <String, dynamic>{};
+        final firstName = _text(user, ['first_name']);
+        final lastName = _text(user, ['last_name']);
+        final person = '$firstName $lastName'.trim();
+        final company = _text(
+          employer,
+          ['company_name', 'business_name', 'company', 'name'],
+        );
+        final created = _date(user['created_at'] ?? employer['created_at']);
         return Row(
           children: [
             Container(
@@ -292,13 +309,24 @@ class _JobDetailWorkerState extends State<JobDetailWorker> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    name,
+                    person.isEmpty ? 'Datore di lavoro' : person,
                     style: GoogleFonts.montserrat(
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
                       color: _navy,
                     ),
                   ),
+                  if (company.isNotEmpty) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      company,
+                      style: GoogleFonts.montserrat(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: _grey,
+                      ),
+                    ),
+                  ],
                   if (created != null) ...[
                     const SizedBox(height: 2),
                     Text(

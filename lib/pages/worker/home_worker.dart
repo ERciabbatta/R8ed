@@ -72,7 +72,6 @@ class _HomeWorkerState extends State<HomeWorker> {
         .map((d) => d.data())
         .where((c) => c['active'] != false)
         .toList();
-    if (cards.isEmpty) return [];
 
     final jobsSnap = await db.collection('jobs').limit(50).get();
 
@@ -88,18 +87,21 @@ class _HomeWorkerState extends State<HomeWorker> {
 
       // ruolo richiesto: campo "role", altrimenti "title"
       final role = norm(job['role'] ?? job['title']);
-      if (role.isEmpty) continue;
-
-      final matching = cards.where((c) => norm(c['name']) == role).toList();
-      if (matching.isEmpty) continue;
-
+      final matching = role.isEmpty
+          ? <Map<String, dynamic>>[]
+          : cards.where((c) => norm(c['name']) == role).toList();
       final jobLevel = norm(job['level']);
       final sameLevel =
           jobLevel.isEmpty || matching.any((c) => norm(c['level']) == jobLevel);
+      final match = matching.isEmpty ? null : (sameLevel ? 100 : 70);
 
-      result.add({...job, 'id': d.id, 'match': sameLevel ? 100 : 70});
+      result.add({...job, 'id': d.id, 'match': match});
     }
-    result.sort((a, b) => (b['match'] as int).compareTo(a['match'] as int));
+    result.sort((a, b) {
+      final aMatch = (a['match'] as int?) ?? 0;
+      final bMatch = (b['match'] as int?) ?? 0;
+      return bMatch.compareTo(aMatch);
+    });
     return result;
   }
 
