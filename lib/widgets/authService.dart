@@ -118,7 +118,7 @@ class AuthService {
           'address': address.trim(),
           'anonymous': anonymous,
           'partner': false,
-          'trust_score': 1.0,
+          'trust_score': 0.0,
         });
         tx.set(vatRef, {'employer_id': uid});
       });

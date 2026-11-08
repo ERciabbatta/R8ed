@@ -1,5 +1,9 @@
-const { onDocumentCreated } = require("firebase-functions/v2/firestore");
+const {
+  onDocumentCreated,
+  onDocumentWritten,
+} = require("firebase-functions/v2/firestore");
 const admin = require("firebase-admin");
+const { recalculateTrustScore } = require("./trust_score");
 
 admin.initializeApp();
 
@@ -90,3 +94,30 @@ exports.notifyMatch = onDocumentCreated("job_matches/{id}", async (event) => {
     created_at: admin.firestore.FieldValue.serverTimestamp(),
   });
 });
+
+async function updateTrustScoreFromEvent(event) {
+  const employerId = event.params.employerId ||
+    event.data?.after?.data()?.employer_id ||
+    event.data?.before?.data()?.employer_id;
+  await recalculateTrustScore(employerId);
+}
+
+exports.recalculateTrustScoreOnEmployerWrite = onDocumentWritten(
+  "employers/{employerId}",
+  updateTrustScoreFromEvent
+);
+
+exports.recalculateTrustScoreOnUserWrite = onDocumentWritten(
+  "users/{employerId}",
+  updateTrustScoreFromEvent
+);
+
+exports.recalculateTrustScoreOnReviewWrite = onDocumentWritten(
+  "reviews/{reviewId}",
+  updateTrustScoreFromEvent
+);
+
+exports.recalculateTrustScoreOnEngagementWrite = onDocumentWritten(
+  "engagements/{engagementId}",
+  updateTrustScoreFromEvent
+);
