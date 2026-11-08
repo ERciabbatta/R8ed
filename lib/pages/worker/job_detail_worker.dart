@@ -93,17 +93,78 @@ class _JobDetailWorkerState extends State<JobDetailWorker> {
 
   Future<void> _accept(Map<String, dynamic> job) async {
     if (_uid.isEmpty) return;
+    final employerId = _text(job, ['employer_id']);
+    if (employerId.isEmpty) {
+      _snack('Datore di lavoro non disponibile');
+      return;
+    }
     setState(() => _busy = true);
     try {
       final existing = await _propRef.get();
       if (!existing.exists) {
-        await _propRef.set({
+        final db = FirebaseFirestore.instance;
+        final employerSnap = await db
+            .collection('employers')
+            .doc(employerId)
+            .get();
+        final workerSnap = await db.collection('users').doc(_uid).get();
+        final employer = employerSnap.data() ?? <String, dynamic>{};
+        final worker = workerSnap.data() ?? <String, dynamic>{};
+        final company = _text(
+          employer,
+          ['company_name', 'business_name', 'company', 'name'],
+        );
+        final workerName = [
+          _text(worker, ['first_name']),
+          _text(worker, ['last_name']),
+        ].where((part) => part.isNotEmpty).join(' ');
+        final jobTitle = _text(job, ['title', 'role']);
+        final conversationRef = db
+            .collection('conversations')
+            .doc('${employerId}_$_uid');
+        final batch = db.batch();
+        batch.set(_propRef, {
           'job_id': widget.jobId,
           'worker_id': _uid,
-          'employer_id': job['employer_id'],
+          'employer_id': employerId,
           'status': 'pending',
           'created_at': FieldValue.serverTimestamp(),
         });
+        batch.set(
+          conversationRef,
+          {
+            'participants': [employerId, _uid],
+            'employer_id': employerId,
+            'worker_id': _uid,
+            'employer_name': company.isEmpty ? 'Datore di lavoro' : company,
+            'worker_name': workerName.isEmpty ? 'Worker' : workerName,
+            'job_id': widget.jobId,
+            'last_message':
+                'Mi sono candidato al lavoro${jobTitle.isEmpty ? '' : ': $jobTitle'}.',
+            'last_message_at': FieldValue.serverTimestamp(),
+          },
+          SetOptions(merge: true),
+        );
+        final messageRef = conversationRef.collection('messages').doc();
+        batch.set(messageRef, {
+          'sender_id': _uid,
+          'text':
+              'Mi sono candidato al lavoro${jobTitle.isEmpty ? '' : ': $jobTitle'}.',
+          'created_at': FieldValue.serverTimestamp(),
+        });
+        batch.set(db.collection('notifications').doc(), {
+          'user_id': employerId,
+          'type': 'new_application',
+          'title': 'Nuova candidatura',
+          'body': workerName.isEmpty
+              ? 'Un worker si è candidato${jobTitle.isEmpty ? '' : ' per $jobTitle'}.'
+              : '$workerName si è candidato${jobTitle.isEmpty ? '' : ' per $jobTitle'}.',
+          'read': false,
+          'job_id': widget.jobId,
+          'worker_id': _uid,
+          'created_at': FieldValue.serverTimestamp(),
+        });
+        await batch.commit();
       }
       _snack('Candidatura inviata');
     } catch (e) {

@@ -6,6 +6,7 @@ import 'package:ppsv/pages/worker/profile_worker.dart';
 import 'package:ppsv/pages/worker/jobs_worker.dart';
 import 'package:ppsv/pages/worker/messages_worker.dart';
 import 'package:ppsv/pages/worker/notifications_worker.dart';
+import 'package:ppsv/pages/worker/job_detail_worker.dart';
 import 'package:ppsv/widgets/push_service.dart';
 
 class HomeWorker extends StatefulWidget {
@@ -311,6 +312,14 @@ class _HomeWorkerState extends State<HomeWorker> {
     );
   }
 
+  void _openJob(Map<String, dynamic> job) {
+    final id = job['id']?.toString().trim() ?? '';
+    if (id.isEmpty) return;
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => JobDetailWorker(jobId: id)),
+    );
+  }
+
   Widget _immediateRow(Map<String, dynamic> job) {
     final date = _date(job['date']);
     final start = job['start']?.toString() ?? '';
@@ -319,10 +328,19 @@ class _HomeWorkerState extends State<HomeWorker> {
     final place = [job['company'], job['city']]
         .where((e) => e != null && e.toString().isNotEmpty)
         .join(' · ');
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 10),
-      child: Row(
-        children: [
+    return InkWell(
+      borderRadius: BorderRadius.circular(14),
+      onTap: job['id'] == null ? null : () => _openJob(job),
+      child: Container(
+        margin: const EdgeInsets.symmetric(vertical: 5),
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: const Color(0xFFF9FAFC),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: _line),
+        ),
+        child: Row(
+          children: [
           SizedBox(
             width: 38,
             child: Column(
@@ -379,6 +397,7 @@ class _HomeWorkerState extends State<HomeWorker> {
           const SizedBox(width: 4),
           const Icon(Icons.chevron_right_rounded, color: _grey, size: 20),
         ],
+        ),
       ),
     );
   }
@@ -414,10 +433,19 @@ class _HomeWorkerState extends State<HomeWorker> {
     final place = [job['company'], job['city']]
         .where((e) => e != null && e.toString().isNotEmpty)
         .join(' · ');
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 10),
-      child: Row(
-        children: [
+    return InkWell(
+      borderRadius: BorderRadius.circular(14),
+      onTap: job['id'] == null ? null : () => _openJob(job),
+      child: Container(
+        margin: const EdgeInsets.symmetric(vertical: 5),
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: const Color(0xFFF9FAFC),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: _line),
+        ),
+        child: Row(
+          children: [
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -457,6 +485,7 @@ class _HomeWorkerState extends State<HomeWorker> {
           const SizedBox(width: 4),
           const Icon(Icons.chevron_right_rounded, color: _grey, size: 20),
         ],
+        ),
       ),
     );
   }

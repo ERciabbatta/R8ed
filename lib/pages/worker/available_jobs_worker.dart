@@ -143,13 +143,20 @@ class AvailableJobsCardState extends State<AvailableJobsCard> {
     final subtitle = _subtitle(job);
     final price = _price(job);
     return InkWell(
+      borderRadius: BorderRadius.circular(14),
       onTap: () => Navigator.of(context).push(
         MaterialPageRoute(
           builder: (_) => JobDetailWorker(jobId: job['id'].toString()),
         ),
       ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 10),
+      child: Container(
+        margin: const EdgeInsets.symmetric(vertical: 5),
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: const Color(0xFFF9FAFC),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: _line),
+        ),
         child: Row(
           children: [
             Expanded(
