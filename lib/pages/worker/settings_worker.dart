@@ -225,8 +225,8 @@ class SettingsWorker extends StatelessWidget {
                     ),
                   ]),
                   const SizedBox(height: 18),
-                  const LogoutWidget(),
                   _group([
+                    const LogoutWidget(rowStyle: true),
                     _row(
                       icon: Icons.delete_outline_rounded,
                       label: 'Elimina account',
