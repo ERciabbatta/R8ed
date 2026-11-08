@@ -104,16 +104,15 @@ class _ProfileEmployerState extends State<ProfileEmployer> {
               '${firstText(user, ['first_name'])} ${firstText(user, ['last_name'])}'
                   .trim();
               final company =
-              firstText(emp, ['company_name', 'business_name', 'name']);
+              firstText(
+                  emp, ['company_name', 'business_name', 'company', 'name']);
               return Padding(
                 padding: const EdgeInsets.fromLTRB(16, 20, 16, 12),
                 child: Column(
                   children: [
                     _choice(
                       title: 'Profilo azienda',
-                      subtitle: company.isEmpty
-                          ? 'Dati e trust score dell\'azienda'
-                          : company,
+                      subtitle: company,
                       visual: _iconCircle(Icons.business_rounded),
                       page: const ProfileCompanyEmployer(),
                     ),
