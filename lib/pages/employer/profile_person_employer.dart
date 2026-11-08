@@ -181,8 +181,6 @@ class ProfilePersonEmployer extends StatelessWidget {
   Widget _identityCard(Map<String, dynamic> data) {
     final first = (data['first_name'] as String?)?.trim() ?? '';
     final last = (data['last_name'] as String?)?.trim() ?? '';
-    final fullName = '$first $last'.trim();
-    final roles = _strings(data, 'roles');
     final city = (data['city'] as String?)?.trim() ?? '';
     final rating = (data['rating_average'] as num?)?.toDouble();
     final count = (data['reviews_count'] as num?)?.toInt() ?? 0;
@@ -204,7 +202,7 @@ class ProfilePersonEmployer extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        fullName.isEmpty ? 'Il tuo profilo' : fullName,
+                        first.isEmpty ? 'Il tuo profilo' : first,
                         style: GoogleFonts.montserrat(
                           fontSize: 20,
                           fontWeight: FontWeight.w800,
@@ -213,9 +211,7 @@ class ProfilePersonEmployer extends StatelessWidget {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        roles.isEmpty
-                            ? 'Datore di lavoro'
-                            : roles.join(' · '),
+                        last.isEmpty ? 'Datore di lavoro' : last,
                         style: GoogleFonts.montserrat(
                           fontSize: 12,
                           fontWeight: FontWeight.w500,
