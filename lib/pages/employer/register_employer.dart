@@ -15,9 +15,14 @@ class RegisterEmployer extends StatefulWidget {
 class _RegisterEmployerState extends State<RegisterEmployer> {
   late final TextEditingController _emailController;
   late final TextEditingController _passwordController;
+  final _firstNameController = TextEditingController();
+  final _lastNameController = TextEditingController();
+  final _birthController = TextEditingController();
+  final _phoneController = TextEditingController();
   final _companyController = TextEditingController();
   final _vatController = TextEditingController();
   final _addressController = TextEditingController();
+  DateTime? _birthDate;
   bool _anonymous = false;
   bool _obscure = true;
   bool _loading = false;
@@ -43,10 +48,49 @@ class _RegisterEmployerState extends State<RegisterEmployer> {
   void dispose() {
     _emailController.dispose();
     _passwordController.dispose();
+    _firstNameController.dispose();
+    _lastNameController.dispose();
+    _birthController.dispose();
+    _phoneController.dispose();
     _companyController.dispose();
     _vatController.dispose();
     _addressController.dispose();
     super.dispose();
+  }
+
+  String _formatDate(DateTime date) {
+    final day = date.day.toString().padLeft(2, '0');
+    final month = date.month.toString().padLeft(2, '0');
+    return '$day/$month/${date.year}';
+  }
+
+  Future<void> _pickBirthDate() async {
+    FocusScope.of(context).unfocus();
+    final now = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _birthDate ?? DateTime(now.year - 18, now.month, now.day),
+      firstDate: DateTime(1900),
+      lastDate: now,
+      builder: (context, child) {
+        return Theme(
+          data: Theme.of(context).copyWith(
+            colorScheme: const ColorScheme.light(
+              primary: _navy,
+              onPrimary: Colors.white,
+              onSurface: _navy,
+            ),
+          ),
+          child: child!,
+        );
+      },
+    );
+    if (picked != null) {
+      setState(() {
+        _birthDate = picked;
+        _birthController.text = _formatDate(picked);
+      });
+    }
   }
 
   void _showError(String message) {
@@ -71,6 +115,19 @@ class _RegisterEmployerState extends State<RegisterEmployer> {
       _showError('Compila tutti i campi');
       return;
     }
+    if (_firstNameController.text.trim().isEmpty ||
+        _lastNameController.text.trim().isEmpty) {
+      _showError('Inserisci nome e cognome');
+      return;
+    }
+    if (_birthDate == null) {
+      _showError('Inserisci la data di nascita');
+      return;
+    }
+    if (_phoneController.text.trim().isEmpty) {
+      _showError('Inserisci il numero di telefono');
+      return;
+    }
     if (vat.contains('/')) {
       _showError('Partita IVA non valida');
       return;
@@ -85,10 +142,10 @@ class _RegisterEmployerState extends State<RegisterEmployer> {
         vatNumber: vat,
         address: address,
         anonymous: _anonymous,
-        firstName: widget.userData['first_name'] as String?,
-        lastName: widget.userData['last_name'] as String?,
-        phone: widget.userData['phone'] as String?,
-        birthDate: widget.userData['birth_date'] as DateTime?,
+        firstName: _firstNameController.text.trim(),
+        lastName: _lastNameController.text.trim(),
+        phone: _phoneController.text.trim(),
+        birthDate: _birthDate!,
       );
       await FirebaseAuth.instance.signOut();
       if (!mounted) return;
@@ -353,6 +410,47 @@ class _RegisterEmployerState extends State<RegisterEmployer> {
                   ),
                   const SizedBox(height: 18),
                   _anonymousSwitch(),
+                ],
+              ),
+              const SizedBox(height: 16),
+              _card(
+                icon: Icons.person_outline_rounded,
+                title: 'Dati del datore di lavoro',
+                subtitle: 'Le tue informazioni personali.',
+                children: [
+                  _field(
+                    hint: 'Nome',
+                    icon: Icons.person_outline_rounded,
+                    controller: _firstNameController,
+                    keyboardType: TextInputType.name,
+                    textCapitalization: TextCapitalization.words,
+                  ),
+                  const SizedBox(height: 12),
+                  _field(
+                    hint: 'Cognome',
+                    icon: Icons.person_outline_rounded,
+                    controller: _lastNameController,
+                    keyboardType: TextInputType.name,
+                    textCapitalization: TextCapitalization.words,
+                  ),
+                  const SizedBox(height: 12),
+                  GestureDetector(
+                    onTap: _pickBirthDate,
+                    child: AbsorbPointer(
+                      child: _field(
+                        hint: 'Data di nascita',
+                        icon: Icons.calendar_today_outlined,
+                        controller: _birthController,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  _field(
+                    hint: 'Numero di telefono',
+                    icon: Icons.phone_outlined,
+                    controller: _phoneController,
+                    keyboardType: TextInputType.phone,
+                  ),
                 ],
               ),
               const SizedBox(height: 22),
