@@ -1,0 +1,156 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:ppsv/pages/employer/employer_ui.dart';
+import 'package:ppsv/pages/employer/profile_company_employer.dart';
+import 'package:ppsv/pages/employer/profile_person_employer.dart';
+
+class ProfileEmployer extends StatefulWidget {
+  const ProfileEmployer({super.key});
+
+  @override
+  State<ProfileEmployer> createState() => _ProfileEmployerState();
+}
+
+class _ProfileEmployerState extends State<ProfileEmployer> {
+  late final String _uid = FirebaseAuth.instance.currentUser?.uid ?? '';
+  late final Stream<DocumentSnapshot<Map<String, dynamic>>> _userS =
+  FirebaseFirestore.instance.collection('users').doc(_uid).snapshots();
+  late final Stream<DocumentSnapshot<Map<String, dynamic>>> _empS =
+  FirebaseFirestore.instance.collection('employers').doc(_uid).snapshots();
+
+  Future<void> _logout() async {
+    final nav = Navigator.of(context);
+    await FirebaseAuth.instance.signOut();
+    nav.popUntil((r) => r.isFirst);
+  }
+
+  Widget _choice({
+    required String title,
+    required String subtitle,
+    required Widget visual,
+    required Widget page,
+  }) {
+    return Expanded(
+      child: GestureDetector(
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => page),
+        ),
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(24),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x14000000),
+                blurRadius: 20,
+                offset: Offset(0, 6),
+              ),
+            ],
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              visual,
+              const SizedBox(height: 16),
+              Text(
+                title,
+                textAlign: TextAlign.center,
+                style: GoogleFonts.montserrat(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w800,
+                  color: kNavy,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                subtitle,
+                maxLines: 2,
+                textAlign: TextAlign.center,
+                overflow: TextOverflow.ellipsis,
+                style: GoogleFonts.montserrat(fontSize: 13, color: kGrey),
+              ),
+              const SizedBox(height: 12),
+              const Icon(Icons.chevron_right_rounded, color: kGold, size: 30),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _iconCircle(IconData icon) {
+    return Container(
+      width: 88,
+      height: 88,
+      decoration: const BoxDecoration(color: kIconBg, shape: BoxShape.circle),
+      child: Icon(icon, color: kNavy, size: 44),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return PageShell(
+      title: 'Profilo',
+      subtitle: 'Quale profilo vuoi aprire?',
+      child: StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+        stream: _userS,
+        builder: (context, userSnap) {
+          final user = userSnap.data?.data() ?? <String, dynamic>{};
+          return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+            stream: _empS,
+            builder: (context, empSnap) {
+              final emp = empSnap.data?.data() ?? <String, dynamic>{};
+              final person =
+              '${firstText(user, ['first_name'])} ${firstText(user, ['last_name'])}'
+                  .trim();
+              final company =
+              firstText(emp, ['company_name', 'business_name', 'name']);
+              return Padding(
+                padding: const EdgeInsets.fromLTRB(16, 20, 16, 12),
+                child: Column(
+                  children: [
+                    _choice(
+                      title: 'Profilo azienda',
+                      subtitle: company.isEmpty
+                          ? 'Dati e trust score dell\'azienda'
+                          : company,
+                      visual: _iconCircle(Icons.business_rounded),
+                      page: const ProfileCompanyEmployer(),
+                    ),
+                    const SizedBox(height: 14),
+                    _choice(
+                      title: 'Profilo personale',
+                      subtitle:
+                      person.isEmpty ? 'I tuoi dati personali' : person,
+                      visual: initialsAvatar(person, 88),
+                      page: const ProfilePersonEmployer(),
+                    ),
+                    const SizedBox(height: 10),
+                    TextButton.icon(
+                      onPressed: _logout,
+                      icon: const Icon(Icons.logout_rounded,
+                          color: kGrey, size: 18),
+                      label: Text(
+                        'Esci',
+                        style: GoogleFonts.montserrat(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: kGrey,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            },
+          );
+        },
+      ),
+    );
+  }
+}

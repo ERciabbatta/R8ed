@@ -1,10 +1,19 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
+import 'package:ppsv/pages/worker/home_worker.dart';
 import 'package:ppsv/pages/login.dart';
-import 'package:ppsv/pages/register.dart';
-import 'package:ppsv/pages/register_employer.dart';
+import 'package:ppsv/pages/client/register_client.dart';
+import 'package:ppsv/pages/worker/messages_worker.dart';
+import 'package:ppsv/pages/worker/profile_worker.dart';
+import 'package:ppsv/pages/worker/register_worker.dart';
+import 'package:ppsv/pages/employer/register_employer.dart';
 import 'package:ppsv/pages/welcome.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:ppsv/pages/worker/settings_worker.dart';
+import 'firebase_options.dart';
 
-void main() {
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   runApp(const MyApp());
 }
 
@@ -21,12 +30,14 @@ class MyApp extends StatelessWidget {
       home: Welcome(),
       routes: {
         '/login': (context) => Login(),
-        '/register': (context) => Register(),
-        '/register-employer': (context) {
-          final data = ModalRoute.of(context)!.settings.arguments
-          as Map<String, dynamic>;
-          return RegisterEmployer(userData: data);
-        },
+        '/register_client': (context) => RegisterClient(),
+        '/register_employer': (_) => const RegisterEmployer(),
+        '/register_worker': (context) => RegisterWorker(),
+        '/home_worker': (context) => HomeWorker(),
+        '/profile_worker': (context) => ProfileWorker(),
+        '/settings_worker': (context) => SettingsWorker(),
+        '/jobs_worker': (context) => SettingsWorker(),
+        '/messages_worker': (context) => MessagesWorker(),
       }
     );
   }
@@ -51,3 +62,4 @@ class _MyHomePageState extends State<MyHomePage> {
     );
   }
 }
+

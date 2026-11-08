@@ -1,0 +1,521 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:ppsv/pages/employer/employer_ui.dart';
+
+const _kGold = Color(0xFFD9A441);
+const _kGoldSoft = Color(0xFFFBF3E0);
+const _kBorder = Color(0xFFE3E6EC);
+const _kFieldBg = Color(0xFFF7F8FA);
+
+class CreateJobEmployer extends StatefulWidget {
+  const CreateJobEmployer({super.key});
+
+  @override
+  State<CreateJobEmployer> createState() => _CreateJobEmployerState();
+}
+
+class _CreateJobEmployerState extends State<CreateJobEmployer> {
+  static const _levels = [
+    ('Entry', 'Emergente'),
+    ('Pro', 'Esperto'),
+    ('Elite', 'Top level'),
+  ];
+  static const _payTypes = [
+    ('Ore', 'Tariffa oraria', 'hourly'),
+    ('Budget', 'Importo fisso', 'budget'),
+    ('Prestazione', 'A servizio', 'performance'),
+  ];
+  static const _payLabels = [
+    'Tariffa oraria',
+    'Budget fisso e bloccato',
+    'Compenso a prestazione',
+  ];
+  static const _payIcons = [
+    Icons.schedule_rounded,
+    Icons.lock_rounded,
+    Icons.handshake_rounded,
+  ];
+  static const _days = ['Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab', 'Dom'];
+  static const _months = [
+    'Gen', 'Feb', 'Mar', 'Apr', 'Mag', 'Giu',
+    'Lug', 'Ago', 'Set', 'Ott', 'Nov', 'Dic'
+  ];
+
+  final _titleCtrl = TextEditingController();
+  final _descCtrl = TextEditingController();
+  final _focus = FocusNode();
+  final _amountCtrls = [
+    TextEditingController(text: '15'),
+    TextEditingController(text: '300'),
+    TextEditingController(text: '150'),
+  ];
+
+  int _level = 1;
+  int _pay = 1;
+  DateTime _date = DateTime.now().add(const Duration(days: 1));
+  TimeOfDay _start = const TimeOfDay(hour: 18, minute: 0);
+  TimeOfDay _end = const TimeOfDay(hour: 23, minute: 0);
+  bool _saving = false;
+
+  TextEditingController get _amountCtrl => _amountCtrls[_pay];
+
+  @override
+  void initState() {
+    super.initState();
+    _descCtrl.addListener(() => setState(() {}));
+    for (final c in _amountCtrls) {
+      c.addListener(() => setState(() {}));
+    }
+    _focus.addListener(() {
+      if (_focus.hasFocus) {
+        _amountCtrl.selection = TextSelection(
+          baseOffset: 0,
+          extentOffset: _amountCtrl.text.length,
+        );
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _titleCtrl.dispose();
+    _descCtrl.dispose();
+    _focus.dispose();
+    for (final c in _amountCtrls) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  String _fmtTime(TimeOfDay t) =>
+      '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+
+  String _fmtDate(DateTime d) =>
+      '${_days[d.weekday - 1]} ${d.day} ${_months[d.month - 1]} ${d.year}';
+
+  double get _hours {
+    var minutes = (_end.hour * 60 + _end.minute) - (_start.hour * 60 + _start.minute);
+    if (minutes <= 0) minutes += 24 * 60;
+    return minutes / 60;
+  }
+
+  String _fmtHours(double h) =>
+      h == h.roundToDouble() ? h.toStringAsFixed(0) : h.toStringAsFixed(1);
+
+  int get _amount => int.tryParse(_amountCtrl.text.trim()) ?? 0;
+
+  int get _total => _pay == 0 ? (_amount * _hours).round() : _amount;
+
+  Future<void> _pickDate() async {
+    final now = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _date.isBefore(now) ? now : _date,
+      firstDate: DateTime(now.year, now.month, now.day),
+      lastDate: now.add(const Duration(days: 730)),
+    );
+    if (picked != null) setState(() => _date = picked);
+  }
+
+  Future<void> _pickTime() async {
+    final s = await showTimePicker(
+      context: context,
+      initialTime: _start,
+      helpText: 'Ora di inizio',
+    );
+    if (s == null || !mounted) return;
+    final e = await showTimePicker(
+      context: context,
+      initialTime: _end,
+      helpText: 'Ora di fine',
+    );
+    if (e == null) return;
+    setState(() {
+      _start = s;
+      _end = e;
+    });
+  }
+
+  void _snack(String msg) {
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(msg)));
+  }
+
+  Future<void> _publish() async {
+    final title = _titleCtrl.text.trim();
+    final desc = _descCtrl.text.trim();
+    if (title.isEmpty) return _snack('Inserisci il titolo del job');
+    if (desc.isEmpty) return _snack('Inserisci una descrizione');
+    if (_amount <= 0) return _snack('Inserisci un importo valido');
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null) return _snack('Utente non autenticato');
+
+    setState(() => _saving = true);
+    try {
+      await FirebaseFirestore.instance.collection('jobs').add({
+        'employer_id': uid,
+        'title': title,
+        'role': title,
+        'description': desc,
+        'level': _levels[_level].$1.toLowerCase(),
+        'pay_type': _payTypes[_pay].$3,
+        'amount': _amount,
+        'budget': _total,
+        'date': Timestamp.fromDate(
+            DateTime(_date.year, _date.month, _date.day)),
+        'start': _fmtTime(_start),
+        'end': _fmtTime(_end),
+        'status': 'open',
+        'created_at': FieldValue.serverTimestamp(),
+      });
+      if (!mounted) return;
+      Navigator.of(context).pop(true);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _saving = false);
+      _snack('Errore durante la pubblicazione');
+    }
+  }
+
+  Widget _label(String text) => Padding(
+    padding: const EdgeInsets.only(bottom: 8),
+    child: Text(
+      text,
+      style: GoogleFonts.montserrat(
+        fontSize: 13,
+        fontWeight: FontWeight.w700,
+        color: kNavy,
+      ),
+    ),
+  );
+
+  InputDecoration _decoration(String hint) => InputDecoration(
+    hintText: hint,
+    hintStyle: GoogleFonts.montserrat(fontSize: 13, color: kGrey),
+    filled: true,
+    fillColor: Colors.white,
+    counterText: '',
+    contentPadding:
+    const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+    enabledBorder: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(12),
+      borderSide: const BorderSide(color: _kBorder),
+    ),
+    focusedBorder: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(12),
+      borderSide: const BorderSide(color: _kGold, width: 1.4),
+    ),
+  );
+
+  Widget _choice({
+    required int index,
+    required bool selected,
+    required String title,
+    required String subtitle,
+    required VoidCallback onTap,
+  }) {
+    return Expanded(
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          margin: EdgeInsets.only(left: index == 0 ? 0 : 8),
+          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
+          decoration: BoxDecoration(
+            color: selected ? _kGold : Colors.white,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: selected ? _kGold : _kBorder),
+          ),
+          child: Column(
+            children: [
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  title,
+                  style: GoogleFonts.montserrat(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: selected ? Colors.white : kNavy,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 2),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  subtitle,
+                  style: GoogleFonts.montserrat(
+                    fontSize: 10,
+                    color: selected ? Colors.white : kGrey,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _amountCard() {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => _focus.requestFocus(),
+      child: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: _kFieldBg,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Row(
+          children: [
+            Icon(_payIcons[_pay], color: kNavy, size: 20),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                _payLabels[_pay],
+                maxLines: 2,
+                style: GoogleFonts.montserrat(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                  color: kNavy,
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Container(
+              width: 128,
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: _kGold, width: 1.4),
+              ),
+              child: Row(
+                children: [
+                  Text(
+                    '€',
+                    style: GoogleFonts.montserrat(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
+                      color: _kGold,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: TextField(
+                      key: ValueKey(_pay),
+                      controller: _amountCtrl,
+                      focusNode: _focus,
+                      keyboardType: TextInputType.number,
+                      textInputAction: TextInputAction.done,
+                      inputFormatters: [
+                        FilteringTextInputFormatter.digitsOnly,
+                        LengthLimitingTextInputFormatter(6),
+                      ],
+                      cursorColor: _kGold,
+                      style: GoogleFonts.montserrat(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                        color: _kGold,
+                      ),
+                      decoration: InputDecoration(
+                        hintText: '0',
+                        hintStyle: GoogleFonts.montserrat(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                          color: _kBorder,
+                        ),
+                        border: InputBorder.none,
+                        contentPadding:
+                        const EdgeInsets.symmetric(vertical: 12),
+                      ),
+                    ),
+                  ),
+                  if (_pay == 0)
+                    Text(
+                      '/h',
+                      style: GoogleFonts.montserrat(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: _kGold,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _selector({
+    required IconData icon,
+    required String text,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: _kBorder),
+        ),
+        child: Row(
+          children: [
+            Icon(icon, color: kNavy, size: 20),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                text,
+                style: GoogleFonts.montserrat(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                  color: kNavy,
+                ),
+              ),
+            ),
+            const Icon(Icons.keyboard_arrow_down_rounded, color: kNavy),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return PageShell(
+      showBack: true,
+      title: 'Crea Job',
+      subtitle: 'Trova il professionista giusto per il tuo evento',
+      child: SingleChildScrollView(
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _label('Titolo del job'),
+            TextField(
+              controller: _titleCtrl,
+              textCapitalization: TextCapitalization.sentences,
+              style: GoogleFonts.montserrat(fontSize: 13, color: kNavy),
+              decoration: _decoration('Es. Bartender per evento aziendale'),
+            ),
+            const SizedBox(height: 18),
+            _label('Descrizione'),
+            TextField(
+              controller: _descCtrl,
+              maxLength: 500,
+              minLines: 4,
+              maxLines: 6,
+              textCapitalization: TextCapitalization.sentences,
+              style: GoogleFonts.montserrat(fontSize: 13, color: kNavy),
+              decoration: _decoration('Descrivi cosa cerchi'),
+            ),
+            Align(
+              alignment: Alignment.centerRight,
+              child: Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(
+                  '${_descCtrl.text.length}/500',
+                  style: GoogleFonts.montserrat(fontSize: 11, color: kGrey),
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
+            _label('Livello professionista'),
+            Row(
+              children: [
+                for (var i = 0; i < _levels.length; i++)
+                  _choice(
+                    index: i,
+                    selected: _level == i,
+                    title: _levels[i].$1,
+                    subtitle: _levels[i].$2,
+                    onTap: () => setState(() => _level = i),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 18),
+            _label('Compenso'),
+            Row(
+              children: [
+                for (var i = 0; i < _payTypes.length; i++)
+                  _choice(
+                    index: i,
+                    selected: _pay == i,
+                    title: _payTypes[i].$1,
+                    subtitle: _payTypes[i].$2,
+                    onTap: () => setState(() => _pay = i),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            _amountCard(),
+            if (_pay == 0 && _amount > 0)
+              Padding(
+                padding: const EdgeInsets.only(top: 8, left: 4),
+                child: Text(
+                  'Totale stimato: € $_total (${_fmtHours(_hours)} h)',
+                  style: GoogleFonts.montserrat(fontSize: 11, color: kGrey),
+                ),
+              ),
+            const SizedBox(height: 18),
+            _label('Data'),
+            _selector(
+              icon: Icons.calendar_today_rounded,
+              text: _fmtDate(_date),
+              onTap: _pickDate,
+            ),
+            const SizedBox(height: 18),
+            _label('Orario'),
+            _selector(
+              icon: Icons.access_time_rounded,
+              text: '${_fmtTime(_start)} - ${_fmtTime(_end)}',
+              onTap: _pickTime,
+            ),
+            const SizedBox(height: 24),
+            SizedBox(
+              width: double.infinity,
+              height: 52,
+              child: ElevatedButton(
+                onPressed: _saving ? null : _publish,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: _kGold,
+                  disabledBackgroundColor: _kGoldSoft,
+                  foregroundColor: Colors.white,
+                  elevation: 0,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+                child: _saving
+                    ? const SizedBox(
+                  width: 22,
+                  height: 22,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2.4,
+                    color: _kGold,
+                  ),
+                )
+                    : Text(
+                  'Pubblica Job',
+                  style: GoogleFonts.montserrat(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
