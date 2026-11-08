@@ -79,7 +79,14 @@ class MyServiceCards extends StatelessWidget {
         color: _navy,
         borderRadius: BorderRadius.circular(14),
         image: url != null && url.isNotEmpty
-            ? DecorationImage(image: NetworkImage(url), fit: BoxFit.cover)
+            ? DecorationImage(
+                image: ResizeImage(
+                  NetworkImage(url),
+                  width: 168,
+                  height: 200,
+                ),
+                fit: BoxFit.cover,
+              )
             : null,
       ),
       child: url != null && url.isNotEmpty

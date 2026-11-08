@@ -171,6 +171,8 @@ class _JobsEmployerState extends State<JobsEmployer> {
         url,
         width: 64,
         height: 64,
+        cacheWidth: 128,
+        cacheHeight: 128,
         fit: BoxFit.cover,
         errorBuilder: (_, __, ___) => placeholder,
       ),

@@ -142,7 +142,11 @@ class ProfilePersonEmployer extends StatelessWidget {
               shape: BoxShape.circle,
               image: photo != null && photo.isNotEmpty
                   ? DecorationImage(
-                image: NetworkImage(photo),
+                image: ResizeImage(
+                  NetworkImage(photo),
+                  width: 168,
+                  height: 168,
+                ),
                 fit: BoxFit.cover,
               )
                   : null,

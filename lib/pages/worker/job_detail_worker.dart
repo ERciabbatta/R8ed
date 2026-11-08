@@ -166,6 +166,8 @@ class _JobDetailWorkerState extends State<JobDetailWorker> {
         url,
         width: 104,
         height: 104,
+        cacheWidth: 208,
+        cacheHeight: 208,
         fit: BoxFit.cover,
         errorBuilder: (_, __, ___) => placeholder,
       ),

@@ -96,9 +96,45 @@ exports.notifyMatch = onDocumentCreated("job_matches/{id}", async (event) => {
 });
 
 async function updateTrustScoreFromEvent(event) {
+  const before = event.data?.before?.data() || {};
+  const after = event.data?.after?.data() || {};
+  const valuesEqual = (a, b) => a === b ||
+    (a && typeof a.isEqual === "function" && a.isEqual(b)) ||
+    JSON.stringify(a) === JSON.stringify(b);
+  const changedFields = new Set([
+    ...Object.keys(before),
+    ...Object.keys(after),
+  ].filter((field) => !valuesEqual(before[field], after[field])));
+  const path = event.data?.after?.ref?.path ||
+    event.data?.before?.ref?.path || "";
+  const trustFields = new Set([
+    "trust_score",
+    "trust_score_breakdown",
+    "trust_score_updated_at",
+  ]);
+  const userFields = new Set([
+    "first_name",
+    "last_name",
+    "phone",
+    "birth_date",
+  ]);
+  if (
+    path.startsWith("employers/") &&
+    changedFields.size > 0 &&
+    [...changedFields].every((field) => trustFields.has(field))
+  ) {
+    return;
+  }
+  if (
+    path.startsWith("users/") &&
+    changedFields.size > 0 &&
+    ![...changedFields].some((field) => userFields.has(field))
+  ) {
+    return;
+  }
   const employerId = event.params.employerId ||
-    event.data?.after?.data()?.employer_id ||
-    event.data?.before?.data()?.employer_id;
+    after.employer_id ||
+    before.employer_id;
   await recalculateTrustScore(employerId);
 }
 

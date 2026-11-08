@@ -30,17 +30,17 @@ class MyApp extends StatelessWidget {
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
       ),
-      home: Welcome(),
+      home: const Welcome(),
       routes: {
-        '/login': (context) => Login(),
-        '/register_client': (context) => RegisterClient(),
+        '/login': (context) => const Login(),
+        '/register_client': (context) => const RegisterClient(),
         '/register_employer': (_) => const RegisterEmployer(),
-        '/register_worker': (context) => RegisterWorker(),
-        '/home_worker': (context) => HomeWorker(),
-        '/profile_worker': (context) => ProfileWorker(),
-        '/settings_worker': (context) => SettingsWorker(),
-        '/jobs_worker': (context) => SettingsWorker(),
-        '/messages_worker': (context) => MessagesWorker(),
+        '/register_worker': (context) => const RegisterWorker(),
+        '/home_worker': (context) => const HomeWorker(),
+        '/profile_worker': (context) => const ProfileWorker(),
+        '/settings_worker': (context) => const SettingsWorker(),
+        '/jobs_worker': (context) => const SettingsWorker(),
+        '/messages_worker': (context) => const MessagesWorker(),
       }
     );
   }
