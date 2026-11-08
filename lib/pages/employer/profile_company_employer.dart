@@ -244,7 +244,7 @@ class _ProfileCompanyEmployerState extends State<ProfileCompanyEmployer> {
 
                 final company = firstText(
                     emp, ['company_name', 'business_name', 'company', 'name']);
-                final trust = emp['trust_score'] as num?;
+                final trust = (emp['trust_score'] as num?)?.clamp(0, 100) ?? 0;
 
                 return ProfileLayout(
                   title: 'Profilo azienda',
@@ -256,7 +256,7 @@ class _ProfileCompanyEmployerState extends State<ProfileCompanyEmployer> {
                   rating: rating,
                   reviewsCount: count,
                   tags: [
-                    if (trust != null) 'Trust score ${trust.toInt()}/100',
+                    'Trust score ${trust.toInt()}/100',
                   ],
                   sections: [
                     _jobsSection(jobs),

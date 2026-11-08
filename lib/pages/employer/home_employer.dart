@@ -442,7 +442,9 @@ class _HomeEmployerState extends State<HomeEmployer> {
         return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
           stream: _employerS,
           builder: (context, empSnap) {
-            final trust = empSnap.data?.data()?['trust_score'] as num?;
+            final trust =
+                (empSnap.data?.data()?['trust_score'] as num?)?.clamp(0, 100) ??
+                    0;
             return _qs(_jobsS, (jobs) {
               return _qs(_matchesS, (matches) {
                 return _qs(_engagementsS, (engagements) {
