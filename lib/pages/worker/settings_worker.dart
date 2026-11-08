@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'profile_worker.dart';
+import '../../widgets/logout_widget.dart';
 
 class SettingsWorker extends StatelessWidget {
   const SettingsWorker({super.key});
@@ -224,6 +225,7 @@ class SettingsWorker extends StatelessWidget {
                     ),
                   ]),
                   const SizedBox(height: 18),
+                  const LogoutWidget(),
                   _group([
                     _row(
                       icon: Icons.delete_outline_rounded,

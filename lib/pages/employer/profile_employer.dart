@@ -5,6 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:ppsv/pages/employer/employer_ui.dart';
 import 'package:ppsv/pages/employer/profile_company_employer.dart';
 import 'package:ppsv/pages/employer/profile_person_employer.dart';
+import 'package:ppsv/widgets/logout_widget.dart';
 
 class ProfileEmployer extends StatefulWidget {
   const ProfileEmployer({super.key});
@@ -19,12 +20,6 @@ class _ProfileEmployerState extends State<ProfileEmployer> {
   FirebaseFirestore.instance.collection('users').doc(_uid).snapshots();
   late final Stream<DocumentSnapshot<Map<String, dynamic>>> _empS =
   FirebaseFirestore.instance.collection('employers').doc(_uid).snapshots();
-
-  Future<void> _logout() async {
-    final nav = Navigator.of(context);
-    await FirebaseAuth.instance.signOut();
-    nav.popUntil((r) => r.isFirst);
-  }
 
   Widget _choice({
     required String title,
@@ -131,19 +126,7 @@ class _ProfileEmployerState extends State<ProfileEmployer> {
                       page: const ProfilePersonEmployer(),
                     ),
                     const SizedBox(height: 10),
-                    TextButton.icon(
-                      onPressed: _logout,
-                      icon: const Icon(Icons.logout_rounded,
-                          color: kGrey, size: 18),
-                      label: Text(
-                        'Esci',
-                        style: GoogleFonts.montserrat(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                          color: kGrey,
-                        ),
-                      ),
-                    ),
+                    const LogoutWidget(),
                   ],
                 ),
               );
