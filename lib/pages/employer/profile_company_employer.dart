@@ -243,7 +243,7 @@ class _ProfileCompanyEmployerState extends State<ProfileCompanyEmployer> {
                     (emp['reviews_count'] as num?)?.toInt() ?? reviews.length;
 
                 final company = firstText(
-                    emp, ['company_name', 'business_name', 'name']);
+                    emp, ['company_name', 'business_name', 'company', 'name']);
                 final trust = emp['trust_score'] as num?;
 
                 return ProfileLayout(
