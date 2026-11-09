@@ -51,9 +51,23 @@ jobs:
           PROFILE: ${{ secrets.IOS_PROVISIONING_PROFILE_BASE64 }}
           KEYCHAIN_PASSWORD: ${{ secrets.IOS_KEYCHAIN_PASSWORD }}
         run: |
+          if [ -z "$CERT_P12" ]; then echo "ERRORE: secret IOS_CERT_P12_BASE64 vuoto o inesistente"; exit 1; fi
+          if [ -z "$CERT_PASSWORD" ]; then echo "ERRORE: secret IOS_CERT_PASSWORD vuoto o inesistente"; exit 1; fi
+          if [ -z "$PROFILE" ]; then echo "ERRORE: secret IOS_PROVISIONING_PROFILE_BASE64 vuoto o inesistente"; exit 1; fi
+          if [ -z "$KEYCHAIN_PASSWORD" ]; then echo "ERRORE: secret IOS_KEYCHAIN_PASSWORD vuoto o inesistente"; exit 1; fi
           KEYCHAIN=$RUNNER_TEMP/build.keychain-db
-          echo "$CERT_P12" | base64 --decode > $RUNNER_TEMP/cert.p12
-          echo "$PROFILE" | base64 --decode > $RUNNER_TEMP/profile.mobileprovision
+          printf "%s" "$CERT_P12" | tr -d '\r\n ' | base64 --decode > $RUNNER_TEMP/cert.p12
+          printf "%s" "$PROFILE" | tr -d '\r\n ' | base64 --decode > $RUNNER_TEMP/profile.mobileprovision
+          echo "Dimensione cert.p12: $(wc -c < $RUNNER_TEMP/cert.p12) byte"
+          echo "Dimensione profilo: $(wc -c < $RUNNER_TEMP/profile.mobileprovision) byte"
+          if ! openssl pkcs12 -in $RUNNER_TEMP/cert.p12 -passin env:CERT_PASSWORD -noout 2>/dev/null; then
+            if openssl pkcs12 -legacy -in $RUNNER_TEMP/cert.p12 -passin env:CERT_PASSWORD -noout 2>/dev/null; then
+              echo "ERRORE: il .p12 usa la cifratura moderna di OpenSSL 3, va rigenerato con -legacy"
+            else
+              echo "ERRORE: il .p12 non e valido o la password IOS_CERT_PASSWORD e sbagliata"
+            fi
+            exit 1
+          fi
           security create-keychain -p "$KEYCHAIN_PASSWORD" $KEYCHAIN
           security set-keychain-settings -lut 21600 $KEYCHAIN
           security unlock-keychain -p "$KEYCHAIN_PASSWORD" $KEYCHAIN
