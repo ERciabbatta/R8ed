@@ -397,12 +397,12 @@ class LeaveReviewButton extends StatelessWidget {
     await FirebaseFirestore.instance.collection('reviews').add(review);
   }
 
-  Future<void> _openDialog(BuildContext context) async {
+  Future<void> _openDialog(BuildContext pageContext) async {
     var score = 5;
     final textController = TextEditingController();
     var saving = false;
     await showDialog<void>(
-      context: context,
+      context: pageContext,
       builder: (dialogContext) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
           title: Text('Recensisci $targetName'),
@@ -451,16 +451,23 @@ class LeaveReviewButton extends StatelessWidget {
                         await _submit(score, textController.text.trim());
                         if (dialogContext.mounted) {
                           Navigator.pop(dialogContext);
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('Recensione pubblicata'),
-                            ),
-                          );
+                          if (pageContext.mounted) {
+                            WidgetsBinding.instance.addPostFrameCallback((_) {
+                              if (!pageContext.mounted) return;
+                              ScaffoldMessenger.of(pageContext).showSnackBar(
+                                const SnackBar(
+                                  content: Text('Recensione pubblicata'),
+                                ),
+                              );
+                            });
+                          }
                         }
                       } catch (e) {
-                        setDialogState(() => saving = false);
                         if (dialogContext.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
+                          setDialogState(() => saving = false);
+                        }
+                        if (pageContext.mounted) {
+                          ScaffoldMessenger.of(pageContext).showSnackBar(
                             SnackBar(content: Text('Errore: $e')),
                           );
                         }
