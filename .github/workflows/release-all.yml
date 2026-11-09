@@ -1,0 +1,64 @@
+name: Release All
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Versione (es. 1.2.3)'
+        required: true
+        type: string
+      build_number:
+        description: 'Build number (vuoto = numero run)'
+        required: false
+        type: string
+      export_method:
+        description: 'Metodo di export iOS'
+        required: true
+        type: choice
+        default: ad-hoc
+        options:
+          - ad-hoc
+          - app-store
+          - development
+      publish_release:
+        description: 'Crea GitHub Release con APK e IPA'
+        required: true
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+jobs:
+  android:
+    uses: ./.github/workflows/android-release.yml
+    with:
+      version: ${{ inputs.version }}
+      build_number: ${{ inputs.build_number }}
+    secrets: inherit
+
+  ios:
+    uses: ./.github/workflows/ios-release.yml
+    with:
+      version: ${{ inputs.version }}
+      build_number: ${{ inputs.build_number }}
+      export_method: ${{ inputs.export_method }}
+    secrets: inherit
+
+  release:
+    if: ${{ inputs.publish_release }}
+    needs: [android, ios]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ inputs.version }}
+          name: v${{ inputs.version }}
+          files: |
+            artifacts/apk/*.apk
+            artifacts/ipa/*.ipa
+          generate_release_notes: true
