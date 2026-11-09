@@ -67,6 +67,17 @@ class _CandidatesEmployerState extends State<CandidatesEmployer> {
     return _jobState(jobsById[candidate['job_id']?.toString()] ?? {});
   }
 
+  String _compensation(Map<String, dynamic> job) {
+    final amount = job['amount'] is num ? (job['amount'] as num) : null;
+    if (amount == null) return '';
+    final type = norm(job['pay_type']);
+    if (type == 'hourly') return 'Compenso worker: € ${amount.toStringAsFixed(2)}/ora';
+    if (type == 'performance') {
+      return 'Compenso worker: € ${amount.toStringAsFixed(2)} a prestazione';
+    }
+    return 'Compenso worker: € ${amount.toStringAsFixed(2)}';
+  }
+
   Widget _item(
     Map<String, dynamic> candidate,
     Map<String, dynamic> jobsById,
@@ -79,6 +90,7 @@ class _CandidatesEmployerState extends State<CandidatesEmployer> {
       ['job_title', 'title'],
       firstText(job, ['title', 'role']),
     );
+    final compensation = _compensation(job);
     final state = _candidateState(candidate, jobsById);
     return WorkerName(
       workerId: workerId,
@@ -118,6 +130,17 @@ class _CandidatesEmployerState extends State<CandidatesEmployer> {
                         'Per: $title',
                         style: GoogleFonts.montserrat(
                             fontSize: 11, color: kGrey),
+                      ),
+                    ],
+                    if (compensation.isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        compensation,
+                        style: GoogleFonts.montserrat(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: kNavy,
+                        ),
                       ),
                     ],
                   ],

@@ -25,17 +25,14 @@ class _CreateJobEmployerState extends State<CreateJobEmployer> {
   ];
   static const _payTypes = [
     ('Ore', 'Tariffa oraria', 'hourly'),
-    ('Budget', 'Importo fisso', 'budget'),
     ('Prestazione', 'A servizio', 'performance'),
   ];
   static const _payLabels = [
     'Tariffa oraria',
-    'Budget fisso e bloccato',
     'Compenso a prestazione',
   ];
   static const _payIcons = [
     Icons.schedule_rounded,
-    Icons.lock_rounded,
     Icons.handshake_rounded,
   ];
   static const _days = ['Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab', 'Dom'];
@@ -50,12 +47,11 @@ class _CreateJobEmployerState extends State<CreateJobEmployer> {
   final _focus = FocusNode();
   final _amountCtrls = [
     TextEditingController(text: '15'),
-    TextEditingController(text: '300'),
     TextEditingController(text: '150'),
   ];
 
   int _level = 1;
-  int _pay = 1;
+  int _pay = 0;
   DateTime _date = DateTime.now().add(const Duration(days: 1));
   TimeOfDay _start = const TimeOfDay(hour: 18, minute: 0);
   TimeOfDay _end = const TimeOfDay(hour: 23, minute: 0);
