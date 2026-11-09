@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:ppsv/pages/employer/employer_ui.dart';
 import 'package:ppsv/pages/employer/profile_layout.dart';
+import 'package:ppsv/pages/all_reviews.dart';
 import 'package:ppsv/widgets/job_status.dart';
 
 class EmployerProfileViewer extends StatelessWidget {
@@ -67,7 +68,10 @@ class EmployerProfileViewer extends StatelessWidget {
                   ],
                   sections: [
                     _JobsSection(jobs: jobs),
-                    _ReviewsSection(reviews: reviews),
+                    _ReviewsSection(
+                      reviews: reviews,
+                      employerId: employerId,
+                    ),
                     if (FirebaseAuth.instance.currentUser?.uid != employerId)
                       LeaveReviewButton(
                         targetId: employerId,
@@ -140,7 +144,11 @@ class _JobsSection extends StatelessWidget {
 
 class _ReviewsSection extends StatelessWidget {
   final List<Map<String, dynamic>> reviews;
-  const _ReviewsSection({required this.reviews});
+  final String employerId;
+  const _ReviewsSection({
+    required this.reviews,
+    required this.employerId,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -148,7 +156,20 @@ class _ReviewsSection extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const ProfileSectionHeader(title: 'Recensioni'),
+          ProfileSectionHeader(
+            title: 'Recensioni',
+            action: reviews.length > 3 ? 'Vedi tutte' : null,
+            onActionTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => AllReviewsPage(
+                  targetId: employerId,
+                  targetType: 'employer',
+                  title: 'Recensioni azienda',
+                ),
+              ),
+            ),
+          ),
           const SizedBox(height: 12),
           if (reviews.isEmpty)
             Text('Ancora nessuna recensione',
@@ -235,7 +256,10 @@ class WorkerProfileViewer extends StatelessWidget {
                   tags: _strings(user, 'tags'),
                   sections: [
                     _ServiceCardsSection(cards: cards),
-                    _WorkerReviewsSection(reviews: shownReviews),
+                    _WorkerReviewsSection(
+                      reviews: shownReviews,
+                      workerId: workerId,
+                    ),
                     if (FirebaseAuth.instance.currentUser?.uid != workerId)
                       LeaveReviewButton(
                         targetId: workerId,
@@ -325,7 +349,11 @@ class _ServiceCardsSection extends StatelessWidget {
 
 class _WorkerReviewsSection extends StatelessWidget {
   final List<Map<String, dynamic>> reviews;
-  const _WorkerReviewsSection({required this.reviews});
+  final String workerId;
+  const _WorkerReviewsSection({
+    required this.reviews,
+    required this.workerId,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -333,7 +361,20 @@ class _WorkerReviewsSection extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const ProfileSectionHeader(title: 'Recensioni'),
+          ProfileSectionHeader(
+            title: 'Recensioni',
+            action: reviews.length > 3 ? 'Vedi tutte' : null,
+            onActionTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => AllReviewsPage(
+                  targetId: workerId,
+                  targetType: 'worker',
+                  title: 'Recensioni worker',
+                ),
+              ),
+            ),
+          ),
           const SizedBox(height: 12),
           if (reviews.isEmpty)
             Text('Ancora nessuna recensione',
