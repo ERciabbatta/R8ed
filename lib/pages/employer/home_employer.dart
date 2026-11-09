@@ -10,6 +10,7 @@ import 'package:ppsv/pages/employer/engagements.dart';
 import 'package:ppsv/pages/employer/messages_employer.dart';
 import 'package:ppsv/pages/employer/profile_employer.dart';
 import 'package:ppsv/widgets/push_service.dart';
+import 'package:ppsv/widgets/job_status.dart';
 
 class HomeEmployer extends StatefulWidget {
   const HomeEmployer({super.key});
@@ -54,8 +55,7 @@ class _HomeEmployerState extends State<HomeEmployer> {
   }
 
   bool _isOpenJob(Map<String, dynamic> j) {
-    final s = norm(j['status']);
-    return s.isEmpty || s == 'open' || s == 'aperto';
+    return jobHasAvailableSlots(j);
   }
 
   bool _isActiveEngagement(Map<String, dynamic> e) {

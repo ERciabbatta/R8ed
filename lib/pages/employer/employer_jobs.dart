@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -5,6 +7,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:ppsv/pages/employer/create_jobs.dart';
 import 'package:ppsv/pages/employer/employer_ui.dart';
 import 'package:ppsv/pages/employer/job_detail_employer.dart';
+import 'package:ppsv/widgets/job_status.dart';
 
 const _kGold = Color(0xFFD9A441);
 const _kTabsBg = Color(0xFFF1F3F7);
@@ -36,18 +39,14 @@ class _JobsEmployerState extends State<JobsEmployer> {
       .snapshots();
 
   String _state(Map<String, dynamic> j) {
-    final s = norm(j['status']);
-    if (s.isEmpty || s == 'open' || s == 'aperto') return 'open';
-    if (s == 'matched' || s == 'assegnato' || s == 'in corso' || s == 'in_progress') {
-      return 'matched';
+    final state = jobStatus(j);
+    final id = j['id']?.toString() ?? '';
+    if (id.isNotEmpty) {
+      unawaited(
+        syncJobStatus(FirebaseFirestore.instance.collection('jobs').doc(id), j),
+      );
     }
-    if (s == 'completed' || s == 'completato' || s == 'closed' || s == 'chiuso') {
-      return 'completed';
-    }
-    if (s == 'cancelled' || s == 'canceled' || s == 'annullato') {
-      return 'cancelled';
-    }
-    return 'open';
+    return state;
   }
 
   Widget _statusPill(Map<String, dynamic> j) {

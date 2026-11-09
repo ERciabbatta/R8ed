@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:ppsv/pages/employer/chat_employer.dart';
 import 'package:ppsv/pages/employer/employer_ui.dart';
 import 'package:ppsv/pages/profile_viewer.dart';
+import 'package:ppsv/widgets/job_status.dart';
 
 const _proposalsCollection = 'proposals';
 const _kRed = Color(0xFFD64545);
@@ -31,18 +34,7 @@ class _JobDetailEmployerState extends State<JobDetailEmployer> {
   bool _busy = false;
 
   String _jobState(Map<String, dynamic> j) {
-    final s = norm(j['status']);
-    if (s.isEmpty || s == 'open' || s == 'aperto') return 'open';
-    if (s == 'matched' || s == 'assegnato' || s == 'in corso' || s == 'in_progress') {
-      return 'matched';
-    }
-    if (s == 'completed' || s == 'completato' || s == 'closed' || s == 'chiuso') {
-      return 'completed';
-    }
-    if (s == 'cancelled' || s == 'canceled' || s == 'annullato') {
-      return 'cancelled';
-    }
-    return 'open';
+    return jobStatus(j);
   }
 
   String _propState(Map<String, dynamic> p) {
@@ -129,9 +121,20 @@ class _JobDetailEmployerState extends State<JobDetailEmployer> {
     final workerId = _workerOf(chosen);
     if (workerId.isEmpty) return _snack('Worker non valido');
     final title = firstText(job, ['title', 'role'], 'Job');
+    final assigned = assignedWorkerIds(job);
+    final capacity = requiredWorkers(job);
+    if (assigned.contains(workerId)) {
+      return _snack('Questo worker è già assegnato');
+    }
+    if (assigned.length >= capacity) {
+      return _snack('Non ci sono più posti disponibili');
+    }
+    final nextAssigned = [...assigned, workerId];
+    final filled = nextAssigned.length >= capacity;
     final ok = await _confirm(
       'Assegna job',
-      'Vuoi assegnare "$title" a questo worker? Gli altri candidati verranno avvisati.',
+      'Vuoi assegnare "$title" a questo worker? '
+          '${filled ? 'Tutti i posti saranno coperti.' : 'Resteranno ${capacity - nextAssigned.length} posti disponibili.'}',
       'Assegna',
     );
     if (!ok) return;
@@ -140,8 +143,9 @@ class _JobDetailEmployerState extends State<JobDetailEmployer> {
     try {
       final b = _db.batch();
       b.update(_jobRef, {
-        'status': 'matched',
-        'assigned_worker_id': workerId,
+        'status': filled ? 'matched' : 'open',
+        'assigned_worker_ids': nextAssigned,
+        'assigned_worker_id': nextAssigned.first,
         'assigned_at': FieldValue.serverTimestamp(),
       });
       b.update(_db.collection(_proposalsCollection).doc(chosen['id'].toString()), {
@@ -154,18 +158,20 @@ class _JobDetailEmployerState extends State<JobDetailEmployer> {
         'Job assegnato a te!',
         'Il datore di lavoro ti ha scelto per "$title".',
       );
-      for (final p in all) {
-        if (p['id'] == chosen['id'] || _propState(p) != 'pending') continue;
-        b.update(_db.collection(_proposalsCollection).doc(p['id'].toString()), {
-          'status': 'rejected',
-        });
-        _notify(
-          b,
-          _workerOf(p),
-          'proposal_rejected',
-          'Candidatura non accolta',
-          '"$title" è stato assegnato a un altro candidato.',
-        );
+      if (filled) {
+        for (final p in all) {
+          if (p['id'] == chosen['id'] || _propState(p) != 'pending') continue;
+          b.update(_db.collection(_proposalsCollection).doc(p['id'].toString()), {
+            'status': 'rejected',
+          });
+          _notify(
+            b,
+            _workerOf(p),
+            'proposal_rejected',
+            'Candidatura non accolta',
+            '"$title" è stato assegnato a un altro candidato.',
+          );
+        }
       }
       await b.commit();
       _snack('Job assegnato');
@@ -319,7 +325,7 @@ class _JobDetailEmployerState extends State<JobDetailEmployer> {
     final workerId = _workerOf(p);
     final st = _propState(p);
     final note = firstText(p, ['message', 'note']);
-    final canAssign = jobState == 'open' && st == 'pending';
+    final canAssign = jobHasAvailableSlots(job) && st == 'pending';
 
     return WorkerName(
       workerId: workerId,
@@ -546,6 +552,7 @@ class _JobDetailEmployerState extends State<JobDetailEmployer> {
             );
           }
           final job = {...snap.data!.data()!, 'id': snap.data!.id};
+          unawaited(syncJobStatus(_jobRef, job));
           final state = _jobState(job);
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),

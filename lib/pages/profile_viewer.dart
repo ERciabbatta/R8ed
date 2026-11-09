@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:ppsv/pages/employer/employer_ui.dart';
 import 'package:ppsv/pages/employer/profile_layout.dart';
+import 'package:ppsv/widgets/job_status.dart';
 
 class EmployerProfileViewer extends StatelessWidget {
   final String employerId;
@@ -128,14 +129,7 @@ class _JobsSection extends StatelessWidget {
   }
 
   bool _isActive(Map<String, dynamic> job) {
-    final status = norm(job['status']);
-    return status.isEmpty ||
-        status == 'open' ||
-        status == 'aperto' ||
-        status == 'matched' ||
-        status == 'assegnato' ||
-        status == 'in corso' ||
-        status == 'in_progress';
+    return jobHasAvailableSlots(job);
   }
 }
 

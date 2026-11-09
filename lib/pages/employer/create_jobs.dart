@@ -46,6 +46,7 @@ class _CreateJobEmployerState extends State<CreateJobEmployer> {
 
   final _titleCtrl = TextEditingController();
   final _descCtrl = TextEditingController();
+  final _workersCtrl = TextEditingController(text: '1');
   final _focus = FocusNode();
   final _amountCtrls = [
     TextEditingController(text: '15'),
@@ -83,6 +84,7 @@ class _CreateJobEmployerState extends State<CreateJobEmployer> {
   void dispose() {
     _titleCtrl.dispose();
     _descCtrl.dispose();
+    _workersCtrl.dispose();
     _focus.dispose();
     for (final c in _amountCtrls) {
       c.dispose();
@@ -106,6 +108,7 @@ class _CreateJobEmployerState extends State<CreateJobEmployer> {
       h == h.roundToDouble() ? h.toStringAsFixed(0) : h.toStringAsFixed(1);
 
   int get _amount => int.tryParse(_amountCtrl.text.trim()) ?? 0;
+  int get _requiredWorkers => int.tryParse(_workersCtrl.text.trim()) ?? 0;
 
   int get _total => _pay == 0 ? (_amount * _hours).round() : _amount;
 
@@ -150,6 +153,9 @@ class _CreateJobEmployerState extends State<CreateJobEmployer> {
     if (title.isEmpty) return _snack('Inserisci il titolo del job');
     if (desc.isEmpty) return _snack('Inserisci una descrizione');
     if (_amount <= 0) return _snack('Inserisci un importo valido');
+    if (_requiredWorkers < 1) {
+      return _snack('Inserisci quante persone servono');
+    }
     final uid = FirebaseAuth.instance.currentUser?.uid;
     if (uid == null) return _snack('Utente non autenticato');
 
@@ -169,6 +175,8 @@ class _CreateJobEmployerState extends State<CreateJobEmployer> {
         'start': _fmtTime(_start),
         'end': _fmtTime(_end),
         'status': 'open',
+        'required_workers': _requiredWorkers,
+        'assigned_worker_ids': <String>[],
         'created_at': FieldValue.serverTimestamp(),
       });
       if (!mounted) return;
@@ -441,6 +449,18 @@ class _CreateJobEmployerState extends State<CreateJobEmployer> {
                     onTap: () => setState(() => _level = i),
                   ),
               ],
+            ),
+            const SizedBox(height: 18),
+            _label('Persone necessarie'),
+            TextField(
+              controller: _workersCtrl,
+              keyboardType: TextInputType.number,
+              inputFormatters: [
+                FilteringTextInputFormatter.digitsOnly,
+                LengthLimitingTextInputFormatter(3),
+              ],
+              style: GoogleFonts.montserrat(fontSize: 13, color: kNavy),
+              decoration: _decoration('Quante persone servono?'),
             ),
             const SizedBox(height: 18),
             _label('Compenso'),

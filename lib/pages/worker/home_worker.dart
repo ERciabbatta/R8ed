@@ -8,6 +8,7 @@ import 'package:ppsv/pages/worker/messages_worker.dart';
 import 'package:ppsv/pages/worker/notifications_worker.dart';
 import 'package:ppsv/pages/worker/job_detail_worker.dart';
 import 'package:ppsv/widgets/push_service.dart';
+import 'package:ppsv/widgets/job_status.dart';
 
 class HomeWorker extends StatefulWidget {
   const HomeWorker({super.key});
@@ -83,8 +84,7 @@ class _HomeWorkerState extends State<HomeWorker> {
       final job = d.data();
 
       // salta i job chiusi, se il campo esiste
-      final status = norm(job['status']);
-      if (status.isNotEmpty && status != 'open' && status != 'aperto') continue;
+      if (!jobHasAvailableSlots(job)) continue;
 
       // ruolo richiesto: campo "role", altrimenti "title"
       final role = norm(job['role'] ?? job['title']);

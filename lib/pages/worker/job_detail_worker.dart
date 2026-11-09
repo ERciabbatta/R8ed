@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:ppsv/pages/profile_viewer.dart';
+import 'package:ppsv/widgets/job_status.dart';
 
 const _bg = Color(0xFFF4F5F8);
 const _navy = Color(0xFF0B1A3A);
@@ -56,10 +57,8 @@ class _JobDetailWorkerState extends State<JobDetailWorker> {
   }
 
   String _jobState(Map<String, dynamic> j) {
-    final s = _norm(j['status']);
-    if (s.isEmpty || s == 'open' || s == 'aperto') return 'open';
-    if (s == 'cancelled' || s == 'canceled' || s == 'annullato') return 'cancelled';
-    return 'closed';
+    final state = jobStatus(j);
+    return state == 'cancelled' ? 'cancelled' : state == 'open' || state == 'matched' ? 'open' : 'closed';
   }
 
   String _propState(Map<String, dynamic>? p) {
@@ -510,7 +509,7 @@ class _JobDetailWorkerState extends State<JobDetailWorker> {
     _currentJob = job;
     final jobState = _jobState(job);
     final propState = _propState(prop);
-    final assignedToMe = _text(job, ['assigned_worker_id']) == _uid;
+    final assignedToMe = assignedWorkerIds(job).contains(_uid);
     final city = _text(job, ['city']);
     final d = _date(job['date']);
     final dateText = d == null

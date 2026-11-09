@@ -6,6 +6,7 @@ import 'package:ppsv/pages/employer/employer_ui.dart';
 import 'package:ppsv/pages/employer/engagements.dart';
 import 'package:ppsv/pages/employer/employer_jobs.dart';
 import 'package:ppsv/pages/employer/profile_layout.dart';
+import 'package:ppsv/widgets/job_status.dart';
 
 class ProfileCompanyEmployer extends StatefulWidget {
   const ProfileCompanyEmployer({super.key});
@@ -31,8 +32,7 @@ class _ProfileCompanyEmployerState extends State<ProfileCompanyEmployer> {
       .snapshots();
 
   bool _isOpen(Map<String, dynamic> j) {
-    final s = norm(j['status']);
-    return s.isEmpty || s == 'open' || s == 'aperto';
+    return jobHasAvailableSlots(j);
   }
 
   Map<String, dynamic> _review(Map<String, dynamic> r) => {

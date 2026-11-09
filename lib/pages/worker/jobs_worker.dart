@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:ppsv/pages/worker/available_jobs_worker.dart';
 import 'package:ppsv/pages/worker/job_detail_worker.dart';
+import 'package:ppsv/widgets/job_status.dart';
 
 class JobsWorker extends StatefulWidget {
   const JobsWorker({super.key});
@@ -54,7 +55,7 @@ class _JobsWorkerState extends State<JobsWorker> {
     final today = DateTime(now.year, now.month, now.day);
     final list = jobs.where((j) {
       final d = _date(j['date']);
-      return d == null || !d.isBefore(today);
+      return jobHasAvailableSlots(j) && (d == null || !d.isBefore(today));
     }).toList();
     list.sort((a, b) {
       final da = _date(a['date']);
