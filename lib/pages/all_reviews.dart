@@ -8,20 +8,25 @@ class AllReviewsPage extends StatelessWidget {
   final String targetId;
   final String targetType;
   final String title;
+  final List<Map<String, dynamic>>? initialReviews;
 
   const AllReviewsPage({
     super.key,
     required this.targetId,
     required this.targetType,
     required this.title,
+    this.initialReviews,
   });
 
-  Future<QuerySnapshot<Map<String, dynamic>>> _reviews() {
+  Future<List<Map<String, dynamic>>> _reviews() async {
+    if (initialReviews != null) return initialReviews!;
+
     final field = targetType == 'employer' ? 'employer_id' : 'worker_id';
-    return FirebaseFirestore.instance
+    final snapshot = await FirebaseFirestore.instance
         .collection('reviews')
         .where(field, isEqualTo: targetId)
         .get();
+    return snapshot.docs.map((doc) => doc.data()).toList();
   }
 
   Map<String, dynamic> _review(Map<String, dynamic> data) {
@@ -50,7 +55,7 @@ class AllReviewsPage extends StatelessWidget {
         backgroundColor: kNavy,
         foregroundColor: Colors.white,
       ),
-      body: FutureBuilder<QuerySnapshot<Map<String, dynamic>>>(
+      body: FutureBuilder<List<Map<String, dynamic>>>(
         future: _reviews(),
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
@@ -66,8 +71,8 @@ class AllReviewsPage extends StatelessWidget {
               ),
             );
           }
-          final reviews = (snapshot.data?.docs ?? [])
-              .map((doc) => _review(doc.data()))
+          final reviews = (snapshot.data ?? [])
+              .map(_review)
               .toList()
             ..sort((a, b) => byNewest(a, b, 'date'));
           if (reviews.isEmpty) {

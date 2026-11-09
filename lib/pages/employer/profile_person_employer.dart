@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:ppsv/pages/employer/profile_company_employer.dart';
+import 'package:ppsv/pages/all_reviews.dart';
 
 class ProfilePersonEmployer extends StatelessWidget {
   const ProfilePersonEmployer({super.key});
@@ -320,7 +321,8 @@ class ProfilePersonEmployer extends StatelessWidget {
     );
   }
 
-  Widget _sectionHeader(String title, String? action) {
+  Widget _sectionHeader(String title, String? action,
+      {VoidCallback? onActionTap}) {
     return Row(
       children: [
         Expanded(
@@ -334,12 +336,15 @@ class ProfilePersonEmployer extends StatelessWidget {
           ),
         ),
         if (action != null)
-          Text(
-            action,
-            style: GoogleFonts.montserrat(
-              fontSize: 11,
-              fontWeight: FontWeight.w600,
-              color: _grey,
+          GestureDetector(
+            onTap: onActionTap,
+            child: Text(
+              action,
+              style: GoogleFonts.montserrat(
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+                color: _grey,
+              ),
             ),
           ),
       ],
@@ -496,14 +501,29 @@ class ProfilePersonEmployer extends StatelessWidget {
     );
   }
 
-  Widget _reviewsSection(List<Map<String, dynamic>> reviews) {
+  Widget _reviewsSection(
+      BuildContext context, List<Map<String, dynamic>> reviews) {
     final shown = reviews.take(3).toList();
     return _card(
       padding: const EdgeInsets.all(14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _sectionHeader('I migliori partner', 'Vedi tutti'),
+          _sectionHeader(
+            'I migliori partner',
+            'Vedi tutti',
+            onActionTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => AllReviewsPage(
+                  targetId: FirebaseAuth.instance.currentUser?.uid ?? '',
+                  targetType: 'employer',
+                  title: 'Tutte le recensioni',
+                  initialReviews: reviews,
+                ),
+              ),
+            ),
+          ),
           const SizedBox(height: 12),
           if (shown.isEmpty)
             Padding(
@@ -579,7 +599,7 @@ class ProfilePersonEmployer extends StatelessWidget {
                           children: [
                             _dataSection(data),
                             const SizedBox(height: 14),
-                            _reviewsSection(_maps(data, 'reviews')),
+                            _reviewsSection(context, _maps(data, 'reviews')),
                             const SizedBox(height: 16),
                             _companyButton(context),
                           ],

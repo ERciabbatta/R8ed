@@ -5,6 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:ppsv/pages/worker/settings_worker.dart';
 import 'package:ppsv/pages/worker/create_service_card.dart';
 import 'package:ppsv/pages/worker/my_service_cards.dart';
+import 'package:ppsv/pages/all_reviews.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class ProfileWorker extends StatelessWidget {
@@ -579,14 +580,29 @@ class ProfileWorker extends StatelessWidget {
         .snapshots();
   }
 
-  Widget _reviewsSection(List<Map<String, dynamic>> reviews) {
+  Widget _reviewsSection(
+      BuildContext context, List<Map<String, dynamic>> reviews) {
     final shown = reviews.take(3).toList();
     return _card(
       padding: const EdgeInsets.all(14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _sectionHeader('Le migliori recensioni', 'Vedi tutte'),
+          _sectionHeader(
+            'Le migliori recensioni',
+            'Vedi tutte',
+            onActionTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => AllReviewsPage(
+                  targetId: FirebaseAuth.instance.currentUser?.uid ?? '',
+                  targetType: 'worker',
+                  title: 'Tutte le recensioni',
+                  initialReviews: reviews,
+                ),
+              ),
+            ),
+          ),
           const SizedBox(height: 12),
           if (shown.isEmpty)
             Padding(
@@ -868,7 +884,7 @@ class ProfileWorker extends StatelessWidget {
                               },
                             ),
                             const SizedBox(height: 14),
-                            _reviewsSection(_maps(data, 'reviews')),
+                            _reviewsSection(context, _maps(data, 'reviews')),
                             const SizedBox(height: 16),
                             _curriculumButton(context),
                           ],

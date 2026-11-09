@@ -6,6 +6,7 @@ import 'package:ppsv/pages/employer/employer_ui.dart';
 import 'package:ppsv/pages/employer/engagements.dart';
 import 'package:ppsv/pages/employer/employer_jobs.dart';
 import 'package:ppsv/pages/employer/profile_layout.dart';
+import 'package:ppsv/pages/all_reviews.dart';
 import 'package:ppsv/widgets/job_status.dart';
 
 class ProfileCompanyEmployer extends StatefulWidget {
@@ -190,7 +191,20 @@ class _ProfileCompanyEmployerState extends State<ProfileCompanyEmployer> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const ProfileSectionHeader(title: 'Le migliori recensioni'),
+          ProfileSectionHeader(
+            title: 'Le migliori recensioni',
+            action: 'Vedi tutte',
+            onActionTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => AllReviewsPage(
+                  targetId: _uid,
+                  targetType: 'employer',
+                  title: 'Tutte le recensioni',
+                ),
+              ),
+            ),
+          ),
           const SizedBox(height: 12),
           if (shown.isEmpty)
             Padding(
