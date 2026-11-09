@@ -503,7 +503,7 @@ class ProfilePersonEmployer extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _sectionHeader('Le migliori recensioni', 'Vedi tutte'),
+          _sectionHeader('I migliori partner', 'Vedi tutti'),
           const SizedBox(height: 12),
           if (shown.isEmpty)
             Padding(

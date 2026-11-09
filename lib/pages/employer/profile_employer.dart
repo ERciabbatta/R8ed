@@ -5,6 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:ppsv/pages/employer/employer_ui.dart';
 import 'package:ppsv/pages/employer/profile_company_employer.dart';
 import 'package:ppsv/pages/employer/profile_person_employer.dart';
+import 'package:ppsv/pages/employer/settings_employer.dart';
 import 'package:ppsv/widgets/logout_widget.dart';
 
 class ProfileEmployer extends StatefulWidget {
@@ -87,11 +88,22 @@ class _ProfileEmployerState extends State<ProfileEmployer> {
     );
   }
 
+  Widget _settingsButton() {
+    return IconButton(
+      icon: const Icon(Icons.settings_rounded, color: Colors.white),
+      onPressed: () => Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => const SettingsEmployer()),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return PageShell(
       title: 'Profilo',
       subtitle: 'Quale profilo vuoi aprire?',
+      actions: [_settingsButton()],
       child: StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
         stream: _userS,
         builder: (context, userSnap) {

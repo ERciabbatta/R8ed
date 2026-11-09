@@ -1,0 +1,243 @@
+import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'profile_person_employer.dart';
+import '../../widgets/logout_widget.dart';
+
+class SettingsEmployer extends StatelessWidget {
+  const SettingsEmployer({super.key});
+
+  static const _bg = Color(0xFFF4F5F8);
+  static const _navy = Color(0xFF0B1A3A);
+  static const _gold = Color(0xFFE6B84E);
+  static const _grey = Color(0xFF7A8499);
+  static const _line = Color(0xFFE3E6EE);
+  static const _red = Color(0xFFD33A3A);
+
+  Widget _logo() {
+    final base = GoogleFonts.montserrat(
+      fontSize: 26,
+      fontWeight: FontWeight.w800,
+      color: Colors.white,
+      height: 1,
+    );
+    return RichText(
+      text: TextSpan(
+        style: base,
+        children: [
+          const TextSpan(text: 'R'),
+          TextSpan(text: '8', style: base.copyWith(color: _gold)),
+          const TextSpan(text: 'ed'),
+        ],
+      ),
+    );
+  }
+
+  Widget _header(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      color: _navy,
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
+      child: SafeArea(
+        bottom: false,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                IconButton(
+                  onPressed: () => Navigator.pop(context),
+                  icon: const Icon(
+                    Icons.arrow_back_rounded,
+                    color: Colors.white,
+                    size: 26,
+                  ),
+                ),
+                const Spacer(),
+                _logo(),
+              ],
+            ),
+            const SizedBox(height: 22),
+            Text(
+              'Impostazioni',
+              style: GoogleFonts.montserrat(
+                fontSize: 28,
+                fontWeight: FontWeight.w700,
+                color: Colors.white,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _sectionTitle(String title) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(4, 18, 4, 8),
+      child: Text(
+        title,
+        style: GoogleFonts.montserrat(
+          fontSize: 13,
+          fontWeight: FontWeight.w700,
+          color: _navy,
+        ),
+      ),
+    );
+  }
+
+  Widget _row({
+    required IconData icon,
+    required String label,
+    VoidCallback? onTap,
+    Color? color,
+  }) {
+    final tint = color ?? _navy;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          child: Row(
+            children: [
+              Icon(icon, color: tint, size: 20),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Text(
+                  label,
+                  style: GoogleFonts.montserrat(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w500,
+                    color: tint,
+                  ),
+                ),
+              ),
+              const Icon(
+                Icons.chevron_right_rounded,
+                color: _grey,
+                size: 20,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _group(List<Widget> rows) {
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x0F0B1A3A),
+            blurRadius: 16,
+            offset: Offset(0, 4),
+          ),
+        ],
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        children: [
+          for (var i = 0; i < rows.length; i++) ...[
+            rows[i],
+            if (i != rows.length - 1)
+              const Divider(height: 1, indent: 52, color: _line),
+          ],
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      color: _bg,
+      child: Column(
+        children: [
+          _header(context),
+          Expanded(
+            child: Container(
+              width: double.infinity,
+              decoration: const BoxDecoration(
+                color: _bg,
+                borderRadius: BorderRadius.vertical(
+                  top: Radius.circular(24),
+                ),
+              ),
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+                children: [
+                  _sectionTitle('Dati personali'),
+                  _group([
+                    _row(
+                      icon: Icons.person_rounded,
+                      label: 'Il mio profilo',
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const ProfilePersonEmployer(),
+                        ),
+                      ),
+                    ),
+                    _row(
+                      icon: Icons.phone_outlined,
+                      label: 'Dati di contatto',
+                    ),
+                    _row(
+                      icon: Icons.home_outlined,
+                      label: 'Indirizzo e residenza',
+                    ),
+                    _row(
+                      icon: Icons.description_outlined,
+                      label: 'Documenti',
+                    ),
+                  ]),
+                  _sectionTitle('Sicurezza e password'),
+                  _group([
+                    _row(
+                      icon: Icons.lock_outline_rounded,
+                      label: 'Reimposta Password',
+                    ),
+                  ]),
+                  _sectionTitle('Notifiche'),
+                  _group([
+                    _row(
+                      icon: Icons.notifications_none_rounded,
+                      label: 'Preferenze notifiche',
+                    ),
+                    _row(
+                      icon: Icons.mail_outline_rounded,
+                      label: 'Notifiche via email',
+                    ),
+                  ]),
+                  _sectionTitle('Privacy'),
+                  _group([
+                    _row(
+                      icon: Icons.visibility_outlined,
+                      label: 'Gestione privacy',
+                    ),
+                    _row(
+                      icon: Icons.shield_outlined,
+                      label: 'Dati e consenso',
+                    ),
+                  ]),
+                  const SizedBox(height: 18),
+                  _group([
+                    const LogoutWidget(rowStyle: true),
+                    _row(
+                      icon: Icons.delete_outline_rounded,
+                      label: 'Elimina account',
+                      color: _red,
+                    ),
+                  ]),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

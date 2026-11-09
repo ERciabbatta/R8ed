@@ -151,11 +151,11 @@ Widget activityRow(Map<String, dynamic> item) {
   );
 }
 
-/// Pagina con header navy e pannello chiaro arrotondato.
 class PageShell extends StatelessWidget {
   final String title;
   final String? subtitle;
   final bool showBack;
+  final List<Widget> actions;
   final Widget child;
 
   const PageShell({
@@ -163,6 +163,7 @@ class PageShell extends StatelessWidget {
     required this.title,
     this.subtitle,
     this.showBack = false,
+    this.actions = const [],
     required this.child,
   });
 
@@ -175,7 +176,7 @@ class PageShell extends StatelessWidget {
           SafeArea(
             bottom: false,
             child: Padding(
-              padding: EdgeInsets.fromLTRB(showBack ? 8 : 20, 8, 20, 18),
+              padding: EdgeInsets.fromLTRB(showBack ? 8 : 20, 8, 8, 18),
               child: Row(
                 children: [
                   if (showBack)
@@ -207,6 +208,7 @@ class PageShell extends StatelessWidget {
                       ],
                     ),
                   ),
+                  ...actions,
                 ],
               ),
             ),
