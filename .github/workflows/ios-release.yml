@@ -11,15 +11,6 @@ on:
         description: 'Build number (vuoto = numero run)'
         required: false
         type: string
-      export_method:
-        description: 'Metodo di export'
-        required: true
-        type: choice
-        default: ad-hoc
-        options:
-          - ad-hoc
-          - app-store
-          - development
   workflow_call:
     inputs:
       version:
@@ -28,10 +19,6 @@ on:
       build_number:
         required: false
         type: string
-      export_method:
-        required: false
-        type: string
-        default: ad-hoc
 
 jobs:
   ios:
@@ -44,72 +31,18 @@ jobs:
           channel: stable
           cache: true
 
-      - name: Install certificate and provisioning profile
-        env:
-          CERT_P12: ${{ secrets.IOS_CERT_P12_BASE64 }}
-          CERT_PASSWORD: ${{ secrets.IOS_CERT_PASSWORD }}
-          PROFILE: ${{ secrets.IOS_PROVISIONING_PROFILE_BASE64 }}
-          KEYCHAIN_PASSWORD: ${{ secrets.IOS_KEYCHAIN_PASSWORD }}
-        run: |
-          if [ -z "$CERT_P12" ]; then echo "ERRORE: secret IOS_CERT_P12_BASE64 vuoto o inesistente"; exit 1; fi
-          if [ -z "$CERT_PASSWORD" ]; then echo "ERRORE: secret IOS_CERT_PASSWORD vuoto o inesistente"; exit 1; fi
-          if [ -z "$PROFILE" ]; then echo "ERRORE: secret IOS_PROVISIONING_PROFILE_BASE64 vuoto o inesistente"; exit 1; fi
-          if [ -z "$KEYCHAIN_PASSWORD" ]; then echo "ERRORE: secret IOS_KEYCHAIN_PASSWORD vuoto o inesistente"; exit 1; fi
-          KEYCHAIN=$RUNNER_TEMP/build.keychain-db
-          printf "%s" "$CERT_P12" | tr -d '\r\n ' | base64 --decode > $RUNNER_TEMP/cert.p12
-          printf "%s" "$PROFILE" | tr -d '\r\n ' | base64 --decode > $RUNNER_TEMP/profile.mobileprovision
-          echo "Dimensione cert.p12: $(wc -c < $RUNNER_TEMP/cert.p12) byte"
-          echo "Dimensione profilo: $(wc -c < $RUNNER_TEMP/profile.mobileprovision) byte"
-          if ! openssl pkcs12 -in $RUNNER_TEMP/cert.p12 -passin env:CERT_PASSWORD -noout 2>/dev/null; then
-            if openssl pkcs12 -legacy -in $RUNNER_TEMP/cert.p12 -passin env:CERT_PASSWORD -noout 2>/dev/null; then
-              echo "ERRORE: il .p12 usa la cifratura moderna di OpenSSL 3, va rigenerato con -legacy"
-            else
-              echo "ERRORE: il .p12 non e valido o la password IOS_CERT_PASSWORD e sbagliata"
-            fi
-            exit 1
-          fi
-          security create-keychain -p "$KEYCHAIN_PASSWORD" $KEYCHAIN
-          security set-keychain-settings -lut 21600 $KEYCHAIN
-          security unlock-keychain -p "$KEYCHAIN_PASSWORD" $KEYCHAIN
-          security import $RUNNER_TEMP/cert.p12 -P "$CERT_PASSWORD" -A -t cert -f pkcs12 -k $KEYCHAIN
-          security set-key-partition-list -S apple-tool:,apple: -k "$KEYCHAIN_PASSWORD" $KEYCHAIN
-          security list-keychain -d user -s $KEYCHAIN
-          mkdir -p ~/Library/MobileDevice/Provisioning\ Profiles
-          cp $RUNNER_TEMP/profile.mobileprovision ~/Library/MobileDevice/Provisioning\ Profiles/
-
-      - name: Create ExportOptions.plist
-        run: |
-          cat > ios/ExportOptions.plist <<EOF
-          <?xml version="1.0" encoding="UTF-8"?>
-          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-          <plist version="1.0">
-          <dict>
-              <key>method</key>
-              <string>${{ inputs.export_method || 'ad-hoc' }}</string>
-              <key>teamID</key>
-              <string>${{ secrets.IOS_TEAM_ID }}</string>
-              <key>signingStyle</key>
-              <string>manual</string>
-              <key>provisioningProfiles</key>
-              <dict>
-                  <key>${{ secrets.IOS_BUNDLE_ID }}</key>
-                  <string>${{ secrets.IOS_PROFILE_NAME }}</string>
-              </dict>
-          </dict>
-          </plist>
-          EOF
-
       - run: flutter pub get
 
-      - name: Build IPA
-        run: flutter build ipa --release --build-name=${{ inputs.version }} --build-number=${{ inputs.build_number || github.run_number }} --export-options-plist=ios/ExportOptions.plist
+      - name: Build iOS senza firma
+        run: flutter build ios --release --no-codesign --build-name=${{ inputs.version }} --build-number=${{ inputs.build_number || github.run_number }}
 
-      - name: Rename IPA
+      - name: Crea IPA
         run: |
-          IPA=$(ls build/ios/ipa/*.ipa | head -n 1)
-          mv "$IPA" build/ios/ipa/app-v${{ inputs.version }}.ipa
+          mkdir -p Payload
+          cp -R build/ios/iphoneos/Runner.app Payload/Runner.app
+          zip -qr app-v${{ inputs.version }}.ipa Payload
 
       - uses: actions/upload-artifact@v4
         with:
           name: ipa
-          path: build/ios/ipa/app-v${{ inputs.version }}.ipa
+          path: app-v${{ inputs.version }}.ipa

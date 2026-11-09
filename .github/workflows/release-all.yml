@@ -11,15 +11,6 @@ on:
         description: 'Build number (vuoto = numero run)'
         required: false
         type: string
-      export_method:
-        description: 'Metodo di export iOS'
-        required: true
-        type: choice
-        default: ad-hoc
-        options:
-          - ad-hoc
-          - app-store
-          - development
       publish_release:
         description: 'Crea GitHub Release con APK e IPA'
         required: true
@@ -42,8 +33,6 @@ jobs:
     with:
       version: ${{ inputs.version }}
       build_number: ${{ inputs.build_number }}
-      export_method: ${{ inputs.export_method }}
-    secrets: inherit
 
   release:
     if: ${{ inputs.publish_release }}
