@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:ppsv/pages/employer/employer_ui.dart';
 import 'package:ppsv/pages/profile_viewer.dart';
+import 'package:ppsv/widgets/job_status.dart';
 
 class CandidatesEmployer extends StatefulWidget {
   const CandidatesEmployer({super.key});
@@ -43,16 +44,8 @@ class _CandidatesEmployerState extends State<CandidatesEmployer> {
           .snapshots();
 
   String _jobState(Map<String, dynamic> job) {
-    final status = norm(job['status']);
-    return status.isEmpty ||
-            status == 'open' ||
-            status == 'aperto' ||
-            status == 'matched' ||
-            status == 'assegnato' ||
-            status == 'in corso' ||
-            status == 'in_progress'
-        ? 'attivo'
-        : 'passato';
+    final state = jobStatus(job);
+    return state == 'open' || state == 'matched' ? 'attivo' : 'passato';
   }
 
   String _candidateState(
