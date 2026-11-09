@@ -24,11 +24,11 @@ class EmployerProfileViewer extends StatelessWidget {
               .where('employer_id', isEqualTo: employerId)
               .snapshots(),
           builder: (context, jobsSnap) {
-            return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-              stream: db
+            return FutureBuilder<QuerySnapshot<Map<String, dynamic>>>(
+              future: db
                   .collection('reviews')
                   .where('employer_id', isEqualTo: employerId)
-                  .snapshots(),
+                  .get(),
               builder: (context, reviewsSnap) {
                 final jobs = (jobsSnap.data?.docs ?? [])
                     .map((d) => {...d.data(), 'id': d.id})
@@ -192,11 +192,11 @@ class WorkerProfileViewer extends StatelessWidget {
               .where('worker_id', isEqualTo: workerId)
               .snapshots(),
           builder: (context, cardsSnap) {
-            return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-              stream: db
+            return FutureBuilder<QuerySnapshot<Map<String, dynamic>>>(
+              future: db
                   .collection('reviews')
                   .where('worker_id', isEqualTo: workerId)
-                  .snapshots(),
+                  .get(),
               builder: (context, reviewsSnap) {
                 final first = firstText(user, ['first_name']);
                 final last = firstText(user, ['last_name']);
