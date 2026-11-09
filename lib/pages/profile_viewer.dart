@@ -351,6 +351,13 @@ class _WorkerReviewsSection extends StatelessWidget {
   }
 }
 
+class _ReviewDraft {
+  final int score;
+  final String text;
+
+  const _ReviewDraft(this.score, this.text);
+}
+
 class LeaveReviewButton extends StatelessWidget {
   final String targetId;
   final String targetType;
@@ -400,8 +407,7 @@ class LeaveReviewButton extends StatelessWidget {
   Future<void> _openDialog(BuildContext pageContext) async {
     var score = 5;
     final textController = TextEditingController();
-    var saving = false;
-    await showDialog<void>(
+    final draft = await showDialog<_ReviewDraft>(
       context: pageContext,
       builder: (dialogContext) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
@@ -414,9 +420,8 @@ class LeaveReviewButton extends StatelessWidget {
                 children: List.generate(
                   5,
                   (index) => IconButton(
-                    onPressed: saving
-                        ? null
-                        : () => setDialogState(() => score = index + 1),
+                    onPressed: () =>
+                        setDialogState(() => score = index + 1),
                     icon: Icon(
                       index < score
                           ? Icons.star_rounded
@@ -439,40 +444,14 @@ class LeaveReviewButton extends StatelessWidget {
           ),
           actions: [
             TextButton(
-              onPressed: saving ? null : () => Navigator.pop(dialogContext),
+              onPressed: () => Navigator.pop(dialogContext),
               child: const Text('Annulla'),
             ),
             TextButton(
-              onPressed: saving
-                  ? null
-                  : () async {
-                      setDialogState(() => saving = true);
-                      try {
-                        await _submit(score, textController.text.trim());
-                        if (dialogContext.mounted) {
-                          Navigator.pop(dialogContext);
-                          if (pageContext.mounted) {
-                            WidgetsBinding.instance.addPostFrameCallback((_) {
-                              if (!pageContext.mounted) return;
-                              ScaffoldMessenger.of(pageContext).showSnackBar(
-                                const SnackBar(
-                                  content: Text('Recensione pubblicata'),
-                                ),
-                              );
-                            });
-                          }
-                        }
-                      } catch (e) {
-                        if (dialogContext.mounted) {
-                          setDialogState(() => saving = false);
-                        }
-                        if (pageContext.mounted) {
-                          ScaffoldMessenger.of(pageContext).showSnackBar(
-                            SnackBar(content: Text('Errore: $e')),
-                          );
-                        }
-                      }
-                    },
+              onPressed: () => Navigator.pop(
+                dialogContext,
+                _ReviewDraft(score, textController.text.trim()),
+              ),
               child: const Text('Pubblica'),
             ),
           ],
@@ -480,6 +459,20 @@ class LeaveReviewButton extends StatelessWidget {
       ),
     );
     textController.dispose();
+    if (draft == null) return;
+
+    try {
+      await _submit(draft.score, draft.text);
+      if (!pageContext.mounted) return;
+      ScaffoldMessenger.of(pageContext).showSnackBar(
+        const SnackBar(content: Text('Recensione pubblicata')),
+      );
+    } catch (e) {
+      if (!pageContext.mounted) return;
+      ScaffoldMessenger.of(pageContext).showSnackBar(
+        SnackBar(content: Text('Errore: $e')),
+      );
+    }
   }
 
   @override
