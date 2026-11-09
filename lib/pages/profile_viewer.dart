@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:ppsv/pages/employer/employer_ui.dart';
@@ -67,6 +68,12 @@ class EmployerProfileViewer extends StatelessWidget {
                   sections: [
                     _JobsSection(jobs: jobs),
                     _ReviewsSection(reviews: reviews),
+                    if (FirebaseAuth.instance.currentUser?.uid != employerId)
+                      LeaveReviewButton(
+                        targetId: employerId,
+                        targetType: 'employer',
+                        targetName: company,
+                      ),
                   ],
                 );
               },
@@ -185,35 +192,69 @@ class WorkerProfileViewer extends StatelessWidget {
               .where('worker_id', isEqualTo: workerId)
               .snapshots(),
           builder: (context, cardsSnap) {
-            final first = firstText(user, ['first_name']);
-            final last = firstText(user, ['last_name']);
-            final name = '$first $last'.trim();
-            final cards = (cardsSnap.data?.docs ?? [])
-                .map((d) => d.data())
-                .where((card) => card['active'] != false)
-                .toList();
-            return ProfileLayout(
-              title: 'Profilo worker',
-              name: name.isEmpty ? 'Worker' : name,
-              subtitle: (user['roles'] is List)
-                  ? (user['roles'] as List).map((e) => e.toString()).join(' · ')
-                  : null,
-              city: firstText(user, ['city']),
-              rating: (user['rating_average'] as num?)?.toDouble(),
-              reviewsCount: (user['reviews_count'] as num?)?.toInt() ?? 0,
-              tags: _strings(user, 'tags'),
-              sections: [
-                _ServiceCardsSection(cards: cards),
-                _WorkerReviewsSection(reviews: _maps(user, 'reviews')),
-                if (firstText(user, ['bio', 'description']).isNotEmpty)
-                  ProfileCard(
-                    child: Text(
-                      firstText(user, ['bio', 'description']),
-                      style: GoogleFonts.montserrat(
-                          fontSize: 13, color: kNavy, height: 1.45),
-                    ),
-                  ),
-              ],
+            return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+              stream: db
+                  .collection('reviews')
+                  .where('worker_id', isEqualTo: workerId)
+                  .snapshots(),
+              builder: (context, reviewsSnap) {
+                final first = firstText(user, ['first_name']);
+                final last = firstText(user, ['last_name']);
+                final name = '$first $last'.trim();
+                final cards = (cardsSnap.data?.docs ?? [])
+                    .map((d) => d.data())
+                    .where((card) => card['active'] != false)
+                    .toList();
+                final reviews = (reviewsSnap.data?.docs ?? [])
+                    .map((d) => d.data())
+                    .toList();
+                final fallbackReviews = _maps(user, 'reviews');
+                final shownReviews =
+                    reviews.isEmpty ? fallbackReviews : reviews;
+                final scores = reviews
+                    .map((r) => (r['score'] ?? r['rating']) as num?)
+                    .whereType<num>()
+                    .map((r) => r.toDouble())
+                    .toList();
+                final computed = scores.isEmpty
+                    ? (user['rating_average'] as num?)?.toDouble()
+                    : scores.reduce((a, b) => a + b) / scores.length;
+                final count = scores.isEmpty
+                    ? (user['reviews_count'] as num?)?.toInt() ??
+                        fallbackReviews.length
+                    : scores.length;
+                return ProfileLayout(
+                  title: 'Profilo worker',
+                  name: name.isEmpty ? 'Worker' : name,
+                  subtitle: (user['roles'] is List)
+                      ? (user['roles'] as List)
+                          .map((e) => e.toString())
+                          .join(' · ')
+                      : null,
+                  city: firstText(user, ['city']),
+                  rating: computed,
+                  reviewsCount: count,
+                  tags: _strings(user, 'tags'),
+                  sections: [
+                    _ServiceCardsSection(cards: cards),
+                    _WorkerReviewsSection(reviews: shownReviews),
+                    if (FirebaseAuth.instance.currentUser?.uid != workerId)
+                      LeaveReviewButton(
+                        targetId: workerId,
+                        targetType: 'worker',
+                        targetName: name.isEmpty ? 'Worker' : name,
+                      ),
+                    if (firstText(user, ['bio', 'description']).isNotEmpty)
+                      ProfileCard(
+                        child: Text(
+                          firstText(user, ['bio', 'description']),
+                          style: GoogleFonts.montserrat(
+                              fontSize: 13, color: kNavy, height: 1.45),
+                        ),
+                      ),
+                  ],
+                );
+              },
             );
           },
         );
@@ -306,6 +347,140 @@ class _WorkerReviewsSection extends StatelessWidget {
                 )),
         ],
       ),
+    );
+  }
+}
+
+class LeaveReviewButton extends StatelessWidget {
+  final String targetId;
+  final String targetType;
+  final String targetName;
+
+  const LeaveReviewButton({
+    super.key,
+    required this.targetId,
+    required this.targetType,
+    required this.targetName,
+  });
+
+  Future<void> _submit(
+    int score,
+    String text,
+  ) async {
+    final reviewer = FirebaseAuth.instance.currentUser;
+    if (reviewer == null) return;
+    var reviewerName = reviewer.displayName?.trim() ?? '';
+    if (reviewerName.isEmpty) {
+      final snap = await FirebaseFirestore.instance
+          .collection('users')
+          .doc(reviewer.uid)
+          .get();
+      final data = snap.data() ?? <String, dynamic>{};
+      reviewerName =
+          '${firstText(data, ['first_name'])} ${firstText(data, ['last_name'])}'
+              .trim();
+    }
+    if (reviewerName.isEmpty) reviewerName = 'Utente';
+
+    final review = <String, dynamic>{
+      'reviewer_user_id': reviewer.uid,
+      'reviewer_name': reviewerName,
+      'author': reviewerName,
+      'target_user_id': targetId,
+      'score': score,
+      'rating': score,
+      'text': text,
+      'created_at': FieldValue.serverTimestamp(),
+      if (targetType == 'employer') 'employer_id': targetId,
+      if (targetType == 'worker') 'worker_id': targetId,
+    };
+    await FirebaseFirestore.instance.collection('reviews').add(review);
+  }
+
+  Future<void> _openDialog(BuildContext context) async {
+    var score = 5;
+    final textController = TextEditingController();
+    var saving = false;
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: Text('Recensisci $targetName'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: List.generate(
+                  5,
+                  (index) => IconButton(
+                    onPressed: saving
+                        ? null
+                        : () => setDialogState(() => score = index + 1),
+                    icon: Icon(
+                      index < score
+                          ? Icons.star_rounded
+                          : Icons.star_outline_rounded,
+                      color: kGold,
+                      size: 30,
+                    ),
+                  ),
+                ),
+              ),
+              TextField(
+                controller: textController,
+                maxLength: 300,
+                maxLines: 4,
+                decoration: const InputDecoration(
+                  hintText: 'Scrivi una recensione',
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: saving ? null : () => Navigator.pop(dialogContext),
+              child: const Text('Annulla'),
+            ),
+            TextButton(
+              onPressed: saving
+                  ? null
+                  : () async {
+                      setDialogState(() => saving = true);
+                      try {
+                        await _submit(score, textController.text.trim());
+                        if (dialogContext.mounted) {
+                          Navigator.pop(dialogContext);
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('Recensione pubblicata'),
+                            ),
+                          );
+                        }
+                      } catch (e) {
+                        setDialogState(() => saving = false);
+                        if (dialogContext.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text('Errore: $e')),
+                          );
+                        }
+                      }
+                    },
+              child: const Text('Pubblica'),
+            ),
+          ],
+        ),
+      ),
+    );
+    textController.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ProfileOutlinedButton(
+      icon: Icons.rate_review_outlined,
+      label: 'Lascia una recensione',
+      onPressed: () => _openDialog(context),
     );
   }
 }
