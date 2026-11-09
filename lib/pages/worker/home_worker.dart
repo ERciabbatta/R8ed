@@ -61,6 +61,15 @@ class _HomeWorkerState extends State<HomeWorker> {
         .snapshots();
   }
 
+  Stream<QuerySnapshot<Map<String, dynamic>>>? _reviewsStream() {
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null) return null;
+    return FirebaseFirestore.instance
+        .collection('reviews')
+        .where('worker_id', isEqualTo: uid)
+        .snapshots();
+  }
+
   Future<List<Map<String, dynamic>>> _compatibleJobs() async {
     final uid = FirebaseAuth.instance.currentUser?.uid;
     if (uid == null) return [];
@@ -266,9 +275,22 @@ class _HomeWorkerState extends State<HomeWorker> {
     );
   }
 
-  Widget _ratingCard(Map<String, dynamic> data) {
-    final rating = (data['rating_average'] as num?)?.toDouble();
-    final count = (data['reviews_count'] as num?)?.toInt() ?? 0;
+  Widget _ratingCard(
+    Map<String, dynamic> data,
+    QuerySnapshot<Map<String, dynamic>>? reviewsSnapshot,
+  ) {
+    final reviews = reviewsSnapshot?.docs ?? [];
+    final scores = reviews
+        .map((review) => (review.data()['score'] ?? review.data()['rating']) as num?)
+        .whereType<num>()
+        .map((score) => score.toDouble())
+        .toList();
+    final rating = scores.isEmpty
+        ? (data['rating_average'] as num?)?.toDouble()
+        : scores.reduce((a, b) => a + b) / scores.length;
+    final count = scores.isEmpty
+        ? (data['reviews_count'] as num?)?.toInt() ?? 0
+        : scores.length;
     return _card(
       child: Column(
         children: [
@@ -625,7 +647,13 @@ class _HomeWorkerState extends State<HomeWorker> {
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: Column(
                     children: [
-                      _ratingCard(data),
+                      StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+                        stream: _reviewsStream(),
+                        builder: (context, reviewsSnapshot) => _ratingCard(
+                          data,
+                          reviewsSnapshot.data,
+                        ),
+                      ),
                       const SizedBox(height: 14),
                       _immediateCard(_list(data, 'immediate_jobs')),
                       const SizedBox(height: 14),
