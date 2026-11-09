@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:ppsv/pages/profile_viewer.dart';
 
 const _bg = Color(0xFFF4F5F8);
 const _navy = Color(0xFF0B1A3A);
@@ -66,6 +67,7 @@ class MessagesWorker extends StatelessWidget {
           builder: (_) => ChatPage(
             conversationId: c['id'].toString(),
             employerName: name,
+            employerId: c['employer_id']?.toString() ?? '',
           ),
         ),
       ),
@@ -211,11 +213,13 @@ class MessagesWorker extends StatelessWidget {
 class ChatPage extends StatefulWidget {
   final String conversationId;
   final String employerName;
+  final String employerId;
 
   const ChatPage({
     super.key,
     required this.conversationId,
     required this.employerName,
+    this.employerId = '',
   });
 
   @override
@@ -326,14 +330,29 @@ class _ChatPageState extends State<ChatPage> {
                   _avatar(widget.employerName, 36),
                   const SizedBox(width: 12),
                   Expanded(
-                    child: Text(
-                      widget.employerName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.montserrat(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                        color: Colors.white,
+                    child: GestureDetector(
+                      onTap: widget.employerId.isEmpty
+                          ? null
+                          : () => Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (_) => EmployerProfileViewer(
+                                    employerId: widget.employerId,
+                                  ),
+                                ),
+                              ),
+                      child: Text(
+                        widget.employerName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.montserrat(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white,
+                          decoration: widget.employerId.isEmpty
+                              ? TextDecoration.none
+                              : TextDecoration.underline,
+                          decorationColor: _gold,
+                        ),
                       ),
                     ),
                   ),

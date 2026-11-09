@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:ppsv/pages/employer/chat_employer.dart';
 import 'package:ppsv/pages/employer/employer_ui.dart';
+import 'package:ppsv/pages/profile_viewer.dart';
 
 const _proposalsCollection = 'proposals';
 const _kRed = Color(0xFFD64545);
@@ -332,14 +333,28 @@ class _JobDetailEmployerState extends State<JobDetailEmployer> {
                 initialsAvatar(name, 44),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: Text(
-                    name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.montserrat(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                      color: kNavy,
+                  child: GestureDetector(
+                    onTap: workerId.isEmpty
+                        ? null
+                        : () => Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) =>
+                                    WorkerProfileViewer(workerId: workerId),
+                              ),
+                            ),
+                    child: Text(
+                      name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.montserrat(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: kNavy,
+                        decoration: workerId.isEmpty
+                            ? TextDecoration.none
+                            : TextDecoration.underline,
+                        decorationColor: kGold,
+                      ),
                     ),
                   ),
                 ),

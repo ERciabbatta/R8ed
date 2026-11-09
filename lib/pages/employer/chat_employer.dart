@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:ppsv/pages/employer/employer_ui.dart';
+import 'package:ppsv/pages/profile_viewer.dart';
 
 const _months = [
   'Gen', 'Feb', 'Mar', 'Apr', 'Mag', 'Giu',
@@ -161,14 +162,25 @@ class _ChatEmployerState extends State<ChatEmployer> {
                   initialsAvatar(widget.workerName, 36),
                   const SizedBox(width: 12),
                   Expanded(
-                    child: Text(
-                      widget.workerName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.montserrat(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                        color: Colors.white,
+                    child: GestureDetector(
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => WorkerProfileViewer(
+                            workerId: widget.workerId,
+                          ),
+                        ),
+                      ),
+                      child: Text(
+                        widget.workerName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.montserrat(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white,
+                          decoration: TextDecoration.underline,
+                          decorationColor: kGold,
+                        ),
                       ),
                     ),
                   ),

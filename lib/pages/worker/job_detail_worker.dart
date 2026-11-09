@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:ppsv/pages/profile_viewer.dart';
 
 const _bg = Color(0xFFF4F5F8);
 const _navy = Color(0xFF0B1A3A);
@@ -353,8 +354,18 @@ class _JobDetailWorkerState extends State<JobDetailWorker> {
           ['company_name', 'business_name', 'company', 'name'],
         );
         final created = _date(user['created_at'] ?? employer['created_at']);
-        return Row(
-          children: [
+        return InkWell(
+          onTap: employerId.isEmpty
+              ? null
+              : () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) =>
+                          EmployerProfileViewer(employerId: employerId),
+                    ),
+                  ),
+          borderRadius: BorderRadius.circular(14),
+          child: Row(
+            children: [
             Container(
               width: 48,
               height: 48,
@@ -398,8 +409,9 @@ class _JobDetailWorkerState extends State<JobDetailWorker> {
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right_rounded, color: _navy),
-          ],
+              const Icon(Icons.chevron_right_rounded, color: _navy),
+            ],
+          ),
         );
       },
     );
