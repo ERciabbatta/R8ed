@@ -1,0 +1,201 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    function jobOwner(jobId) {
+      return signedIn()
+        && get(/databases/$(database)/documents/jobs/$(jobId)).data.employer_id
+          == request.auth.uid;
+    }
+
+    function jobEmployer(jobId) {
+      return get(/databases/$(database)/documents/jobs/$(jobId)).data.employer_id;
+    }
+
+    function isValidNotification() {
+      return request.resource.data.user_id is string
+        && request.resource.data.user_id.size() > 0
+        && request.resource.data.user_id.size() <= 128
+        && request.resource.data.type is string
+        && request.resource.data.type.size() <= 64
+        && request.resource.data.title is string
+        && request.resource.data.title.size() <= 200
+        && request.resource.data.body is string
+        && request.resource.data.body.size() <= 1000
+        && request.resource.data.read == false
+        && request.resource.data.job_id is string
+        && request.resource.data.job_id.size() > 0
+        && request.resource.data.job_id.size() <= 128;
+    }
+
+    function isWorkerApplicationNotification() {
+      return isValidNotification()
+        && request.resource.data.type == 'new_application'
+        && request.resource.data.user_id == jobEmployer(request.resource.data.job_id)
+        && request.resource.data.worker_id == request.auth.uid
+        && request.resource.data.worker_id is string;
+    }
+
+    function isValidConversation() {
+      return request.resource.data.participants is list
+        && request.resource.data.participants.size() == 2
+        && request.auth.uid in request.resource.data.participants
+        && request.resource.data.employer_id is string
+        && request.resource.data.worker_id is string
+        && request.resource.data.employer_id in request.resource.data.participants
+        && request.resource.data.worker_id in request.resource.data.participants;
+    }
+
+    function isValidMessage() {
+      return request.resource.data.sender_id == request.auth.uid
+        && request.resource.data.text is string
+        && request.resource.data.text.size() > 0
+        && request.resource.data.text.size() <= 4000
+        && request.resource.data.created_at is timestamp;
+    }
+
+    match /users/{uid} {
+      allow read: if signedIn();
+      allow create: if isOwner(uid);
+      allow update: if isOwner(uid)
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['fcm_tokens']);
+      allow delete: if false;
+    }
+
+    match /workers/{uid} {
+      allow read: if signedIn();
+      allow create: if isOwner(uid);
+      allow update: if isOwner(uid)
+        && !request.resource.data.diff(resource.data).affectedKeys()
+          .hasAny(['stars', 'qr_code']);
+      allow delete: if false;
+    }
+
+    match /employers/{uid} {
+      allow read: if signedIn();
+      allow create: if isOwner(uid);
+      allow update: if isOwner(uid)
+        && !request.resource.data.diff(resource.data).affectedKeys()
+          .hasAny(['trust_score', 'partner', 'vat_number']);
+      allow delete: if false;
+    }
+
+    match /service_cards/{id} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.worker_id == request.auth.uid;
+      allow update, delete: if signedIn()
+        && resource.data.worker_id == request.auth.uid;
+    }
+
+    match /card_portfolios/{id} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && get(/databases/$(database)/documents/service_cards/$(request.resource.data.service_card_id))
+          .data.worker_id == request.auth.uid;
+      allow update, delete: if signedIn()
+        && get(/databases/$(database)/documents/service_cards/$(resource.data.service_card_id))
+          .data.worker_id == request.auth.uid;
+    }
+
+    match /jobs/{id} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.employer_id == request.auth.uid;
+      allow update, delete: if signedIn()
+        && resource.data.employer_id == request.auth.uid;
+    }
+
+    match /proposals/{id} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.worker_id == request.auth.uid;
+      allow update: if signedIn()
+        && resource.data.job_id is string
+        && jobOwner(resource.data.job_id)
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['status']);
+    }
+
+    match /reviews/{id} {
+      allow read: if signedIn();
+      allow create: if isOwner(request.resource.data.reviewer_user_id)
+        && request.resource.data.score is int
+        && request.resource.data.score >= 1
+        && request.resource.data.score <= 5;
+    }
+
+    match /qr_codes/{code} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.worker_id == request.auth.uid;
+    }
+
+    match /vat_numbers/{vat} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.employer_id == request.auth.uid;
+    }
+
+    match /job_matches/{id} {
+      allow read: if signedIn();
+      allow write: if false;
+    }
+
+    match /engagements/{id} {
+      allow read: if signedIn();
+      allow write: if false;
+    }
+
+    match /fraud_logs/{id} {
+      allow read, write: if false;
+    }
+
+    match /notifications/{id} {
+      allow read: if signedIn() && resource.data.user_id == request.auth.uid;
+      allow update: if signedIn()
+        && resource.data.user_id == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['read']);
+      allow create: if signedIn()
+        && (
+          (jobOwner(request.resource.data.job_id)
+            && isValidNotification())
+          || isWorkerApplicationNotification()
+        );
+      allow delete: if false;
+    }
+
+    match /conversations/{convId} {
+      allow read: if signedIn()
+        && request.auth.uid in resource.data.participants;
+      allow create: if signedIn() && isValidConversation();
+      allow update: if signedIn()
+        && request.auth.uid in resource.data.participants
+        && request.resource.data.participants == resource.data.participants;
+      allow delete: if false;
+
+      match /messages/{msgId} {
+        allow read: if signedIn()
+          && exists(/databases/$(database)/documents/conversations/$(convId))
+          && request.auth.uid in get(
+            /databases/$(database)/documents/conversations/$(convId)
+          ).data.participants;
+        allow create: if signedIn()
+          && isValidMessage()
+          && request.auth.uid in getAfter(
+            /databases/$(database)/documents/conversations/$(convId)
+          ).data.participants;
+        allow update, delete: if false;
+      }
+    }
+  }
+}
