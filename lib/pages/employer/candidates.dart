@@ -71,11 +71,11 @@ class _CandidatesEmployerState extends State<CandidatesEmployer> {
     final amount = job['amount'] is num ? (job['amount'] as num) : null;
     if (amount == null) return '';
     final type = norm(job['pay_type']);
-    if (type == 'hourly') return 'Compenso worker: € ${amount.toStringAsFixed(2)}/ora';
+    if (type == 'hourly') return 'Compenso lavoratore: € ${amount.toStringAsFixed(2)}/ora';
     if (type == 'performance') {
-      return 'Compenso worker: € ${amount.toStringAsFixed(2)} a prestazione';
+      return 'Compenso lavoratore: € ${amount.toStringAsFixed(2)} a prestazione';
     }
-    return 'Compenso worker: € ${amount.toStringAsFixed(2)}';
+    return 'Compenso lavoratore: € ${amount.toStringAsFixed(2)}';
   }
 
   Widget _item(

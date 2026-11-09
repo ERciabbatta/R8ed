@@ -24,18 +24,18 @@ class EmployerProfileViewer extends StatelessWidget {
               .where('employer_id', isEqualTo: employerId)
               .snapshots(),
           builder: (context, jobsSnap) {
-            return FutureBuilder<QuerySnapshot<Map<String, dynamic>>>(
-              future: db
+            return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+              stream: db
                   .collection('reviews')
                   .where('employer_id', isEqualTo: employerId)
-                  .get(),
+                  .snapshots(),
               builder: (context, reviewsSnap) {
                 final jobs = (jobsSnap.data?.docs ?? [])
                     .map((d) => {...d.data(), 'id': d.id})
                     .toList()
                   ..sort(byNewest);
                 final reviews =
-                    (reviewsSnap.data?.docs ?? []).map((d) => d.data()).toList();
+                (reviewsSnap.data?.docs ?? []).map((d) => d.data()).toList();
                 final scores = reviews
                     .map((r) => (r['score'] ?? r['rating']) as num?)
                     .whereType<num>()
@@ -103,7 +103,7 @@ class _JobsSection extends StatelessWidget {
                 style: GoogleFonts.montserrat(fontSize: 12, color: kGrey))
           else
             ...shown.map(
-              (job) => Padding(
+                  (job) => Padding(
                 padding: const EdgeInsets.only(bottom: 10),
                 child: Row(
                   children: [
@@ -121,9 +121,7 @@ class _JobsSection extends StatelessWidget {
                     ),
                     pill(
                       _isActive(job) ? 'Attivo' : 'Passato',
-                      _isActive(job)
-                          ? const Color(0xFFDDF3E6)
-                          : kIconBg,
+                      _isActive(job) ? const Color(0xFFDDF3E6) : kIconBg,
                       _isActive(job) ? kGreen : kGrey,
                     ),
                   ],
@@ -157,17 +155,17 @@ class _ReviewsSection extends StatelessWidget {
                 style: GoogleFonts.montserrat(fontSize: 12, color: kGrey))
           else
             ...reviews.take(3).map((review) => Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: ReviewTile(
-                    review: {
-                      'rating': review['score'] ?? review['rating'],
-                      'text': firstText(review, ['text', 'comment']),
-                      'author': firstText(review, ['author', 'reviewer_name']),
-                      'place': firstText(review, ['place']),
-                      'date': review['date'] ?? review['created_at'],
-                    },
-                  ),
-                )),
+              padding: const EdgeInsets.only(bottom: 10),
+              child: ReviewTile(
+                review: {
+                  'rating': review['score'] ?? review['rating'],
+                  'text': firstText(review, ['text', 'comment']),
+                  'author': firstText(review, ['author', 'reviewer_name']),
+                  'place': firstText(review, ['place']),
+                  'date': review['date'] ?? review['created_at'],
+                },
+              ),
+            )),
         ],
       ),
     );
@@ -192,11 +190,11 @@ class WorkerProfileViewer extends StatelessWidget {
               .where('worker_id', isEqualTo: workerId)
               .snapshots(),
           builder: (context, cardsSnap) {
-            return FutureBuilder<QuerySnapshot<Map<String, dynamic>>>(
-              future: db
+            return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+              stream: db
                   .collection('reviews')
                   .where('worker_id', isEqualTo: workerId)
-                  .get(),
+                  .snapshots(),
               builder: (context, reviewsSnap) {
                 final first = firstText(user, ['first_name']);
                 final last = firstText(user, ['last_name']);
@@ -210,7 +208,7 @@ class WorkerProfileViewer extends StatelessWidget {
                     .toList();
                 final fallbackReviews = _maps(user, 'reviews');
                 final shownReviews =
-                    reviews.isEmpty ? fallbackReviews : reviews;
+                reviews.isEmpty ? fallbackReviews : reviews;
                 final scores = reviews
                     .map((r) => (r['score'] ?? r['rating']) as num?)
                     .whereType<num>()
@@ -221,15 +219,15 @@ class WorkerProfileViewer extends StatelessWidget {
                     : scores.reduce((a, b) => a + b) / scores.length;
                 final count = scores.isEmpty
                     ? (user['reviews_count'] as num?)?.toInt() ??
-                        fallbackReviews.length
+                    fallbackReviews.length
                     : scores.length;
                 return ProfileLayout(
                   title: 'Profilo worker',
                   name: name.isEmpty ? 'Worker' : name,
                   subtitle: (user['roles'] is List)
                       ? (user['roles'] as List)
-                          .map((e) => e.toString())
-                          .join(' · ')
+                      .map((e) => e.toString())
+                      .join(' · ')
                       : null,
                   city: firstText(user, ['city']),
                   rating: computed,
@@ -274,9 +272,9 @@ class WorkerProfileViewer extends StatelessWidget {
     final raw = data[key];
     return raw is List
         ? raw
-            .whereType<Map>()
-            .map((e) => Map<String, dynamic>.from(e))
-            .toList()
+        .whereType<Map>()
+        .map((e) => Map<String, dynamic>.from(e))
+        .toList()
         : [];
   }
 }
@@ -298,27 +296,27 @@ class _ServiceCardsSection extends StatelessWidget {
                 style: GoogleFonts.montserrat(fontSize: 12, color: kGrey))
           else
             ...cards.take(6).map((card) => Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.verified_outlined, color: kGold),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          firstText(card, ['name', 'title'], 'Competenza'),
-                          style: GoogleFonts.montserrat(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w700,
-                              color: kNavy),
-                        ),
-                      ),
-                      if (firstText(card, ['level']).isNotEmpty)
-                        Text('Livello ${firstText(card, ['level'])}',
-                            style: GoogleFonts.montserrat(
-                                fontSize: 11, color: kGrey)),
-                    ],
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Row(
+                children: [
+                  const Icon(Icons.verified_outlined, color: kGold),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      firstText(card, ['name', 'title'], 'Competenza'),
+                      style: GoogleFonts.montserrat(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: kNavy),
+                    ),
                   ),
-                )),
+                  if (firstText(card, ['level']).isNotEmpty)
+                    Text('Livello ${firstText(card, ['level'])}',
+                        style: GoogleFonts.montserrat(
+                            fontSize: 11, color: kGrey)),
+                ],
+              ),
+            )),
         ],
       ),
     );
@@ -342,9 +340,9 @@ class _WorkerReviewsSection extends StatelessWidget {
                 style: GoogleFonts.montserrat(fontSize: 12, color: kGrey))
           else
             ...reviews.take(3).map((review) => Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: ReviewTile(review: review),
-                )),
+              padding: const EdgeInsets.only(bottom: 10),
+              child: ReviewTile(review: review),
+            )),
         ],
       ),
     );
@@ -356,6 +354,75 @@ class _ReviewDraft {
   final String text;
 
   const _ReviewDraft(this.score, this.text);
+}
+
+class _ReviewDialog extends StatefulWidget {
+  final String targetName;
+
+  const _ReviewDialog({required this.targetName});
+
+  @override
+  State<_ReviewDialog> createState() => _ReviewDialogState();
+}
+
+class _ReviewDialogState extends State<_ReviewDialog> {
+  final TextEditingController _controller = TextEditingController();
+  int _score = 5;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text('Recensisci ${widget.targetName}'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: List.generate(
+                5,
+                    (index) => IconButton(
+                  onPressed: () => setState(() => _score = index + 1),
+                  icon: Icon(
+                    index < _score
+                        ? Icons.star_rounded
+                        : Icons.star_outline_rounded,
+                    color: kGold,
+                    size: 30,
+                  ),
+                ),
+              ),
+            ),
+            TextField(
+              controller: _controller,
+              maxLength: 300,
+              maxLines: 4,
+              decoration: const InputDecoration(
+                hintText: 'Scrivi una recensione',
+              ),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Annulla'),
+        ),
+        TextButton(
+          onPressed: () => Navigator.of(context)
+              .pop(_ReviewDraft(_score, _controller.text.trim())),
+          child: const Text('Pubblica'),
+        ),
+      ],
+    );
+  }
 }
 
 class LeaveReviewButton extends StatelessWidget {
@@ -370,10 +437,7 @@ class LeaveReviewButton extends StatelessWidget {
     required this.targetName,
   });
 
-  Future<void> _submit(
-    int score,
-    String text,
-  ) async {
+  Future<void> _submit(int score, String text) async {
     final reviewer = FirebaseAuth.instance.currentUser;
     if (reviewer == null) return;
     var reviewerName = reviewer.displayName?.trim() ?? '';
@@ -405,71 +469,20 @@ class LeaveReviewButton extends StatelessWidget {
   }
 
   Future<void> _openDialog(BuildContext pageContext) async {
-    var score = 5;
-    final textController = TextEditingController();
+    final messenger = ScaffoldMessenger.of(pageContext);
     final draft = await showDialog<_ReviewDraft>(
       context: pageContext,
-      builder: (dialogContext) => StatefulBuilder(
-        builder: (context, setDialogState) => AlertDialog(
-          title: Text('Recensisci $targetName'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: List.generate(
-                  5,
-                  (index) => IconButton(
-                    onPressed: () =>
-                        setDialogState(() => score = index + 1),
-                    icon: Icon(
-                      index < score
-                          ? Icons.star_rounded
-                          : Icons.star_outline_rounded,
-                      color: kGold,
-                      size: 30,
-                    ),
-                  ),
-                ),
-              ),
-              TextField(
-                controller: textController,
-                maxLength: 300,
-                maxLines: 4,
-                decoration: const InputDecoration(
-                  hintText: 'Scrivi una recensione',
-                ),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('Annulla'),
-            ),
-            TextButton(
-              onPressed: () => Navigator.pop(
-                dialogContext,
-                _ReviewDraft(score, textController.text.trim()),
-              ),
-              child: const Text('Pubblica'),
-            ),
-          ],
-        ),
-      ),
+      builder: (_) => _ReviewDialog(targetName: targetName),
     );
-    textController.dispose();
     if (draft == null) return;
 
     try {
       await _submit(draft.score, draft.text);
-      if (!pageContext.mounted) return;
-      ScaffoldMessenger.of(pageContext).showSnackBar(
+      messenger.showSnackBar(
         const SnackBar(content: Text('Recensione pubblicata')),
       );
     } catch (e) {
-      if (!pageContext.mounted) return;
-      ScaffoldMessenger.of(pageContext).showSnackBar(
+      messenger.showSnackBar(
         SnackBar(content: Text('Errore: $e')),
       );
     }
