@@ -13,7 +13,7 @@ class CandidatesEmployer extends StatefulWidget {
 }
 
 class _CandidatesEmployerState extends State<CandidatesEmployer> {
-  String _selected = 'Attivi';
+  String _selected = 'Tutti';
 
   late final Stream<QuerySnapshot<Map<String, dynamic>>> _matchesStream =
       FirebaseFirestore.instance
@@ -33,6 +33,15 @@ class _CandidatesEmployerState extends State<CandidatesEmployer> {
           )
           .snapshots();
 
+  late final Stream<QuerySnapshot<Map<String, dynamic>>> _proposalsStream =
+      FirebaseFirestore.instance
+          .collection('proposals')
+          .where(
+            'employer_id',
+            isEqualTo: FirebaseAuth.instance.currentUser?.uid ?? '',
+          )
+          .snapshots();
+
   String _jobState(Map<String, dynamic> job) {
     final status = norm(job['status']);
     return status.isEmpty ||
@@ -44,6 +53,25 @@ class _CandidatesEmployerState extends State<CandidatesEmployer> {
             status == 'in_progress'
         ? 'attivo'
         : 'passato';
+  }
+
+  String _candidateState(
+    Map<String, dynamic> candidate,
+    Map<String, dynamic> jobsById,
+  ) {
+    final proposalStatus = norm(candidate['status']);
+    if (proposalStatus == 'pending' ||
+        proposalStatus == 'in attesa' ||
+        proposalStatus == 'pending_review') {
+      return 'in attesa';
+    }
+    if (proposalStatus == 'rejected' ||
+        proposalStatus == 'rifiutata' ||
+        proposalStatus == 'cancelled' ||
+        proposalStatus == 'canceled') {
+      return 'passato';
+    }
+    return _jobState(jobsById[candidate['job_id']?.toString()] ?? {});
   }
 
   Widget _item(
@@ -58,7 +86,7 @@ class _CandidatesEmployerState extends State<CandidatesEmployer> {
       ['job_title', 'title'],
       firstText(job, ['title', 'role']),
     );
-    final state = _jobState(job);
+    final state = _candidateState(candidate, jobsById);
     return WorkerName(
       workerId: workerId,
       fallback: firstText(candidate, ['worker_name'], 'Candidato'),
@@ -106,11 +134,21 @@ class _CandidatesEmployerState extends State<CandidatesEmployer> {
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   pill(
-                    state == 'attivo' ? 'Attivo' : 'Passato',
+                    state == 'attivo'
+                        ? 'Attivo'
+                        : state == 'in attesa'
+                            ? 'In attesa'
+                            : 'Passato',
                     state == 'attivo'
                         ? const Color(0xFFDDF3E6)
-                        : kIconBg,
-                    state == 'attivo' ? kGreen : kGrey,
+                        : state == 'in attesa'
+                            ? const Color(0xFFFBEBC8)
+                            : kIconBg,
+                    state == 'attivo'
+                        ? kGreen
+                        : state == 'in attesa'
+                            ? const Color(0xFFB7791F)
+                            : kGrey,
                   ),
                   if (match != null) ...[
                     const SizedBox(height: 6),
@@ -134,66 +172,97 @@ class _CandidatesEmployerState extends State<CandidatesEmployer> {
         stream: _matchesStream,
         builder: (context, matchesSnap) {
           return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-            stream: _jobsStream,
-            builder: (context, jobsSnap) {
-              if (matchesSnap.hasError || jobsSnap.hasError) {
-                return Center(
-                  child: Text(
-                    'Errore nel caricamento dei candidati',
-                    style: GoogleFonts.montserrat(fontSize: 12, color: kGrey),
-                  ),
-                );
-              }
-              if (!matchesSnap.hasData || !jobsSnap.hasData) {
-                return const Center(child: CircularProgressIndicator());
-              }
-              final candidates = matchesSnap.data!.docs
-                  .map((d) => {...d.data(), 'id': d.id})
-                  .toList();
-              final jobsById = <String, Map<String, dynamic>>{
-                for (final d in jobsSnap.data!.docs) d.id: d.data(),
-              };
-              final selected = candidates
-                  .where(
-                    (c) =>
-                        (_jobState(
-                          jobsById[c['job_id']?.toString()] ?? {},
-                        ) ==
-                        (_selected == 'Attivi' ? 'attivo' : 'passato')),
-                  )
-                  .toList()
-                ..sort(
-                  (a, b) => ((b['match'] as num?) ?? 0)
-                      .compareTo((a['match'] as num?) ?? 0),
-                );
-              return Column(
-                children: [
-                  FilterChips(
-                    options: const ['Attivi', 'Passati'],
-                    selected: _selected,
-                    onChanged: (value) => setState(() => _selected = value),
-                  ),
-                  Expanded(
-                    child: selected.isEmpty
-                        ? Center(
-                            child: Text(
-                              _selected == 'Attivi'
-                                  ? 'Nessun candidato attivo.'
-                                  : 'Nessun candidato passato.',
-                              textAlign: TextAlign.center,
-                              style: GoogleFonts.montserrat(
-                                  fontSize: 13, color: kGrey),
-                            ),
+            stream: _proposalsStream,
+            builder: (context, proposalsSnap) {
+              return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+                stream: _jobsStream,
+                builder: (context, jobsSnap) {
+                  if (matchesSnap.hasError ||
+                      proposalsSnap.hasError ||
+                      jobsSnap.hasError) {
+                    return Center(
+                      child: Text(
+                        'Errore nel caricamento dei candidati',
+                        style:
+                            GoogleFonts.montserrat(fontSize: 12, color: kGrey),
+                      ),
+                    );
+                  }
+                  if (!matchesSnap.hasData ||
+                      !proposalsSnap.hasData ||
+                      !jobsSnap.hasData) {
+                    return const Center(child: CircularProgressIndicator());
+                  }
+                  final jobsById = <String, Map<String, dynamic>>{
+                    for (final d in jobsSnap.data!.docs) d.id: d.data(),
+                  };
+                  final allByKey = <String, Map<String, dynamic>>{};
+                  for (final d in matchesSnap.data!.docs) {
+                    final candidate = {...d.data(), 'id': d.id};
+                    final key =
+                        '${candidate['worker_id'] ?? d.id}_${candidate['job_id'] ?? ''}';
+                    allByKey[key] = candidate;
+                  }
+                  for (final d in proposalsSnap.data!.docs) {
+                    final candidate = {...d.data(), 'id': d.id};
+                    final key =
+                        '${candidate['worker_id'] ?? d.id}_${candidate['job_id'] ?? ''}';
+                    allByKey[key] = {
+                      ...?allByKey[key],
+                      ...candidate,
+                    };
+                  }
+                  final candidates = allByKey.values.toList();
+                  final selected = _selected == 'Tutti'
+                      ? candidates
+                      : candidates
+                          .where(
+                            (c) =>
+                                _candidateState(c, jobsById) ==
+                                (_selected == 'Attivi'
+                                    ? 'attivo'
+                                    : _selected == 'In attesa'
+                                        ? 'in attesa'
+                                        : 'passato'),
                           )
-                        : ListView.builder(
-                            padding:
-                                const EdgeInsets.fromLTRB(16, 8, 16, 24),
-                            itemCount: selected.length,
-                            itemBuilder: (context, i) =>
-                                _item(selected[i], jobsById),
-                          ),
-                  ),
-                ],
+                          .toList();
+                  selected.sort(
+                    (a, b) => ((b['match'] as num?) ?? 0)
+                        .compareTo((a['match'] as num?) ?? 0),
+                  );
+                  return Column(
+                    children: [
+                      FilterChips(
+                        options: const [
+                          'Tutti',
+                          'Attivi',
+                          'In attesa',
+                          'Passati',
+                        ],
+                        selected: _selected,
+                        onChanged: (value) => setState(() => _selected = value),
+                      ),
+                      Expanded(
+                        child: selected.isEmpty
+                            ? Center(
+                                child: Text(
+                                  'Nessun candidato in questo stato.',
+                                  textAlign: TextAlign.center,
+                                  style: GoogleFonts.montserrat(
+                                      fontSize: 13, color: kGrey),
+                                ),
+                              )
+                            : ListView.builder(
+                                padding:
+                                    const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                                itemCount: selected.length,
+                                itemBuilder: (context, i) =>
+                                    _item(selected[i], jobsById),
+                              ),
+                      ),
+                    ],
+                  );
+                },
               );
             },
           );
