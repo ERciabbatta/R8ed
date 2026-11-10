@@ -29,7 +29,7 @@ class AllReviewsPage extends StatelessWidget {
     return snapshot.docs.map((doc) => doc.data()).toList();
   }
 
-  Map<String, dynamic> _review(Map<String, dynamic> data) {
+  Map<String, dynamic> review(Map<String, dynamic> data) {
     return normalizeReview(data);
   }
 
@@ -77,7 +77,7 @@ class AllReviewsPage extends StatelessWidget {
           return ListView.separated(
             padding: const EdgeInsets.all(14),
             itemCount: reviews.length,
-            separatorBuilder: (_, __) => const SizedBox(height: 10),
+            separatorBuilder: (_, _) => const SizedBox(height: 10),
             itemBuilder: (_, index) => ProfileCard(
               child: ReviewTile(review: reviews[index]),
             ),
