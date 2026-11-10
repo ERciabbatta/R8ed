@@ -36,13 +36,8 @@ class _ProfileCompanyEmployerState extends State<ProfileCompanyEmployer> {
     return jobHasAvailableSlots(j);
   }
 
-  Map<String, dynamic> _review(Map<String, dynamic> r) => {
-    'rating': r['score'] ?? r['rating'],
-    'text': firstText(r, ['text', 'comment']),
-    'author': firstText(r, ['author', 'reviewer_name']),
-    'place': firstText(r, ['place']),
-    'date': r['date'] ?? r['created_at'],
-  };
+  Map<String, dynamic> _review(Map<String, dynamic> r) =>
+      normalizeReview(r);
 
   Widget _jobCard(Map<String, dynamic> job) {
     final open = _isOpen(job);

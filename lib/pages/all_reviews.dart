@@ -30,13 +30,7 @@ class AllReviewsPage extends StatelessWidget {
   }
 
   Map<String, dynamic> _review(Map<String, dynamic> data) {
-    return {
-      'rating': data['score'] ?? data['rating'],
-      'text': firstText(data, ['text', 'comment']),
-      'author': firstText(data, ['author', 'reviewer_name']),
-      'place': firstText(data, ['place']),
-      'date': data['date'] ?? data['created_at'],
-    };
+    return normalizeReview(data);
   }
 
   @override
@@ -71,10 +65,7 @@ class AllReviewsPage extends StatelessWidget {
               ),
             );
           }
-          final reviews = (snapshot.data ?? [])
-              .map(_review)
-              .toList()
-            ..sort((a, b) => byNewest(a, b, 'date'));
+          final reviews = newestReviews(snapshot.data ?? []);
           if (reviews.isEmpty) {
             return Center(
               child: Text(

@@ -35,10 +35,11 @@ class EmployerProfileViewer extends StatelessWidget {
                     .map((d) => {...d.data(), 'id': d.id})
                     .toList()
                   ..sort(byNewest);
-                final reviews =
-                (reviewsSnap.data?.docs ?? []).map((d) => d.data()).toList();
+                final reviews = newestReviews(
+                  (reviewsSnap.data?.docs ?? []).map((d) => d.data()),
+                );
                 final scores = reviews
-                    .map((r) => (r['score'] ?? r['rating']) as num?)
+                    .map((r) => (r['rating'] ?? r['score']) as num?)
                     .whereType<num>()
                     .map((r) => r.toDouble())
                     .toList();
@@ -152,13 +153,14 @@ class _ReviewsSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final sorted = newestReviews(reviews);
     return ProfileCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           ProfileSectionHeader(
             title: 'Recensioni',
-            action: reviews.length > 3 ? 'Vedi tutte' : null,
+            action: sorted.isEmpty ? null : 'Vedi tutte',
             onActionTap: () => Navigator.push(
               context,
               MaterialPageRoute(
@@ -166,16 +168,17 @@ class _ReviewsSection extends StatelessWidget {
                   targetId: employerId,
                   targetType: 'employer',
                   title: 'Recensioni azienda',
+                  initialReviews: sorted,
                 ),
               ),
             ),
           ),
           const SizedBox(height: 12),
-          if (reviews.isEmpty)
+          if (sorted.isEmpty)
             Text('Ancora nessuna recensione',
                 style: GoogleFonts.montserrat(fontSize: 12, color: kGrey))
           else
-            ...reviews.take(3).map((review) => Padding(
+            ...sorted.take(3).map((review) => Padding(
               padding: const EdgeInsets.only(bottom: 10),
               child: ReviewTile(
                 review: {
@@ -224,14 +227,14 @@ class WorkerProfileViewer extends StatelessWidget {
                     .map((d) => d.data())
                     .where((card) => card['active'] != false)
                     .toList();
-                final reviews = (reviewsSnap.data?.docs ?? [])
-                    .map((d) => d.data())
-                    .toList();
+                final reviews = newestReviews(
+                  (reviewsSnap.data?.docs ?? []).map((d) => d.data()),
+                );
                 final fallbackReviews = _maps(user, 'reviews');
                 final shownReviews =
                 reviews.isEmpty ? fallbackReviews : reviews;
                 final scores = reviews
-                    .map((r) => (r['score'] ?? r['rating']) as num?)
+                    .map((r) => (r['rating'] ?? r['score']) as num?)
                     .whereType<num>()
                     .map((r) => r.toDouble())
                     .toList();
@@ -357,13 +360,14 @@ class _WorkerReviewsSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final sorted = newestReviews(reviews);
     return ProfileCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           ProfileSectionHeader(
             title: 'Recensioni',
-            action: reviews.length > 3 ? 'Vedi tutte' : null,
+            action: sorted.isEmpty ? null : 'Vedi tutte',
             onActionTap: () => Navigator.push(
               context,
               MaterialPageRoute(
@@ -371,16 +375,17 @@ class _WorkerReviewsSection extends StatelessWidget {
                   targetId: workerId,
                   targetType: 'worker',
                   title: 'Recensioni worker',
+                  initialReviews: sorted,
                 ),
               ),
             ),
           ),
           const SizedBox(height: 12),
-          if (reviews.isEmpty)
+          if (sorted.isEmpty)
             Text('Ancora nessuna recensione',
                 style: GoogleFonts.montserrat(fontSize: 12, color: kGrey))
           else
-            ...reviews.take(3).map((review) => Padding(
+            ...sorted.take(3).map((review) => Padding(
               padding: const EdgeInsets.only(bottom: 10),
               child: ReviewTile(review: review),
             )),

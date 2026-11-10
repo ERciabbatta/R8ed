@@ -26,6 +26,15 @@ class ProfilePersonEmployer extends StatelessWidget {
     return FirebaseFirestore.instance.collection('users').doc(uid).snapshots();
   }
 
+  Stream<QuerySnapshot<Map<String, dynamic>>>? _reviewsStream() {
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null) return null;
+    return FirebaseFirestore.instance
+        .collection('reviews')
+        .where('employer_id', isEqualTo: uid)
+        .snapshots();
+  }
+
   List<Map<String, dynamic>> _maps(Map<String, dynamic> data, String key) {
     final raw = data[key];
     if (raw is! List) return [];
@@ -503,7 +512,8 @@ class ProfilePersonEmployer extends StatelessWidget {
 
   Widget _reviewsSection(
       BuildContext context, List<Map<String, dynamic>> reviews) {
-    final shown = reviews.take(3).toList();
+    final sorted = newestReviews(reviews);
+    final shown = sorted.take(3).toList();
     return _card(
       padding: const EdgeInsets.all(14),
       child: Column(
@@ -519,7 +529,7 @@ class ProfilePersonEmployer extends StatelessWidget {
                   targetId: FirebaseAuth.instance.currentUser?.uid ?? '',
                   targetType: 'employer',
                   title: 'Tutte le recensioni',
-                  initialReviews: reviews,
+                  initialReviews: sorted,
                 ),
               ),
             ),
@@ -599,7 +609,21 @@ class ProfilePersonEmployer extends StatelessWidget {
                           children: [
                             _dataSection(data),
                             const SizedBox(height: 14),
-                            _reviewsSection(context, _maps(data, 'reviews')),
+                            StreamBuilder<
+                                QuerySnapshot<Map<String, dynamic>>>(
+                              stream: _reviewsStream(),
+                              builder: (context, reviewsSnapshot) {
+                                final storedReviews = reviewsSnapshot
+                                        .data?.docs
+                                        .map((doc) => doc.data())
+                                        .toList() ??
+                                    <Map<String, dynamic>>[];
+                                final reviews = storedReviews.isEmpty
+                                    ? _maps(data, 'reviews')
+                                    : storedReviews;
+                                return _reviewsSection(context, reviews);
+                              },
+                            ),
                             const SizedBox(height: 16),
                             _companyButton(context),
                           ],

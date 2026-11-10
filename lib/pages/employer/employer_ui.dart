@@ -52,6 +52,22 @@ int byNewest(Map<String, dynamic> a, Map<String, dynamic> b,
   return tb.compareTo(ta);
 }
 
+Map<String, dynamic> normalizeReview(Map<String, dynamic> review) {
+  return {
+    'rating': review['score'] ?? review['rating'],
+    'text': firstText(review, ['text', 'comment']),
+    'author': firstText(review, ['author', 'reviewer_name']),
+    'place': firstText(review, ['place']),
+    'date': review['date'] ?? review['created_at'],
+  };
+}
+
+List<Map<String, dynamic>> newestReviews(
+    Iterable<Map<String, dynamic>> reviews) {
+  return reviews.map(normalizeReview).toList()
+    ..sort((a, b) => byNewest(a, b, 'date'));
+}
+
 Widget initialsAvatar(String name, double size) {
   final parts = name.trim().split(RegExp(r'\s+')).where((e) => e.isNotEmpty);
   final letters = parts.take(2).map((e) => e[0]).join().toUpperCase();
