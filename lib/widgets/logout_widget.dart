@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:ppsv/pages/welcome.dart';
+import 'package:r8ed/pages/welcome.dart';
 import 'authService.dart';
 
 class LogoutWidget extends StatelessWidget {

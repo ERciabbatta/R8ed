@@ -2,7 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:ppsv/pages/profile_viewer.dart';
+import 'package:r8ed/pages/profile_viewer.dart';
 
 const _bg = Color(0xFFF4F5F8);
 const _navy = Color(0xFF0B1A3A);

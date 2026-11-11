@@ -1,16 +1,16 @@
 ﻿import 'package:flutter/material.dart';
-import 'package:ppsv/pages/worker/home_worker.dart';
-import 'package:ppsv/pages/login.dart';
-import 'package:ppsv/pages/client/register_client.dart';
-import 'package:ppsv/pages/worker/messages_worker.dart';
-import 'package:ppsv/pages/worker/profile_worker.dart';
-import 'package:ppsv/pages/worker/register_worker.dart';
-import 'package:ppsv/pages/employer/register_employer.dart';
-import 'package:ppsv/pages/welcome.dart';
+import 'package:r8ed/pages/worker/home_worker.dart';
+import 'package:r8ed/pages/login.dart';
+import 'package:r8ed/pages/client/register_client.dart';
+import 'package:r8ed/pages/worker/messages_worker.dart';
+import 'package:r8ed/pages/worker/profile_worker.dart';
+import 'package:r8ed/pages/worker/register_worker.dart';
+import 'package:r8ed/pages/employer/register_employer.dart';
+import 'package:r8ed/pages/welcome.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
-import 'package:ppsv/pages/worker/settings_worker.dart';
-import 'package:ppsv/widgets/push_service.dart';
+import 'package:r8ed/pages/worker/settings_worker.dart';
+import 'package:r8ed/widgets/push_service.dart';
 import 'firebase_options.dart';
 
 void main() async {

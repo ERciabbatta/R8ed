@@ -2,11 +2,11 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:ppsv/pages/employer/employer_ui.dart';
-import 'package:ppsv/pages/worker/settings_worker.dart';
-import 'package:ppsv/pages/worker/create_service_card.dart';
-import 'package:ppsv/pages/worker/my_service_cards.dart';
-import 'package:ppsv/pages/all_reviews.dart';
+import 'package:r8ed/pages/employer/employer_ui.dart';
+import 'package:r8ed/pages/worker/settings_worker.dart';
+import 'package:r8ed/pages/worker/create_service_card.dart';
+import 'package:r8ed/pages/worker/my_service_cards.dart';
+import 'package:r8ed/pages/all_reviews.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class ProfileWorker extends StatelessWidget {

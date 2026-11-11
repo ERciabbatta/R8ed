@@ -2,9 +2,9 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:ppsv/pages/worker/available_jobs_worker.dart';
-import 'package:ppsv/pages/worker/job_detail_worker.dart';
-import 'package:ppsv/widgets/job_status.dart';
+import 'package:r8ed/pages/worker/available_jobs_worker.dart';
+import 'package:r8ed/pages/worker/job_detail_worker.dart';
+import 'package:r8ed/widgets/job_status.dart';
 
 class JobsWorker extends StatefulWidget {
   const JobsWorker({super.key});

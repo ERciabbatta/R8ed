@@ -2,8 +2,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:ppsv/pages/worker/job_detail_worker.dart';
-import 'package:ppsv/widgets/job_status.dart';
+import 'package:r8ed/pages/worker/job_detail_worker.dart';
+import 'package:r8ed/widgets/job_status.dart';
 
 const _navy = Color(0xFF0B1A3A);
 const _goldSoft = Color(0xFFFBEFD0);

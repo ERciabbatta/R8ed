@@ -4,10 +4,10 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:ppsv/pages/employer/create_jobs.dart';
-import 'package:ppsv/pages/employer/employer_ui.dart';
-import 'package:ppsv/pages/employer/job_detail_employer.dart';
-import 'package:ppsv/widgets/job_status.dart';
+import 'package:r8ed/pages/employer/create_jobs.dart';
+import 'package:r8ed/pages/employer/employer_ui.dart';
+import 'package:r8ed/pages/employer/job_detail_employer.dart';
+import 'package:r8ed/widgets/job_status.dart';
 
 const _kGold = Color(0xFFD9A441);
 const _kTabsBg = Color(0xFFF1F3F7);

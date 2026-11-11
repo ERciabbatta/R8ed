@@ -2,7 +2,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:ppsv/widgets/authService.dart';
+import 'package:r8ed/widgets/authService.dart';
 import 'employer/home_employer.dart';
 import 'worker/home_worker.dart';
 

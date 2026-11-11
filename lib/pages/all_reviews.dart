@@ -1,8 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:ppsv/pages/employer/employer_ui.dart';
-import 'package:ppsv/pages/employer/profile_layout.dart';
+import 'package:r8ed/pages/employer/employer_ui.dart';
+import 'package:r8ed/pages/employer/profile_layout.dart';
 
 class AllReviewsPage extends StatelessWidget {
   final String targetId;
