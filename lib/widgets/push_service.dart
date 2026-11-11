@@ -55,7 +55,7 @@ class PushService {
     const android = AndroidInitializationSettings('@mipmap/ic_launcher');
     const ios = DarwinInitializationSettings();
     await _localNotifications.initialize(
-      const InitializationSettings(android: android, iOS: ios),
+      settings: const InitializationSettings(android: android, iOS: ios),
     );
     if (Platform.isAndroid) {
       await _localNotifications
@@ -75,10 +75,10 @@ class PushService {
   static Future<void> _showForegroundNotification(RemoteMessage message) async {
     if (!Platform.isAndroid || message.notification == null) return;
     await _localNotifications.show(
-      message.hashCode,
-      message.notification!.title,
-      message.notification!.body,
-      const NotificationDetails(
+      id: message.hashCode,
+      title: message.notification!.title,
+      body: message.notification!.body,
+      notificationDetails: const NotificationDetails(
         android: AndroidNotificationDetails(
           'default',
           'Notifiche',
