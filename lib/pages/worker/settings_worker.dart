@@ -1,8 +1,8 @@
 
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'profile_worker.dart';
 import '../../widgets/logout_widget.dart';
+import '../../widgets/my_qr_code_page.dart';
 
 class SettingsWorker extends StatelessWidget {
   const SettingsWorker({super.key});
@@ -173,12 +173,15 @@ class SettingsWorker extends StatelessWidget {
                   _sectionTitle('Dati personali'),
                   _group([
                     _row(
-                      icon: Icons.person_rounded,
-                      label: 'Il mio profilo',
+                      icon: Icons.qr_code_rounded,
+                      label: 'Il mio QR code',
                       onTap: () => Navigator.push(
                         context,
                         MaterialPageRoute(
-                          builder: (_) => const ProfileWorker(),
+                          builder: (_) => const MyQrCodePage(
+                            collection: 'workers',
+                            title: 'Il mio QR code',
+                          ),
                         ),
                       ),
                     ),

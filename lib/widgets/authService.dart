@@ -94,6 +94,7 @@ class AuthService {
     final vat = vatNumber.trim();
     final user = await _createAccount(email, password);
     final uid = user.uid;
+    final qr = _db.collection('qr_codes').doc().id;
     try {
       await _db.runTransaction((tx) async {
         final vatRef = _db.doc('vat_numbers/$vat');
@@ -119,8 +120,10 @@ class AuthService {
           'anonymous': anonymous,
           'partner': false,
           'trust_score': 0.0,
+          'qr_code': qr,
         });
         tx.set(vatRef, {'employer_id': uid});
+        tx.set(_db.doc('qr_codes/$qr'), {'employer_id': uid});
       });
     } catch (e) {
       await user.delete();

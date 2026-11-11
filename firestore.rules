@@ -136,7 +136,13 @@ service cloud.firestore {
     match /qr_codes/{code} {
       allow read: if true;
       allow create: if signedIn()
-        && request.resource.data.worker_id == request.auth.uid;
+        && request.resource.data.keys().hasAny(['worker_id', 'employer_id'])
+        && (
+          (request.resource.data.keys().hasAll(['worker_id'])
+            && request.resource.data.worker_id == request.auth.uid)
+          || (request.resource.data.keys().hasAll(['employer_id'])
+            && request.resource.data.employer_id == request.auth.uid)
+        );
     }
 
     match /vat_numbers/{vat} {

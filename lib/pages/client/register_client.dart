@@ -25,11 +25,12 @@ class _RegisterClientState extends State<RegisterClient> {
   final _lastNameController = TextEditingController();
   bool _isProcessingScan = false;
   bool _isRegistering = false;
-  String? _workerId;
-  String? _workerName;
+  String? _targetId;
+  String? _targetType;
+  String? _targetName;
   String? _error;
 
-  bool get _isFormStep => _workerId != null;
+  bool get _isFormStep => _targetId != null;
 
   @override
   void dispose() {
@@ -57,15 +58,20 @@ class _RegisterClientState extends State<RegisterClient> {
           .collection('qr_codes')
           .doc(code)
           .get();
-      final workerId = qr.data()?['worker_id'] as String?;
-      if (workerId == null || workerId.isEmpty) {
+      final data = qr.data() ?? <String, dynamic>{};
+      final workerId = data['worker_id'] as String?;
+      final employerId = data['employer_id'] as String?;
+      final targetId = workerId ?? employerId;
+      final targetType = workerId != null ? 'worker' : 'employer';
+      if (targetId == null || targetId.isEmpty) {
         throw AuthException('QR code non valido o non associato a un profilo');
       }
 
       if (!mounted) return;
       setState(() {
-        _workerId = workerId;
-        _workerName = 'professionista';
+        _targetId = targetId;
+        _targetType = targetType;
+        _targetName = targetType == 'worker' ? 'professionista' : 'azienda';
         _error = null;
       });
     } catch (e) {
@@ -87,8 +93,9 @@ class _RegisterClientState extends State<RegisterClient> {
       setState(() => _error = 'Inserisci nome e cognome');
       return;
     }
-    final workerId = _workerId;
-    if (workerId == null) return;
+    final targetId = _targetId;
+    final targetType = _targetType;
+    if (targetId == null || targetType == null) return;
 
     setState(() {
       _isRegistering = true;
@@ -102,7 +109,9 @@ class _RegisterClientState extends State<RegisterClient> {
       if (!mounted) return;
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(
-          builder: (_) => WorkerProfileViewer(workerId: workerId),
+          builder: (_) => targetType == 'worker'
+              ? WorkerProfileViewer(workerId: targetId)
+              : EmployerProfileViewer(employerId: targetId),
         ),
       );
     } catch (e) {
@@ -116,8 +125,9 @@ class _RegisterClientState extends State<RegisterClient> {
 
   void _restartScan() {
     setState(() {
-      _workerId = null;
-      _workerName = null;
+      _targetId = null;
+      _targetType = null;
+      _targetName = null;
       _error = null;
       _isProcessingScan = false;
     });
@@ -224,7 +234,7 @@ class _RegisterClientState extends State<RegisterClient> {
           ),
           const SizedBox(height: 6),
           Text(
-            _workerName ?? 'Professionista',
+            _targetName ?? 'Profilo',
             style: GoogleFonts.montserrat(
               fontSize: 22,
               fontWeight: FontWeight.w800,
