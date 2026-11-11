@@ -33,7 +33,9 @@ class _HomeEmployerState extends State<HomeEmployer> {
   @override
   void initState() {
     super.initState();
-    PushService.init();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) PushService.init();
+    });
     _uid = FirebaseAuth.instance.currentUser?.uid ?? '';
     final db = FirebaseFirestore.instance;
     _userS = db.collection('users').doc(_uid).snapshots();

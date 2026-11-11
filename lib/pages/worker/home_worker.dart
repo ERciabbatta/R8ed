@@ -40,7 +40,9 @@ class _HomeWorkerState extends State<HomeWorker> {
   void initState() {
     super.initState();
     _compatibleFuture = _compatibleJobs();
-    PushService.init();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) PushService.init();
+    });
   }
 
   Stream<DocumentSnapshot<Map<String, dynamic>>>? _stream() {

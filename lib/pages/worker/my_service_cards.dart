@@ -251,8 +251,14 @@ class MyServiceCards extends StatelessWidget {
                   CircleAvatar(
                     radius: 16,
                     backgroundColor: _chip,
-                    backgroundImage: photo != null ? NetworkImage(photo) : null,
-                    child: photo == null
+                    backgroundImage: photo != null && photo.isNotEmpty
+                        ? ResizeImage(
+                            NetworkImage(photo),
+                            width: 64,
+                            height: 64,
+                          )
+                        : null,
+                    child: photo == null || photo.isEmpty
                         ? const Icon(Icons.person, color: _navy, size: 18)
                         : null,
                   ),
