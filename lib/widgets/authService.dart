@@ -154,6 +154,29 @@ class AuthService {
     }
   }
 
+  Future<void> registerAnonymousCustomer({
+    required String firstName,
+    required String lastName,
+  }) async {
+    final credential = await _auth.signInAnonymously();
+    final user = credential.user;
+    if (user == null) {
+      throw AuthException('Impossibile creare il profilo cliente');
+    }
+
+    try {
+      await _db.doc('users/${user.uid}').set({
+        'role': 'customer',
+        'first_name': firstName.trim(),
+        'last_name': lastName.trim(),
+        'created_at': FieldValue.serverTimestamp(),
+      });
+    } catch (e) {
+      await user.delete();
+      rethrow;
+    }
+  }
+
   Future<String> login({
     required String email,
     required String password,
