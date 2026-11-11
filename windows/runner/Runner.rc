@@ -90,12 +90,12 @@ BEGIN
         BLOCK "040904e4"
         BEGIN
             VALUE "CompanyName", "com.example" "\0"
-            VALUE "FileDescription", "ppsv" "\0"
+            VALUE "FileDescription", "r8ed" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
-            VALUE "InternalName", "ppsv" "\0"
+            VALUE "InternalName", "r8ed" "\0"
             VALUE "LegalCopyright", "Copyright (C) 2026 com.example. All rights reserved." "\0"
-            VALUE "OriginalFilename", "ppsv.exe" "\0"
-            VALUE "ProductName", "ppsv" "\0"
+            VALUE "OriginalFilename", "r8ed.exe" "\0"
+            VALUE "ProductName", "r8ed" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

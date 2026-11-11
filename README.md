@@ -1,10 +1,10 @@
 # SPECIFICHE TECNICHE E FUNZIONALI
-**Progetto:** Mise - People Personal Stars Valuation (PPSV)
+**Progetto:** R8ed
 **Slogan:** Lo standard dell'eccellenza, dove il talento incontra il prestigio.
 **Modello di Business:** Piattaforma B2B/B2C di matching e certificazione meritocratica per il settore della ristorazione, degli eventi e dell'accoglienza.
 
 ## 1. Executive Summary e Visione del Progetto
-Mise - PPSV è progettato per scardinare e superare definitivamente il tradizionale curriculum cartaceo, trasformandolo in un "Passaporto delle Stelle" 100% digitale, dinamico e verificabile in tempo reale. 
+R8ed è progettato per scardinare e superare definitivamente il tradizionale curriculum cartaceo, trasformandolo in un "Passaporto delle Stelle" 100% digitale, dinamico e verificabile in tempo reale.
 L'obiettivo strategico è duplice:
 *   **Per i lavoratori:** Costruire una reputazione professionale portabile e inattaccabile, basata esclusivamente sul merito e sulle prestazioni validate sul campo.
 *   **Per i datori di lavoro (Locali, Agenzie, Hotel):** Fornire un accesso immediato all'eccellenza operativa, abbattendo i tempi burocratici di recruiting e offrendo al contempo una vetrina pubblicitaria di prestigio per il proprio brand.
@@ -34,11 +34,11 @@ L'infrastruttura dell'app ruota attorno a tre pilastri funzionali:
     Un singolo utente (Lavoratore) può attivare molteplici "Schede Prestazione" all'interno del medesimo account. Ciò significa che un professionista può proporsi come livello *Elite* per la mansione di Wedding Planner (con tariffa a budget) e, parallelamente, come livello *Pro* per la mansione di Cameriere (con tariffa a prestazione). Ogni scheda ha recensioni, tariffe, foto e video (Card Portfolios) rigorosamente isolati e specifici per quel ruolo.
 *   **Vetrina Pubblicitaria e Privacy per i Datori di Lavoro:**
     Chi ingaggia ha il totale controllo della propria esposizione. Un locale può decidere di operare in completo anonimato per tutelare la privacy aziendale, oppure qualificarsi come "Partner Commerciale". In questo caso, il marchio del locale viene associato pubblicamente ai lavoratori a 5 stelle del suo staff, trasformando il costo del personale in una potente leva di marketing e certificando l'eccellenza del servizio di fronte ai commensali.
-*   **PPSV Match (L'Algoritmo Invertito):**
+*   **r8ed Match (L'Algoritmo Invertito):**
     Per eliminare la logica deleteria delle aste al ribasso, i datori di lavoro inseriscono annunci di ricerca (*Jobs*) con un budget fisso e bloccato (es. "Cerco Wedding Planner, budget 3.500€"). L'algoritmo incrocia la richiesta e la propone esclusivamente ai profili che risultano pienamente in target per numero di stelle, livello di competenza e range tariffario compatibile.
 
 ## 4. Ecosistema di Sicurezza e Validazione Antisofisticazione
-Per garantire che il "Passaporto delle Stelle" sia inattaccabile e privo di recensioni false o di scambio di favori, PPSV implementa rigidi protocolli di validazione:
+Per garantire che il "Passaporto delle Stelle" sia inattaccabile e privo di recensioni false o di scambio di favori, r8ed implementa rigidi protocolli di validazione:
 
 *   **Vincolo Economico:** Il diritto di voto da parte di un datore di lavoro si sblocca unicamente a fronte di una transazione economica o di un ingaggio effettivamente registrato e concluso sulla piattaforma.
 *   **Check-in Geoguidato:** L'attivazione e la chiusura della prestazione avvengono sul campo. Il lavoratore e il gestore devono scansionare reciprocamente un QR Code dai rispettivi dispositivi. Questo processo certifica orari, data e la reale presenza fisica sul posto tramite coordinate GPS (Lat/Lon).
@@ -57,7 +57,7 @@ Il modello dati è progettato per garantire la separazione dei ruoli, la traccia
 *   **Service_Cards:** `id`, `id_lavoratore` (FK), `tipo_lavoro` (es. Maître, Cameriere), `livello` (Entry, Pro, Elite), `tipo_prezzo` (Orario, Prestazione, Budget), `price_value`, `card_stars_avg`, `is_active`.
 *   **Card_Portfolios:** `id`, `service_card_id` (FK), `media_url`, `descrizione`. (Contenuti multimediali specifici per la singola scheda prestazione).
 
-### C. Matching e Ingaggi (PPSV Match)
+### C. Matching e Ingaggi (r8ed Match)
 *   **Jobs:** `id`, `employer_id` (FK), `title`, `description`, `required_level`, `budget_locked`, `datetime_start`, `status`. (La richiesta di ingaggio con budget già stanziato e non negoziabile al ribasso).
 *   **Job_Matches:** `id`, `job_id` (FK), `service_card_id` (FK), `match_score`, `status` (Proposto, Accettato, Rifiutato). (Le combinazioni ottimali generate dall'algoritmo).
 *   **Engagements:** `id`, `job_match_id` (FK), `check_in_time`, `check_in_lat`, `check_in_lon`, `check_out_time`, `status`. (Tracciato effettivo della prestazione lavorativa sul campo).

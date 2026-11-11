@@ -2,12 +2,12 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:ppsv/pages/employer/employer_ui.dart';
-import 'package:ppsv/pages/employer/engagements.dart';
-import 'package:ppsv/pages/employer/employer_jobs.dart';
-import 'package:ppsv/pages/employer/profile_layout.dart';
-import 'package:ppsv/pages/all_reviews.dart';
-import 'package:ppsv/widgets/job_status.dart';
+import 'package:r8ed/pages/employer/employer_ui.dart';
+import 'package:r8ed/pages/employer/engagements.dart';
+import 'package:r8ed/pages/employer/employer_jobs.dart';
+import 'package:r8ed/pages/employer/profile_layout.dart';
+import 'package:r8ed/pages/all_reviews.dart';
+import 'package:r8ed/widgets/job_status.dart';
 
 class ProfileCompanyEmployer extends StatefulWidget {
   const ProfileCompanyEmployer({super.key});
