@@ -173,13 +173,33 @@ class SettingsEmployer extends StatelessWidget {
                   _group([
                     _row(
                       icon: Icons.qr_code_rounded,
-                      label: 'Il mio QR code',
+                      label: 'QR code personale',
                       onTap: () => Navigator.push(
                         context,
                         MaterialPageRoute(
                           builder: (_) => const MyQrCodePage(
                             collection: 'employers',
-                            title: 'Il mio QR code',
+                            title: 'QR code personale',
+                            codeField: 'personal_qr_code',
+                            targetField: 'employer_id',
+                            targetType: 'employer_person',
+                          ),
+                        ),
+                      ),
+                    ),
+                    _row(
+                      icon: Icons.business_rounded,
+                      label: 'QR code aziendale',
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const MyQrCodePage(
+                            collection: 'employers',
+                            title: 'QR code aziendale',
+                            codeField: 'company_qr_code',
+                            targetField: 'employer_id',
+                            targetType: 'employer_company',
+                            legacyCodeField: 'qr_code',
                           ),
                         ),
                       ),

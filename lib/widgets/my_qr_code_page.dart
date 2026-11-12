@@ -7,11 +7,19 @@ import 'package:qr_flutter/qr_flutter.dart';
 class MyQrCodePage extends StatelessWidget {
   final String collection;
   final String title;
+  final String codeField;
+  final String targetField;
+  final String targetType;
+  final String? legacyCodeField;
 
   const MyQrCodePage({
     super.key,
     required this.collection,
     required this.title,
+    this.codeField = 'qr_code',
+    this.targetField = 'worker_id',
+    this.targetType = 'worker',
+    this.legacyCodeField,
   });
 
   static const _bg = Color(0xFFF4F5F8);
@@ -25,14 +33,22 @@ class MyQrCodePage extends StatelessWidget {
     final db = FirebaseFirestore.instance;
     final profileRef = db.collection(collection).doc(uid);
     final snapshot = await profileRef.get();
-    final existing = snapshot.data()?['qr_code'] as String?;
-    if (existing != null && existing.isNotEmpty) return existing;
+    final profile = snapshot.data() ?? <String, dynamic>{};
+    final existing = profile[codeField] as String? ??
+        (legacyCodeField == null ? null : profile[legacyCodeField] as String?);
+    if (existing != null && existing.isNotEmpty) {
+      final qrSnapshot = await db.collection('qr_codes').doc(existing).get();
+      final qrData = qrSnapshot.data();
+      if (qrData?[targetField] == uid) return existing;
+    }
 
-    final field = collection == 'employers' ? 'employer_id' : 'worker_id';
     final code = db.collection('qr_codes').doc().id;
     final batch = db.batch();
-    batch.set(profileRef, {'qr_code': code}, SetOptions(merge: true));
-    batch.set(db.collection('qr_codes').doc(code), {field: uid});
+    batch.set(profileRef, {codeField: code}, SetOptions(merge: true));
+    batch.set(db.collection('qr_codes').doc(code), {
+      targetField: uid,
+      'target_type': targetType,
+    });
     await batch.commit();
     return code;
   }

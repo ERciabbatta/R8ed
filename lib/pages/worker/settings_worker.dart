@@ -181,6 +181,8 @@ class SettingsWorker extends StatelessWidget {
                           builder: (_) => const MyQrCodePage(
                             collection: 'workers',
                             title: 'Il mio QR code',
+                            targetField: 'worker_id',
+                            targetType: 'worker',
                           ),
                         ),
                       ),

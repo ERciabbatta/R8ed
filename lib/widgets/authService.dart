@@ -94,7 +94,8 @@ class AuthService {
     final vat = vatNumber.trim();
     final user = await _createAccount(email, password);
     final uid = user.uid;
-    final qr = _db.collection('qr_codes').doc().id;
+    final personalQr = _db.collection('qr_codes').doc().id;
+    final companyQr = _db.collection('qr_codes').doc().id;
     try {
       await _db.runTransaction((tx) async {
         final vatRef = _db.doc('vat_numbers/$vat');
@@ -120,10 +121,20 @@ class AuthService {
           'anonymous': anonymous,
           'partner': false,
           'trust_score': 0.0,
-          'qr_code': qr,
+          'personal_qr_code': personalQr,
+          'company_qr_code': companyQr,
+          // Kept for compatibility with existing company QR references.
+          'qr_code': companyQr,
         });
         tx.set(vatRef, {'employer_id': uid});
-        tx.set(_db.doc('qr_codes/$qr'), {'employer_id': uid});
+        tx.set(_db.doc('qr_codes/$personalQr'), {
+          'employer_id': uid,
+          'target_type': 'employer_person',
+        });
+        tx.set(_db.doc('qr_codes/$companyQr'), {
+          'employer_id': uid,
+          'target_type': 'employer_company',
+        });
       });
     } catch (e) {
       await user.delete();
