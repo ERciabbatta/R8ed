@@ -30,6 +30,8 @@ class _HomeEmployerState extends State<HomeEmployer> {
   late final Stream<QuerySnapshot<Map<String, dynamic>>> _engagementsS;
   late final Stream<QuerySnapshot<Map<String, dynamic>>> _activityS;
 
+  static const _gold = Color(0xFFE6B84E);
+
   @override
   void initState() {
     super.initState();
@@ -183,13 +185,20 @@ class _HomeEmployerState extends State<HomeEmployer> {
   }
 
   Widget _logo() {
-    return Text(
-      'R8ed',
-      style: GoogleFonts.montserrat(
-        fontSize: 26,
-        fontWeight: FontWeight.w800,
-        color: kGold,
-        height: 1,
+    final base = GoogleFonts.montserrat(
+      fontSize: 26,
+      fontWeight: FontWeight.w800,
+      color: Colors.white,
+      height: 1,
+    );
+    return RichText(
+      text: TextSpan(
+        style: base,
+        children: [
+          const TextSpan(text: 'R'),
+          TextSpan(text: '8', style: base.copyWith(color: _gold)),
+          const TextSpan(text: 'ed'),
+        ],
       ),
     );
   }

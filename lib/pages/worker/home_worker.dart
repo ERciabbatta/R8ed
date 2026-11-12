@@ -165,11 +165,6 @@ class _HomeWorkerState extends State<HomeWorker> {
                 Stack(
                   clipBehavior: Clip.none,
                   children: [
-                    const Icon(
-                      Icons.notifications_none_rounded,
-                      color: Colors.white,
-                      size: 28,
-                    ),
                     if (unread)
                       Positioned(
                         right: 2,

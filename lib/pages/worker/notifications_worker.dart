@@ -350,7 +350,7 @@ class _NotificationsWorkerState extends State<NotificationsWorker> {
                       padding:
                       const EdgeInsets.symmetric(vertical: 8),
                       itemCount: shown.length,
-                      separatorBuilder: (_, __) => const Divider(
+                      separatorBuilder: (_, _) => const Divider(
                           height: 1, color: _line),
                       itemBuilder: (context, i) =>
                           _item(shown[i]),
