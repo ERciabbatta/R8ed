@@ -1,4 +1,6 @@
 
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../widgets/logout_widget.dart';
@@ -151,6 +153,83 @@ class SettingsWorker extends StatelessWidget {
     );
   }
 
+  Future<void> _deleteAccount(BuildContext context) async {
+    final confirmController = TextEditingController();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('Elimina account', style: GoogleFonts.montserrat(fontWeight: FontWeight.w800)),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Questa azione è irreversibile. Verranno eliminati:', style: GoogleFonts.montserrat(fontSize: 13)),
+            const SizedBox(height: 8),
+            ...['Il tuo profilo e le tue Service Card', 'La cronologia lavori e recensioni', 'L\'account Firebase Authentication'].map((s) => Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: Text('• $s', style: GoogleFonts.montserrat(fontSize: 13, color: _grey)),
+            )),
+            const SizedBox(height: 16),
+            Text('Scrivi "ELIMINA" per confermare:', style: GoogleFonts.montserrat(fontSize: 13, fontWeight: FontWeight.w600)),
+            TextField(
+              controller: confirmController,
+              decoration: InputDecoration(
+                hintText: 'ELIMINA',
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Annulla')),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: _red, foregroundColor: Colors.white),
+            onPressed: () => Navigator.pop(ctx, confirmController.text.trim() == 'ELIMINA'),
+            child: const Text('Elimina definitivamente'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+
+    final scaffoldMessenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context);
+    try {
+      final uid = FirebaseAuth.instance.currentUser?.uid;
+      if (uid == null) throw Exception('Utente non autenticato');
+
+      final db = FirebaseFirestore.instance;
+      final batch = db.batch();
+
+      // Delete subcollections data
+      final cardsSnap = await db.collection('service_cards').where('worker_id', isEqualTo: uid).get();
+      for (final doc in cardsSnap.docs) batch.delete(doc.reference);
+
+      final proposalsSnap = await db.collection('proposals').where('worker_id', isEqualTo: uid).get();
+      for (final doc in proposalsSnap.docs) batch.delete(doc.reference);
+
+      final engagementsSnap = await db.collection('engagements').where('worker_id', isEqualTo: uid).get();
+      for (final doc in engagementsSnap.docs) batch.delete(doc.reference);
+
+      final reviewsSnap = await db.collection('reviews').where('worker_id', isEqualTo: uid).get();
+      for (final doc in reviewsSnap.docs) batch.delete(doc.reference);
+
+      // Delete worker profile
+      batch.delete(db.collection('workers').doc(uid));
+      // Delete user document
+      batch.delete(db.collection('users').doc(uid));
+
+      await batch.commit();
+      await FirebaseAuth.instance.currentUser?.delete();
+
+      if (!context.mounted) return;
+      navigator.pushNamedAndRemoveUntil('/', (route) => false);
+    } catch (e) {
+      if (!context.mounted) return;
+      scaffoldMessenger.showSnackBar(SnackBar(content: Text('Errore: $e'), backgroundColor: _red));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Container(
@@ -235,6 +314,7 @@ class SettingsWorker extends StatelessWidget {
                       icon: Icons.delete_outline_rounded,
                       label: 'Elimina account',
                       color: _red,
+                      onTap: () => _deleteAccount(context),
                     ),
                   ]),
                 ],
