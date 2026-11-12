@@ -170,8 +170,9 @@ class AuthService {
     required String firstName,
     required String lastName,
   }) async {
-    final credential = await _auth.signInAnonymously();
-    final user = credential.user;
+    final existingUser = _auth.currentUser;
+    final user = existingUser ??
+        (await _auth.signInAnonymously()).user;
     if (user == null) {
       throw AuthException('Impossibile creare il profilo cliente');
     }
@@ -234,6 +235,17 @@ class AuthService {
           return 'Troppi tentativi, riprova più tardi';
         case 'network-request-failed':
           return 'Errore di rete';
+        case 'operation-not-allowed':
+        case 'admin-restricted-operation':
+          return 'Registrazione anonima disabilitata su Firebase';
+      }
+    }
+    if (e is FirebaseException) {
+      switch (e.code) {
+        case 'permission-denied':
+          return 'Permesso negato da Firebase. Verifica le regole Firestore';
+        case 'unavailable':
+          return 'Servizio Firebase non disponibile. Riprova';
       }
     }
     return 'Errore imprevisto';
