@@ -2,10 +2,20 @@ const {
   onDocumentCreated,
   onDocumentWritten,
 } = require("firebase-functions/v2/firestore");
+const { onCall, HttpsError } = require("firebase-functions/v2/https");
 const admin = require("firebase-admin");
 const { recalculateTrustScore } = require("./trust_score");
 
 admin.initializeApp();
+
+exports.deleteAccount = onCall(async (request) => {
+  if (!request.auth) {
+    throw new HttpsError("unauthenticated", "Authentication required.");
+  }
+
+  await admin.auth().deleteUser(request.auth.uid);
+  return { success: true };
+});
 
 async function pushToUser(uid, notification, data) {
   if (!uid) return;

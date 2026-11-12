@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -222,7 +223,7 @@ class SettingsEmployer extends StatelessWidget {
       batch.delete(db.collection('users').doc(uid));
 
       await batch.commit();
-      await FirebaseAuth.instance.currentUser?.delete();
+      await FirebaseFunctions.instance.httpsCallable('deleteAccount').call();
 
       if (!context.mounted) return;
       navigator.pushNamedAndRemoveUntil('/', (route) => false);
