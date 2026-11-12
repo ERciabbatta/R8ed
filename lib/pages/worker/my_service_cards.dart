@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:r8ed/pages/worker/create_service_card.dart';
 
-class MyServiceCards extends StatelessWidget {
+class MyServiceCards extends StatefulWidget {
   const MyServiceCards({super.key});
 
   static const _bg = Color(0xFFF4F5F8);
@@ -13,6 +13,11 @@ class MyServiceCards extends StatelessWidget {
   static const _grey = Color(0xFF7A8499);
   static const _chip = Color(0xFFF0F1F5);
 
+  @override
+  State<MyServiceCards> createState() => _MyServiceCardsState();
+}
+
+class _MyServiceCardsState extends State<MyServiceCards> {
   Stream<QuerySnapshot<Map<String, dynamic>>>? _stream() {
     final uid = FirebaseAuth.instance.currentUser?.uid;
     if (uid == null) return null;
@@ -66,7 +71,7 @@ class MyServiceCards extends StatelessWidget {
             : value >= 0.25
             ? Icons.star_half_rounded
             : Icons.star_outline_rounded;
-        return Icon(icon, color: _gold, size: 16);
+        return Icon(icon, color: MyServiceCards._gold, size: 16);
       }),
     );
   }
@@ -76,7 +81,7 @@ class MyServiceCards extends StatelessWidget {
       width: 84,
       height: 100,
       decoration: BoxDecoration(
-        color: _navy,
+        color: MyServiceCards._navy,
         borderRadius: BorderRadius.circular(14),
         image: url != null && url.isNotEmpty
             ? DecorationImage(
@@ -92,7 +97,7 @@ class MyServiceCards extends StatelessWidget {
       child: url != null && url.isNotEmpty
           ? null
           : const Icon(Icons.workspace_premium_outlined,
-          color: _gold, size: 32),
+          color: MyServiceCards._gold, size: 32),
     );
   }
 
@@ -133,7 +138,7 @@ class MyServiceCards extends StatelessWidget {
                   style: GoogleFonts.montserrat(
                     fontSize: 17,
                     fontWeight: FontWeight.w800,
-                    color: _navy,
+                    color: MyServiceCards._navy,
                   ),
                 ),
                 const SizedBox(height: 6),
@@ -160,7 +165,7 @@ class MyServiceCards extends StatelessWidget {
                   style: GoogleFonts.montserrat(
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
-                    color: _navy,
+                    color: MyServiceCards._navy,
                   ),
                 ),
                 const SizedBox(height: 6),
@@ -174,7 +179,7 @@ class MyServiceCards extends StatelessWidget {
                           : '${rating.toStringAsFixed(1)} ($count)',
                       style: GoogleFonts.montserrat(
                         fontSize: 11,
-                        color: _grey,
+                        color: MyServiceCards._grey,
                       ),
                     ),
                   ],
@@ -193,7 +198,7 @@ class MyServiceCards extends StatelessWidget {
                 ),
               ),
             ),
-            icon: const Icon(Icons.edit_outlined, color: _navy, size: 20),
+            icon: const Icon(Icons.edit_outlined, color: MyServiceCards._navy, size: 20),
           ),
           Switch(
             value: active,
@@ -201,7 +206,7 @@ class MyServiceCards extends StatelessWidget {
             thumbColor: const WidgetStatePropertyAll(Colors.white),
             trackColor: WidgetStateProperty.resolveWith(
                   (states) => states.contains(WidgetState.selected)
-                  ? _navy
+                  ? MyServiceCards._navy
                   : const Color(0xFFD5D8E0),
             ),
             trackOutlineColor:
@@ -217,9 +222,9 @@ class MyServiceCards extends StatelessWidget {
     final photo = FirebaseAuth.instance.currentUser?.photoURL;
 
     return Scaffold(
-      backgroundColor: _navy,
+      backgroundColor: MyServiceCards._navy,
       floatingActionButton: FloatingActionButton(
-        backgroundColor: _navy,
+        backgroundColor: MyServiceCards._navy,
         shape: const CircleBorder(),
         onPressed: () => Navigator.push(
           context,
@@ -253,7 +258,7 @@ class MyServiceCards extends StatelessWidget {
                             TextSpan(text: 'R'),
                             TextSpan(
                               text: '8',
-                              style: TextStyle(color: _gold),
+                              style: TextStyle(color: MyServiceCards._gold),
                             ),
                             TextSpan(text: 'ed'),
                           ],
@@ -263,7 +268,7 @@ class MyServiceCards extends StatelessWidget {
                   ),
                   CircleAvatar(
                     radius: 16,
-                    backgroundColor: _chip,
+                    backgroundColor: MyServiceCards._chip,
                     backgroundImage: photo != null && photo.isNotEmpty
                         ? ResizeImage(
                             NetworkImage(photo),
@@ -272,7 +277,7 @@ class MyServiceCards extends StatelessWidget {
                           )
                         : null,
                     child: photo == null || photo.isEmpty
-                        ? const Icon(Icons.person, color: _navy, size: 18)
+                        ? const Icon(Icons.person, color: MyServiceCards._navy, size: 18)
                         : null,
                   ),
                 ],
@@ -310,7 +315,7 @@ class MyServiceCards extends StatelessWidget {
             child: Container(
               width: double.infinity,
               decoration: const BoxDecoration(
-                color: _bg,
+                color: MyServiceCards._bg,
                 borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
               ),
               child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
@@ -327,7 +332,7 @@ class MyServiceCards extends StatelessWidget {
                         'Nessuna Service Card.\nTocca + per crearne una.',
                         textAlign: TextAlign.center,
                         style: GoogleFonts.montserrat(
-                            fontSize: 13, color: _grey),
+                            fontSize: 13, color: MyServiceCards._grey),
                       ),
                     );
                   }

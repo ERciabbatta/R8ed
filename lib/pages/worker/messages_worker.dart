@@ -196,7 +196,7 @@ class MessagesWorker extends StatelessWidget {
                   return ListView.separated(
                     padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
                     itemCount: list.length,
-                    separatorBuilder: (_, __) =>
+                    separatorBuilder: (_, _) =>
                     const Divider(height: 1, color: _line),
                     itemBuilder: (context, i) => _item(context, list[i]),
                   );

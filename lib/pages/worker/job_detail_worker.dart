@@ -230,7 +230,7 @@ class _JobDetailWorkerState extends State<JobDetailWorker> {
         cacheWidth: 208,
         cacheHeight: 208,
         fit: BoxFit.cover,
-        errorBuilder: (_, __, ___) => placeholder,
+        errorBuilder: (_, _, _) => placeholder,
       ),
     );
   }
