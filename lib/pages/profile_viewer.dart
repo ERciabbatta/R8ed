@@ -396,6 +396,26 @@ class _ServiceCardTile extends StatelessWidget {
 
   const _ServiceCardTile({required this.card});
 
+  ({Color bg, Color fg}) _levelColors(String level) {
+    switch (level) {
+      case 'Pro':
+        return (
+          bg: const Color(0xFFE6E0FF),
+          fg: const Color(0xFF5B3FB5),
+        );
+      case 'Elite':
+        return (
+          bg: const Color(0xFFF6E3A8),
+          fg: const Color(0xFF8A6A12),
+        );
+      default:
+        return (
+          bg: const Color(0xFFDCEBFF),
+          fg: const Color(0xFF2F5FA8),
+        );
+    }
+  }
+
   String _price() {
     final amount = card['amount'];
     if (amount is! num) return '';
@@ -420,6 +440,7 @@ class _ServiceCardTile extends StatelessWidget {
     final reviews = (card['reviews_count'] as num?)?.toInt() ?? 0;
     final level = firstText(card, ['level']);
     final photoUrl = firstText(card, ['photo_url']);
+    final levelColors = _levelColors(level);
 
     return Container(
       padding: const EdgeInsets.all(12),
@@ -463,7 +484,7 @@ class _ServiceCardTile extends StatelessWidget {
                 ),
               ),
               if (level.isNotEmpty)
-                pill('Livello $level', kChip, kNavy),
+                pill('Livello $level', levelColors.bg, levelColors.fg),
             ],
           ),
           if (_price().isNotEmpty) ...[
