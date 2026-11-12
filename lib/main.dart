@@ -1,5 +1,8 @@
 ﻿import 'package:flutter/material.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:r8ed/pages/worker/home_worker.dart';
+import 'package:r8ed/pages/employer/home_employer.dart';
 import 'package:r8ed/pages/login.dart';
 import 'package:r8ed/pages/client/register_client.dart';
 import 'package:r8ed/pages/worker/messages_worker.dart';
@@ -30,7 +33,7 @@ class MyApp extends StatelessWidget {
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
       ),
-      home: const Welcome(),
+      home: const AuthGate(),
       routes: {
         '/login': (context) => const Login(),
         '/register_client': (context) => const RegisterClient(),
@@ -42,6 +45,64 @@ class MyApp extends StatelessWidget {
         '/jobs_worker': (context) => const SettingsWorker(),
         '/messages_worker': (context) => const MessagesWorker(),
       }
+    );
+  }
+}
+
+class AuthGate extends StatelessWidget {
+  const AuthGate({super.key});
+
+  Future<Widget> _destination(User user) async {
+    final snapshot = await FirebaseFirestore.instance
+        .collection('users')
+        .doc(user.uid)
+        .get();
+    final role = snapshot.data()?['role']?.toString();
+    if (role == 'worker') return const HomeWorker();
+    if (role == 'employer') return const HomeEmployer();
+    await FirebaseAuth.instance.signOut();
+    return const Welcome();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<User?>(
+      stream: FirebaseAuth.instance.authStateChanges(),
+      builder: (context, authSnapshot) {
+        if (authSnapshot.connectionState == ConnectionState.waiting) {
+          return const _AuthLoadingScreen();
+        }
+        final user = authSnapshot.data;
+        if (user == null) return const Welcome();
+
+        return FutureBuilder<Widget>(
+          future: _destination(user),
+          builder: (context, destinationSnapshot) {
+            if (destinationSnapshot.connectionState ==
+                ConnectionState.waiting) {
+              return const _AuthLoadingScreen();
+            }
+            if (destinationSnapshot.hasError) {
+              return const Welcome();
+            }
+            return destinationSnapshot.data ?? const Welcome();
+          },
+        );
+      },
+    );
+  }
+}
+
+class _AuthLoadingScreen extends StatelessWidget {
+  const _AuthLoadingScreen();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Scaffold(
+      backgroundColor: Color(0xFF0B1A3A),
+      body: Center(
+        child: CircularProgressIndicator(color: Color(0xFFE6B84E)),
+      ),
     );
   }
 }
