@@ -182,6 +182,19 @@ class MyServiceCards extends StatelessWidget {
               ],
             ),
           ),
+          IconButton(
+            tooltip: 'Modifica',
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => CreateServiceCard(
+                  cardId: doc.id,
+                  initialData: card,
+                ),
+              ),
+            ),
+            icon: const Icon(Icons.edit_outlined, color: _navy, size: 20),
+          ),
           Switch(
             value: active,
             onChanged: (v) => _toggle(doc.id, v),
