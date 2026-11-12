@@ -5,7 +5,14 @@ import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 class CreateServiceCard extends StatefulWidget {
-  const CreateServiceCard({super.key});
+  final String? cardId;
+  final Map<String, dynamic>? initialData;
+
+  const CreateServiceCard({
+    super.key,
+    this.cardId,
+    this.initialData,
+  });
 
   @override
   State<CreateServiceCard> createState() => _CreateServiceCardState();
@@ -35,14 +42,33 @@ class _CreateServiceCardState extends State<CreateServiceCard> {
   static const _rates = ['Orario', 'Prestazione', 'Budget'];
 
   final _amountCtrl = TextEditingController();
+  final _descriptionCtrl = TextEditingController();
+  final _portfolioCtrl = TextEditingController();
   String? _job;
   String _level = 'Entry';
   String _rate = 'Orario';
   bool _saving = false;
 
+  bool get _isEditing => widget.cardId != null;
+
+  @override
+  void initState() {
+    super.initState();
+    final data = widget.initialData;
+    if (data == null) return;
+    _job = data['name']?.toString();
+    _level = data['level']?.toString() ?? _level;
+    _rate = data['rate_type']?.toString() ?? _rate;
+    _amountCtrl.text = data['amount']?.toString() ?? '';
+    _descriptionCtrl.text = data['description']?.toString() ?? '';
+    _portfolioCtrl.text = data['portfolio_url']?.toString() ?? '';
+  }
+
   @override
   void dispose() {
     _amountCtrl.dispose();
+    _descriptionCtrl.dispose();
+    _portfolioCtrl.dispose();
     super.dispose();
   }
 
@@ -82,15 +108,23 @@ class _CreateServiceCardState extends State<CreateServiceCard> {
 
     setState(() => _saving = true);
     try {
-      await FirebaseFirestore.instance.collection('service_cards').add({
+      final payload = {
         'worker_id': uid,
         'name': _job,
         'level': _level,
         'rate_type': _rate,
         'amount': amount,
-        'active': true,
-        'created_at': FieldValue.serverTimestamp(),
-      });
+        'description': _descriptionCtrl.text.trim(),
+        'portfolio_url': _portfolioCtrl.text.trim(),
+        'active': widget.initialData?['active'] != false,
+        if (!_isEditing) 'created_at': FieldValue.serverTimestamp(),
+      };
+      final cards = FirebaseFirestore.instance.collection('service_cards');
+      if (_isEditing) {
+        await cards.doc(widget.cardId).update(payload);
+      } else {
+        await cards.add(payload);
+      }
       if (mounted) Navigator.pop(context);
     } catch (e) {
       if (mounted) {
@@ -180,7 +214,7 @@ class _CreateServiceCardState extends State<CreateServiceCard> {
                   ),
                   Expanded(
                     child: Text(
-                      'Crea Service Card',
+                      _isEditing ? 'Modifica Service Card' : 'Crea Service Card',
                       textAlign: TextAlign.center,
                       style: GoogleFonts.montserrat(
                         fontSize: 16,
@@ -320,6 +354,68 @@ class _CreateServiceCardState extends State<CreateServiceCard> {
                       ),
                     ),
                     const SizedBox(height: 28),
+                    _label(
+                      'Presentazione',
+                      'Descrivi brevemente la tua esperienza in questo ruolo.',
+                    ),
+                    TextField(
+                      controller: _descriptionCtrl,
+                      maxLength: 500,
+                      maxLines: 4,
+                      style: GoogleFonts.montserrat(
+                        fontSize: 14,
+                        color: _navy,
+                      ),
+                      decoration: InputDecoration(
+                        hintText: 'Esperienza, specializzazioni e punti di forza',
+                        hintStyle: GoogleFonts.montserrat(
+                          fontSize: 13,
+                          color: _grey,
+                        ),
+                        filled: true,
+                        fillColor: Colors.white,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: const BorderSide(color: Color(0xFFE3E6EE)),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: const BorderSide(color: Color(0xFFE3E6EE)),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                    _label(
+                      'Portfolio online',
+                      'Aggiungi un link facoltativo a lavori o referenze.',
+                    ),
+                    TextField(
+                      controller: _portfolioCtrl,
+                      keyboardType: TextInputType.url,
+                      style: GoogleFonts.montserrat(
+                        fontSize: 14,
+                        color: _navy,
+                      ),
+                      decoration: InputDecoration(
+                        hintText: 'https://...',
+                        hintStyle: GoogleFonts.montserrat(
+                          fontSize: 13,
+                          color: _grey,
+                        ),
+                        prefixIcon: const Icon(Icons.link_rounded, color: _gold),
+                        filled: true,
+                        fillColor: Colors.white,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: const BorderSide(color: Color(0xFFE3E6EE)),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: const BorderSide(color: Color(0xFFE3E6EE)),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
                     SizedBox(
                       width: double.infinity,
                       height: 56,
@@ -344,7 +440,7 @@ class _CreateServiceCardState extends State<CreateServiceCard> {
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             Text(
-                              'Continua',
+                              _isEditing ? 'Salva modifiche' : 'Continua',
                               style: GoogleFonts.montserrat(
                                 fontSize: 16,
                                 fontWeight: FontWeight.w800,

@@ -6,6 +6,7 @@ import 'package:r8ed/pages/employer/employer_ui.dart';
 import 'package:r8ed/pages/employer/profile_layout.dart';
 import 'package:r8ed/pages/all_reviews.dart';
 import 'package:r8ed/widgets/job_status.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class EmployerProfileViewer extends StatelessWidget {
   final String employerId;
@@ -322,28 +323,135 @@ class _ServiceCardsSection extends StatelessWidget {
             Text('Nessuna competenza pubblicata',
                 style: GoogleFonts.montserrat(fontSize: 12, color: kGrey))
           else
-            ...cards.take(6).map((card) => Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Row(
-                children: [
-                  const Icon(Icons.verified_outlined, color: kGold),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      firstText(card, ['name', 'title'], 'Competenza'),
-                      style: GoogleFonts.montserrat(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                          color: kNavy),
-                    ),
+            ...cards.take(6).map(
+                  (card) => Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: _ServiceCardTile(card: card),
                   ),
-                  if (firstText(card, ['level']).isNotEmpty)
-                    Text('Livello ${firstText(card, ['level'])}',
-                        style: GoogleFonts.montserrat(
-                            fontSize: 11, color: kGrey)),
-                ],
+                ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ServiceCardTile extends StatelessWidget {
+  final Map<String, dynamic> card;
+
+  const _ServiceCardTile({required this.card});
+
+  String _price() {
+    final amount = card['amount'];
+    if (amount is! num) return '';
+    final value = amount == amount.roundToDouble()
+        ? amount.toInt().toString()
+        : amount.toStringAsFixed(2);
+    switch (card['rate_type']) {
+      case 'Prestazione':
+        return '€ $value / prestazione';
+      case 'Budget':
+        return '€ $value totale';
+      default:
+        return '€ $value / ora';
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final description = firstText(card, ['description']);
+    final portfolio = firstText(card, ['portfolio_url']);
+    final rating = (card['rating_average'] as num?)?.toDouble();
+    final reviews = (card['reviews_count'] as num?)?.toInt() ?? 0;
+    final level = firstText(card, ['level']);
+
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: kBg,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: kLine),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Icon(Icons.verified_outlined, color: kGold),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  firstText(card, ['name', 'title'], 'Competenza'),
+                  style: GoogleFonts.montserrat(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
+                    color: kNavy,
+                  ),
+                ),
               ),
-            )),
+              if (level.isNotEmpty)
+                pill('Livello $level', kChip, kNavy),
+            ],
+          ),
+          if (_price().isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Text(
+              _price(),
+              style: GoogleFonts.montserrat(
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                color: kNavy,
+              ),
+            ),
+          ],
+          if (rating != null) ...[
+            const SizedBox(height: 6),
+            Row(
+              children: [
+                profileStars(rating, 17),
+                const SizedBox(width: 6),
+                Text(
+                  '${rating.toStringAsFixed(1)}${reviews > 0 ? ' ($reviews)' : ''}',
+                  style: GoogleFonts.montserrat(fontSize: 11, color: kGrey),
+                ),
+              ],
+            ),
+          ],
+          if (description.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Text(
+              description,
+              style: GoogleFonts.montserrat(
+                fontSize: 12,
+                color: kNavy,
+                height: 1.4,
+              ),
+            ),
+          ],
+          if (portfolio.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            TextButton.icon(
+              onPressed: () async {
+                final uri = Uri.tryParse(portfolio);
+                if (uri == null ||
+                    !await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Link portfolio non disponibile')),
+                    );
+                  }
+                }
+              },
+              icon: const Icon(Icons.open_in_new_rounded, size: 16),
+              label: const Text('Vedi portfolio'),
+              style: TextButton.styleFrom(
+                foregroundColor: kNavy,
+                padding: EdgeInsets.zero,
+                minimumSize: Size.zero,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+            ),
+          ],
         ],
       ),
     );
