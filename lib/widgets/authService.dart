@@ -129,11 +129,9 @@ class AuthService {
         tx.set(vatRef, {'employer_id': uid});
         tx.set(_db.doc('qr_codes/$personalQr'), {
           'employer_id': uid,
-          'target_type': 'employer_person',
         });
         tx.set(_db.doc('qr_codes/$companyQr'), {
           'employer_id': uid,
-          'target_type': 'employer_company',
         });
       });
     } catch (e) {

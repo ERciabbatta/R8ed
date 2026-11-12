@@ -62,9 +62,7 @@ class _RegisterClientState extends State<RegisterClient> {
       final workerId = data['worker_id'] as String?;
       final employerId = data['employer_id'] as String?;
       final targetId = workerId ?? employerId;
-      final targetType = workerId != null
-          ? 'worker'
-          : data['target_type']?.toString() ?? 'employer';
+      final targetType = workerId != null ? 'worker' : 'employer';
       if (targetId == null || targetId.isEmpty) {
         throw AuthException('QR code non valido o non associato a un profilo');
       }
@@ -73,11 +71,7 @@ class _RegisterClientState extends State<RegisterClient> {
       setState(() {
         _targetId = targetId;
         _targetType = targetType;
-        _targetName = targetType == 'worker'
-            ? 'professionista'
-            : targetType == 'employer_company'
-                ? 'azienda'
-                : 'datore di lavoro';
+        _targetName = targetType == 'worker' ? 'professionista' : 'azienda';
         _error = null;
       });
     } catch (e) {

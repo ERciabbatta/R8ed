@@ -9,7 +9,6 @@ class MyQrCodePage extends StatelessWidget {
   final String title;
   final String codeField;
   final String targetField;
-  final String targetType;
   final String? legacyCodeField;
 
   const MyQrCodePage({
@@ -18,7 +17,6 @@ class MyQrCodePage extends StatelessWidget {
     required this.title,
     this.codeField = 'qr_code',
     this.targetField = 'worker_id',
-    this.targetType = 'worker',
     this.legacyCodeField,
   });
 
@@ -45,10 +43,7 @@ class MyQrCodePage extends StatelessWidget {
     final code = db.collection('qr_codes').doc().id;
     final batch = db.batch();
     batch.set(profileRef, {codeField: code}, SetOptions(merge: true));
-    batch.set(db.collection('qr_codes').doc(code), {
-      targetField: uid,
-      'target_type': targetType,
-    });
+    batch.set(db.collection('qr_codes').doc(code), {targetField: uid});
     await batch.commit();
     return code;
   }

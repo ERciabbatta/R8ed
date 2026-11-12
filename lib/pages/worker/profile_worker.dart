@@ -193,14 +193,20 @@ class ProfileWorker extends StatelessWidget {
     );
   }
 
-  Widget _identityCard(Map<String, dynamic> data) {
+  Widget _identityCard(
+    Map<String, dynamic> data, {
+    double? reviewRating,
+    int? reviewCount,
+  }) {
     final first = (data['first_name'] as String?)?.trim() ?? '';
     final last = (data['last_name'] as String?)?.trim() ?? '';
     final fullName = '$first $last'.trim();
     final roles = _strings(data, 'roles');
     final city = (data['city'] as String?)?.trim() ?? '';
-    final rating = (data['rating_average'] as num?)?.toDouble();
-    final count = (data['reviews_count'] as num?)?.toInt() ?? 0;
+    final rating =
+        reviewRating ?? (data['rating_average'] as num?)?.toDouble();
+    final count =
+        reviewCount ?? (data['reviews_count'] as num?)?.toInt() ?? 0;
     final tags = _strings(data, 'tags');
 
     return Transform.translate(
@@ -871,56 +877,68 @@ class ProfileWorker extends StatelessWidget {
         stream: _stream(),
         builder: (context, snapshot) {
           final data = snapshot.data?.data() ?? <String, dynamic>{};
-          return SingleChildScrollView(
-            child: Column(
-              children: [
-                _topBar(context),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
-                  child: Column(
-                    children: [
-                      _identityCard(data),
-                      Transform.translate(
-                        offset: const Offset(0, -6),
-                        child: Column(
-                          children: [
-                            StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-                              stream: _cardsStream(),
-                              builder: (context, snap) {
-                                final cards = snap.data?.docs
-                                    .map((d) => d.data())
-                                    .toList() ??
-                                    <Map<String, dynamic>>[];
-                                return _skillsSection(context, cards);
-                              },
+          return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+            stream: _reviewsStream(),
+            builder: (context, reviewsSnapshot) {
+              final storedReviews = reviewsSnapshot.data?.docs
+                      .map((doc) => doc.data())
+                      .toList() ??
+                  <Map<String, dynamic>>[];
+              final reviews = storedReviews.isEmpty
+                  ? _maps(data, 'reviews')
+                  : storedReviews;
+              final scores = reviews
+                  .map((review) =>
+                      (review['score'] ?? review['rating']) as num?)
+                  .whereType<num>()
+                  .map((score) => score.toDouble())
+                  .toList();
+              final average = scores.isEmpty
+                  ? null
+                  : scores.reduce((a, b) => a + b) / scores.length;
+              return SingleChildScrollView(
+                child: Column(
+                  children: [
+                    _topBar(context),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      child: Column(
+                        children: [
+                          _identityCard(
+                            data,
+                            reviewRating: average,
+                            reviewCount: scores.length,
+                          ),
+                          Transform.translate(
+                            offset: const Offset(0, -6),
+                            child: Column(
+                              children: [
+                                StreamBuilder<
+                                    QuerySnapshot<Map<String, dynamic>>>(
+                                  stream: _cardsStream(),
+                                  builder: (context, snap) {
+                                    final cards = snap.data?.docs
+                                            .map((d) => d.data())
+                                            .toList() ??
+                                        <Map<String, dynamic>>[];
+                                    return _skillsSection(context, cards);
+                                  },
+                                ),
+                                const SizedBox(height: 14),
+                                _reviewsSection(context, reviews),
+                                const SizedBox(height: 16),
+                                _curriculumButton(context),
+                              ],
                             ),
-                            const SizedBox(height: 14),
-                            StreamBuilder<
-                                QuerySnapshot<Map<String, dynamic>>>(
-                              stream: _reviewsStream(),
-                              builder: (context, reviewsSnapshot) {
-                                final storedReviews = reviewsSnapshot
-                                        .data?.docs
-                                        .map((doc) => doc.data())
-                                        .toList() ??
-                                    <Map<String, dynamic>>[];
-                                final reviews = storedReviews.isEmpty
-                                    ? _maps(data, 'reviews')
-                                    : storedReviews;
-                                return _reviewsSection(context, reviews);
-                              },
-                            ),
-                            const SizedBox(height: 16),
-                            _curriculumButton(context),
-                          ],
-                        ),
+                          ),
+                          const SizedBox(height: 24),
+                        ],
                       ),
-                      const SizedBox(height: 24),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
+              );
+            },
           );
         },
       ),
