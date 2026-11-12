@@ -259,7 +259,10 @@ class WorkerProfileViewer extends StatelessWidget {
                   reviewsCount: count,
                   tags: _strings(user, 'tags'),
                   sections: [
-                    _ServiceCardsSection(cards: cards),
+                    _ServiceCardsSection(
+                      cards: cards,
+                      workerName: name.isEmpty ? 'Worker' : name,
+                    ),
                     _WorkerReviewsSection(
                       reviews: shownReviews,
                       workerId: workerId,
@@ -309,7 +312,12 @@ class WorkerProfileViewer extends StatelessWidget {
 
 class _ServiceCardsSection extends StatelessWidget {
   final List<Map<String, dynamic>> cards;
-  const _ServiceCardsSection({required this.cards});
+  final String workerName;
+
+  const _ServiceCardsSection({
+    required this.cards,
+    required this.workerName,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -317,19 +325,67 @@ class _ServiceCardsSection extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const ProfileSectionHeader(title: 'Competenze'),
+          ProfileSectionHeader(
+            title: 'Competenze',
+            action: cards.length > 3 ? 'Vedi tutte' : null,
+            onActionTap: cards.length > 3
+                ? () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => _AllServiceCardsPage(
+                          workerName: workerName,
+                          cards: cards,
+                        ),
+                      ),
+                    )
+                : null,
+          ),
           const SizedBox(height: 12),
           if (cards.isEmpty)
             Text('Nessuna competenza pubblicata',
                 style: GoogleFonts.montserrat(fontSize: 12, color: kGrey))
           else
-            ...cards.take(6).map(
+            ...cards.take(3).map(
                   (card) => Padding(
                     padding: const EdgeInsets.only(bottom: 10),
                     child: _ServiceCardTile(card: card),
                   ),
                 ),
         ],
+      ),
+    );
+  }
+}
+
+class _AllServiceCardsPage extends StatelessWidget {
+  final String workerName;
+  final List<Map<String, dynamic>> cards;
+
+  const _AllServiceCardsPage({
+    required this.workerName,
+    required this.cards,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: kBg,
+      appBar: AppBar(
+        backgroundColor: kNavy,
+        foregroundColor: Colors.white,
+        title: Text(
+          'Schede di $workerName',
+          style: GoogleFonts.montserrat(
+            fontSize: 16,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ),
+      body: ListView.separated(
+        padding: const EdgeInsets.fromLTRB(14, 18, 14, 28),
+        itemCount: cards.length,
+        separatorBuilder: (_, __) => const SizedBox(height: 12),
+        itemBuilder: (_, index) => _ServiceCardTile(card: cards[index]),
       ),
     );
   }
@@ -363,6 +419,7 @@ class _ServiceCardTile extends StatelessWidget {
     final rating = (card['rating_average'] as num?)?.toDouble();
     final reviews = (card['reviews_count'] as num?)?.toInt() ?? 0;
     final level = firstText(card, ['level']);
+    final photoUrl = firstText(card, ['photo_url']);
 
     return Container(
       padding: const EdgeInsets.all(12),
@@ -377,7 +434,23 @@ class _ServiceCardTile extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(Icons.verified_outlined, color: kGold),
+              Container(
+                width: 52,
+                height: 52,
+                decoration: BoxDecoration(
+                  color: kNavy,
+                  borderRadius: BorderRadius.circular(12),
+                  image: photoUrl.isEmpty
+                      ? null
+                      : DecorationImage(
+                          image: NetworkImage(photoUrl),
+                          fit: BoxFit.cover,
+                        ),
+                ),
+                child: photoUrl.isEmpty
+                    ? const Icon(Icons.verified_outlined, color: kGold)
+                    : null,
+              ),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
