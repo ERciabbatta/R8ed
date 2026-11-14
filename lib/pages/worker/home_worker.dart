@@ -8,7 +8,7 @@ import 'package:r8ed/pages/worker/messages_worker.dart';
 import 'package:r8ed/pages/worker/notifications_worker.dart';
 import 'package:r8ed/pages/worker/job_detail_worker.dart';
 import 'package:r8ed/widgets/push_service.dart';
-import 'package:r8ed/widgets/job_status.dart';
+import 'package:r8ed/services/job_service.dart';
 
 class HomeWorker extends StatefulWidget {
   const HomeWorker({super.key});
@@ -75,46 +75,7 @@ class _HomeWorkerState extends State<HomeWorker> {
   Future<List<Map<String, dynamic>>> _compatibleJobs() async {
     final uid = FirebaseAuth.instance.currentUser?.uid;
     if (uid == null) return [];
-
-    final db = FirebaseFirestore.instance;
-    final cardsSnap = await db
-        .collection('service_cards')
-        .where('worker_id', isEqualTo: uid)
-        .get();
-    final cards = cardsSnap.docs
-        .map((d) => d.data())
-        .where((c) => c['active'] != false)
-        .toList();
-
-    final jobsSnap = await db.collection('jobs').limit(50).get();
-
-    String norm(dynamic v) => v?.toString().trim().toLowerCase() ?? '';
-
-    final result = <Map<String, dynamic>>[];
-    for (final d in jobsSnap.docs) {
-      final job = d.data();
-
-      // salta i job chiusi, se il campo esiste
-      if (!jobHasAvailableSlots(job)) continue;
-
-      // ruolo richiesto: campo "role", altrimenti "title"
-      final role = norm(job['role'] ?? job['title']);
-      final matching = role.isEmpty
-          ? <Map<String, dynamic>>[]
-          : cards.where((c) => norm(c['name']) == role).toList();
-      final jobLevel = norm(job['level']);
-      final sameLevel =
-          jobLevel.isEmpty || matching.any((c) => norm(c['level']) == jobLevel);
-      final match = matching.isEmpty ? null : (sameLevel ? 100 : 70);
-
-      result.add({...job, 'id': d.id, 'match': match});
-    }
-    result.sort((a, b) {
-      final aMatch = (a['match'] as int?) ?? 0;
-      final bMatch = (b['match'] as int?) ?? 0;
-      return bMatch.compareTo(aMatch);
-    });
-    return result;
+    return JobService.getCompatibleJobs(uid);
   }
 
   List<Map<String, dynamic>> _list(Map<String, dynamic> data, String key) {
