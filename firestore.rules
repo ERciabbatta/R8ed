@@ -61,6 +61,11 @@ service cloud.firestore {
         && request.resource.data.created_at is timestamp;
     }
 
+    match /roles/{roleId} {
+      allow read: if signedIn();
+      allow write: if false;
+    }
+
     match /users/{uid} {
       allow read: if signedIn();
       allow create: if isOwner(uid);

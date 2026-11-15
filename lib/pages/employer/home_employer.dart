@@ -2,11 +2,9 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:r8ed/pages/employer/activity.dart';
 import 'package:r8ed/pages/employer/candidates.dart';
 import 'package:r8ed/pages/employer/employer_jobs.dart';
 import 'package:r8ed/pages/employer/employer_ui.dart';
-import 'package:r8ed/pages/employer/engagements.dart';
 import 'package:r8ed/pages/employer/messages_employer.dart';
 import 'package:r8ed/pages/employer/profile_employer.dart';
 import 'package:r8ed/widgets/push_service.dart';
@@ -89,17 +87,11 @@ class _HomeEmployerState extends State<HomeEmployer> {
   }
 
   void _openEngagements() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (_) => const EngagementsEmployer()),
-    );
+    Navigator.pushNamed(context, '/employer/engagements');
   }
 
   void _openActivity() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (_) => const ActivityEmployer()),
-    );
+    Navigator.pushNamed(context, '/employer/activity');
   }
 
   void _showTrustSheet(num? score) {

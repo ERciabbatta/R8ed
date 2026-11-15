@@ -39,11 +39,11 @@ class AuthGate extends StatelessWidget {
   Future<Widget> _destination(User user) async {
     final data = await UserService.getUserData();
     if (data == null) return const Welcome();
-    
+
     final role = data['role']?.toString();
     if (role == 'worker') return const HomeWorker();
     if (role == 'employer') return const HomeEmployer();
-    
+
     await FirebaseAuth.instance.signOut();
     UserService.clearCache();
     return const Welcome();
@@ -102,10 +102,9 @@ class MyHomePage extends StatefulWidget {
 }
 
 class _MyHomePageState extends State<MyHomePage> {
-
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return const Scaffold(
       appBar: null,
       body: null,
     );

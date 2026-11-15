@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:r8ed/pages/employer/employer_ui.dart';
+import 'package:r8ed/services/job_service.dart';
 
 const _kGold = Color(0xFFD9A441);
 const _kGoldSoft = Color(0xFFFBF3E0);
@@ -44,6 +45,10 @@ class _CreateJobEmployerState extends State<CreateJobEmployer> {
   final _titleCtrl = TextEditingController();
   final _descCtrl = TextEditingController();
   final _workersCtrl = TextEditingController(text: '1');
+  final List<String> _selectedRoles = [];
+  List<String> _availableRoles = [];
+  TextEditingController? _rolesCtrl;
+  FocusNode? _rolesFocus;
   final _focus = FocusNode();
   final _amountCtrls = [
     TextEditingController(text: '15'),
@@ -74,6 +79,18 @@ class _CreateJobEmployerState extends State<CreateJobEmployer> {
         );
       }
     });
+    _loadRoles();
+  }
+
+  Future<void> _loadRoles() async {
+    try {
+      final roles = await JobService.fetchAvailableRoles();
+      if (!mounted) return;
+      debugPrint('roles caricati: ${roles.length} -> $roles');
+      setState(() => _availableRoles = List<String>.from(roles));
+    } catch (e) {
+      debugPrint('errore caricamento roles: $e');
+    }
   }
 
   @override
@@ -107,6 +124,18 @@ class _CreateJobEmployerState extends State<CreateJobEmployer> {
   int get _requiredWorkers => int.tryParse(_workersCtrl.text.trim()) ?? 0;
 
   int get _total => _pay == 0 ? (_amount * _hours).round() : _amount;
+
+  void _toggleRole(String role) {
+    setState(() {
+      if (_selectedRoles.contains(role)) {
+        _selectedRoles.remove(role);
+      } else {
+        _selectedRoles.add(role);
+      }
+    });
+    _rolesCtrl?.clear();
+    _rolesFocus?.requestFocus();
+  }
 
   Future<void> _pickDate() async {
     final now = DateTime.now();
@@ -172,6 +201,7 @@ class _CreateJobEmployerState extends State<CreateJobEmployer> {
         'end': _fmtTime(_end),
         'status': 'open',
         'required_workers': _requiredWorkers,
+        'requested_roles': _selectedRoles,
         'assigned_worker_ids': <String>[],
         'created_at': FieldValue.serverTimestamp(),
       });
@@ -213,6 +243,130 @@ class _CreateJobEmployerState extends State<CreateJobEmployer> {
       borderSide: const BorderSide(color: _kGold, width: 1.4),
     ),
   );
+
+  Widget _roleChip(String role) {
+    return Container(
+      padding: const EdgeInsets.only(left: 10, right: 4, top: 4, bottom: 4),
+      decoration: BoxDecoration(
+        color: _kGoldSoft,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: _kGold),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            role,
+            style: GoogleFonts.montserrat(
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              color: kNavy,
+            ),
+          ),
+          const SizedBox(width: 2),
+          InkWell(
+            borderRadius: BorderRadius.circular(10),
+            onTap: () => setState(() => _selectedRoles.remove(role)),
+            child: const Padding(
+              padding: EdgeInsets.all(3),
+              child: Icon(Icons.close_rounded, size: 14, color: kNavy),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _rolesField() {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        return Autocomplete<String>(
+          displayStringForOption: (String option) => option,
+          optionsBuilder: (TextEditingValue value) {
+            final q = value.text.trim().toLowerCase();
+            if (q.isEmpty) return _availableRoles;
+            return _availableRoles
+                .where((role) => role.toLowerCase().contains(q));
+          },
+          onSelected: _toggleRole,
+          fieldViewBuilder: (context, textController, focusNode, onFieldSubmitted) {
+            _rolesCtrl = textController;
+            _rolesFocus = focusNode;
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                TextField(
+                  controller: textController,
+                  focusNode: focusNode,
+                  decoration: _decoration('Seleziona le figure richieste (es. Cameriere)'),
+                  style: GoogleFonts.montserrat(fontSize: 13, color: kNavy),
+                ),
+                if (_selectedRoles.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: _selectedRoles.map(_roleChip).toList(),
+                  ),
+                ],
+              ],
+            );
+          },
+          optionsViewBuilder: (context, onSelected, options) {
+            return Align(
+              alignment: Alignment.topLeft,
+              child: Material(
+                elevation: 4,
+                borderRadius: BorderRadius.circular(12),
+                color: Colors.white,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxHeight: 220,
+                    maxWidth: constraints.maxWidth,
+                  ),
+                  child: ListView.builder(
+                    padding: EdgeInsets.zero,
+                    shrinkWrap: true,
+                    itemCount: options.length,
+                    itemBuilder: (context, i) {
+                      final option = options.elementAt(i);
+                      final isSelected = _selectedRoles.contains(option);
+                      return InkWell(
+                        onTap: () => onSelected(option),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 14, vertical: 12),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  option,
+                                  style: GoogleFonts.montserrat(
+                                    fontSize: 13,
+                                    fontWeight: isSelected
+                                        ? FontWeight.w700
+                                        : FontWeight.w500,
+                                    color: kNavy,
+                                  ),
+                                ),
+                              ),
+                              if (isSelected)
+                                const Icon(Icons.check_rounded,
+                                    size: 18, color: _kGold),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
 
   Widget _choice({
     required int index,
@@ -432,7 +586,10 @@ class _CreateJobEmployerState extends State<CreateJobEmployer> {
                 ),
               ),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 18),
+            _label('Figure richieste'),
+            _rolesField(),
+            const SizedBox(height: 18),
             _label('Livello professionista'),
             Row(
               children: [

@@ -104,6 +104,20 @@ class JobService {
     });
   }
 
+  /// Recupera la lista di tutti i ruoli disponibili dalla collezione 'roles'
+  static Future<List<String>> fetchAvailableRoles() async {
+    final db = FirebaseFirestore.instance;
+    final rolesSnap = await db.collection('roles').get();
+    
+    final roles = rolesSnap.docs
+        .map((doc) => doc.data()['name']?.toString().trim() ?? '')
+        .where((name) => name.isNotEmpty)
+        .toList();
+
+    roles.sort(); // Ordina alfabeticamente
+    return roles;
+  }
+
   static Future<List<Map<String, dynamic>>> getCompatibleJobs(String uid) async {
     final db = FirebaseFirestore.instance;
     final cardsSnap = await db
