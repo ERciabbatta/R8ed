@@ -139,10 +139,12 @@ class JobService {
 
       if (!jobHasAvailableSlots(job)) continue;
 
-      final role = norm(job['role'] ?? job['title']);
-      final matching = role.isEmpty
-          ? <Map<String, dynamic>>[]
-          : cards.where((c) => norm(c['name']) == role).toList();
+      final rawRoles = job['requested_roles'];
+      final roles = rawRoles is List
+          ? rawRoles.map(norm).where((role) => role.isNotEmpty).toSet()
+          : <String>{norm(job['role'] ?? job['title'])};
+      final matching =
+          cards.where((c) => roles.contains(norm(c['name']))).toList();
       final jobLevel = norm(job['level']);
       final sameLevel =
           jobLevel.isEmpty || matching.any((c) => norm(c['level']) == jobLevel);

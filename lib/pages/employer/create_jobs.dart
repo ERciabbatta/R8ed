@@ -138,7 +138,7 @@ class _CreateJobEmployerState extends State<CreateJobEmployer> {
 
   void _changeCount(String role, int delta) {
     final current = _roleCounts[role] ?? 1;
-    final next = (current + delta).clamp(1, _maxPerRole);
+    final next = (current + delta).clamp(1, _maxPerRole).toInt();
     if (next == current) return;
     setState(() => _roleCounts[role] = next);
   }

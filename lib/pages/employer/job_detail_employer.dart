@@ -141,16 +141,44 @@ class _JobDetailEmployerState extends State<JobDetailEmployer> {
 
     setState(() => _busy = true);
     try {
+      final proposalRef = _db
+          .collection(_proposalsCollection)
+          .doc(chosen['id'].toString());
+      final assignedCount = await _db.runTransaction<int>((tx) async {
+        final jobSnap = await tx.get(_jobRef);
+        final proposalSnap = await tx.get(proposalRef);
+        if (!jobSnap.exists || !proposalSnap.exists) return -1;
+
+        final currentJob = jobSnap.data() ?? <String, dynamic>{};
+        final currentProposal = proposalSnap.data() ?? <String, dynamic>{};
+        if (_propState(currentProposal) != 'pending') return -1;
+
+        final currentAssigned = assignedWorkerIds(currentJob);
+        final currentCapacity = requiredWorkers(currentJob);
+        if (currentAssigned.contains(workerId) ||
+            currentAssigned.length >= currentCapacity) {
+          return -1;
+        }
+
+        final updatedAssigned = [...currentAssigned, workerId];
+        tx.update(_jobRef, {
+          'status':
+              updatedAssigned.length >= currentCapacity ? 'matched' : 'open',
+          'assigned_worker_ids': updatedAssigned,
+          'assigned_worker_id': updatedAssigned.first,
+          'assigned_at': FieldValue.serverTimestamp(),
+        });
+        tx.update(proposalRef, {'status': 'accepted'});
+        return updatedAssigned.length;
+      });
+
+      if (assignedCount < 0) {
+        _snack('Il posto non è più disponibile');
+        return;
+      }
+
+      final actuallyFilled = assignedCount >= capacity;
       final b = _db.batch();
-      b.update(_jobRef, {
-        'status': filled ? 'matched' : 'open',
-        'assigned_worker_ids': nextAssigned,
-        'assigned_worker_id': nextAssigned.first,
-        'assigned_at': FieldValue.serverTimestamp(),
-      });
-      b.update(_db.collection(_proposalsCollection).doc(chosen['id'].toString()), {
-        'status': 'accepted',
-      });
       _notify(
         b,
         workerId,
@@ -158,7 +186,7 @@ class _JobDetailEmployerState extends State<JobDetailEmployer> {
         'Job assegnato a te!',
         'Il datore di lavoro ti ha scelto per "$title".',
       );
-      if (filled) {
+      if (actuallyFilled) {
         for (final p in all) {
           if (p['id'] == chosen['id'] || _propState(p) != 'pending') continue;
           b.update(_db.collection(_proposalsCollection).doc(p['id'].toString()), {

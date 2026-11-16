@@ -73,10 +73,14 @@ class AvailableJobsCardState extends State<AvailableJobsCard> {
 
       if (!jobHasAvailableSlots(job)) continue;
 
-      final role = _norm(job['role'] ?? job['title']);
+      final rawRoles = job['requested_roles'];
+      final roles = rawRoles is List
+          ? rawRoles.map(_norm).where((role) => role.isNotEmpty).toSet()
+          : <String>{_norm(job['role'] ?? job['title'])};
       int? match;
-      if (role.isNotEmpty) {
-        final matching = cards.where((c) => _norm(c['name']) == role).toList();
+      if (roles.isNotEmpty) {
+        final matching =
+            cards.where((c) => roles.contains(_norm(c['name']))).toList();
         if (matching.isNotEmpty) {
           final jobLevel = _norm(job['level']);
           final sameLevel = jobLevel.isEmpty ||
