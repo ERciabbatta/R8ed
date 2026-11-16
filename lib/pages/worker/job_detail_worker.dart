@@ -56,6 +56,15 @@ class _JobDetailWorkerState extends State<JobDetailWorker> {
     return '';
   }
 
+  List<String> _roles(Map<String, dynamic> job) {
+    final raw = job['requested_roles'];
+    if (raw is! List) return [];
+    return raw
+        .map((e) => e.toString().trim())
+        .where((e) => e.isNotEmpty)
+        .toList();
+  }
+
   String _jobState(Map<String, dynamic> j) {
     final state = jobStatus(j);
     return state == 'cancelled' ? 'cancelled' : state == 'open' || state == 'matched' ? 'open' : 'closed';
@@ -140,7 +149,7 @@ class _JobDetailWorkerState extends State<JobDetailWorker> {
             'worker_name': workerName.isEmpty ? 'Worker' : workerName,
             'job_id': widget.jobId,
             'last_message':
-                'Mi sono candidato al lavoro${jobTitle.isEmpty ? '' : ': $jobTitle'}.',
+            'Mi sono candidato al lavoro${jobTitle.isEmpty ? '' : ': $jobTitle'}.',
             'last_message_at': FieldValue.serverTimestamp(),
           },
           SetOptions(merge: true),
@@ -149,7 +158,7 @@ class _JobDetailWorkerState extends State<JobDetailWorker> {
         batch.set(messageRef, {
           'sender_id': _uid,
           'text':
-              'Mi sono candidato al lavoro${jobTitle.isEmpty ? '' : ': $jobTitle'}.',
+          'Mi sono candidato al lavoro${jobTitle.isEmpty ? '' : ': $jobTitle'}.',
           'created_at': FieldValue.serverTimestamp(),
         });
         batch.set(db.collection('notifications').doc(), {
@@ -270,6 +279,25 @@ class _JobDetailWorkerState extends State<JobDetailWorker> {
     );
   }
 
+  Widget _roleChip(String role) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      decoration: BoxDecoration(
+        color: _goldSoft,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: _gold),
+      ),
+      child: Text(
+        role,
+        style: GoogleFonts.montserrat(
+          fontSize: 12,
+          fontWeight: FontWeight.w700,
+          color: _navy,
+        ),
+      ),
+    );
+  }
+
   Widget _lockedBox(num total, String jobState) {
     return Container(
       width: double.infinity,
@@ -325,18 +353,18 @@ class _JobDetailWorkerState extends State<JobDetailWorker> {
     _employerFuture ??= employerId.isEmpty
         ? null
         : Future.wait([
-            FirebaseFirestore.instance
-                .collection('users')
-                .doc(employerId)
-                .get(),
-            FirebaseFirestore.instance
-                .collection('employers')
-                .doc(employerId)
-                .get(),
-          ]).then((snapshots) => {
-            'user': snapshots[0].data() ?? <String, dynamic>{},
-            'employer': snapshots[1].data() ?? <String, dynamic>{},
-          });
+      FirebaseFirestore.instance
+          .collection('users')
+          .doc(employerId)
+          .get(),
+      FirebaseFirestore.instance
+          .collection('employers')
+          .doc(employerId)
+          .get(),
+    ]).then((snapshots) => {
+      'user': snapshots[0].data() ?? <String, dynamic>{},
+      'employer': snapshots[1].data() ?? <String, dynamic>{},
+    });
 
     return FutureBuilder<Map<String, dynamic>>(
       future: _employerFuture,
@@ -357,57 +385,57 @@ class _JobDetailWorkerState extends State<JobDetailWorker> {
           onTap: employerId.isEmpty
               ? null
               : () => Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) =>
-                          EmployerProfileViewer(employerId: employerId),
-                    ),
-                  ),
+            MaterialPageRoute(
+              builder: (_) =>
+                  EmployerProfileViewer(employerId: employerId),
+            ),
+          ),
           borderRadius: BorderRadius.circular(14),
           child: Row(
             children: [
-            Container(
-              width: 48,
-              height: 48,
-              decoration: const BoxDecoration(
-                color: _iconBg,
-                shape: BoxShape.circle,
+              Container(
+                width: 48,
+                height: 48,
+                decoration: const BoxDecoration(
+                  color: _iconBg,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(Icons.person_rounded, color: _navy, size: 28),
               ),
-              child: const Icon(Icons.person_rounded, color: _navy, size: 28),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    person.isEmpty ? 'Datore di lavoro' : person,
-                    style: GoogleFonts.montserrat(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                      color: _navy,
-                    ),
-                  ),
-                  if (company.isNotEmpty) ...[
-                    const SizedBox(height: 2),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
                     Text(
-                      company,
+                      person.isEmpty ? 'Datore di lavoro' : person,
                       style: GoogleFonts.montserrat(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: _grey,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: _navy,
                       ),
                     ),
+                    if (company.isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        company,
+                        style: GoogleFonts.montserrat(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: _grey,
+                        ),
+                      ),
+                    ],
+                    if (created != null) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        'Membro dal ${created.year}',
+                        style: GoogleFonts.montserrat(fontSize: 11, color: _grey),
+                      ),
+                    ],
                   ],
-                  if (created != null) ...[
-                    const SizedBox(height: 2),
-                    Text(
-                      'Membro dal ${created.year}',
-                      style: GoogleFonts.montserrat(fontSize: 11, color: _grey),
-                    ),
-                  ],
-                ],
+                ),
               ),
-            ),
               const Icon(Icons.chevron_right_rounded, color: _navy),
             ],
           ),
@@ -519,6 +547,7 @@ class _JobDetailWorkerState extends State<JobDetailWorker> {
     final end = job['end']?.toString() ?? '';
     final time = (start.isNotEmpty || end.isNotEmpty) ? '$start - $end' : '';
     final desc = _text(job, ['description']);
+    final roles = _roles(job);
     final total = _total(job);
 
     return Column(
@@ -577,6 +606,23 @@ class _JobDetailWorkerState extends State<JobDetailWorker> {
                       color: _navy,
                       height: 1.5,
                     ),
+                  ),
+                ],
+                if (roles.isNotEmpty) ...[
+                  const SizedBox(height: 22),
+                  Text(
+                    'Figure richieste',
+                    style: GoogleFonts.montserrat(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w800,
+                      color: _navy,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: roles.map(_roleChip).toList(),
                   ),
                 ],
                 if (total != null) ...[

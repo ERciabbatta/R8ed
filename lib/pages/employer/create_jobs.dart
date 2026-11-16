@@ -41,11 +41,11 @@ class _CreateJobEmployerState extends State<CreateJobEmployer> {
     'Gen', 'Feb', 'Mar', 'Apr', 'Mag', 'Giu',
     'Lug', 'Ago', 'Set', 'Ott', 'Nov', 'Dic'
   ];
+  static const _maxPerRole = 99;
 
   final _titleCtrl = TextEditingController();
   final _descCtrl = TextEditingController();
-  final _workersCtrl = TextEditingController(text: '1');
-  final List<String> _selectedRoles = [];
+  final Map<String, int> _roleCounts = {};
   List<String> _availableRoles = [];
   TextEditingController? _rolesCtrl;
   FocusNode? _rolesFocus;
@@ -86,7 +86,6 @@ class _CreateJobEmployerState extends State<CreateJobEmployer> {
     try {
       final roles = await JobService.fetchAvailableRoles();
       if (!mounted) return;
-      debugPrint('roles caricati: ${roles.length} -> $roles');
       setState(() => _availableRoles = List<String>.from(roles));
     } catch (e) {
       debugPrint('errore caricamento roles: $e');
@@ -97,7 +96,6 @@ class _CreateJobEmployerState extends State<CreateJobEmployer> {
   void dispose() {
     _titleCtrl.dispose();
     _descCtrl.dispose();
-    _workersCtrl.dispose();
     _focus.dispose();
     for (final c in _amountCtrls) {
       c.dispose();
@@ -121,20 +119,28 @@ class _CreateJobEmployerState extends State<CreateJobEmployer> {
       h == h.roundToDouble() ? h.toStringAsFixed(0) : h.toStringAsFixed(1);
 
   int get _amount => int.tryParse(_amountCtrl.text.trim()) ?? 0;
-  int get _requiredWorkers => int.tryParse(_workersCtrl.text.trim()) ?? 0;
+  int get _requiredWorkers =>
+      _roleCounts.values.fold(0, (sum, n) => sum + n);
 
   int get _total => _pay == 0 ? (_amount * _hours).round() : _amount;
 
   void _toggleRole(String role) {
     setState(() {
-      if (_selectedRoles.contains(role)) {
-        _selectedRoles.remove(role);
+      if (_roleCounts.containsKey(role)) {
+        _roleCounts.remove(role);
       } else {
-        _selectedRoles.add(role);
+        _roleCounts[role] = 1;
       }
     });
     _rolesCtrl?.clear();
     _rolesFocus?.requestFocus();
+  }
+
+  void _changeCount(String role, int delta) {
+    final current = _roleCounts[role] ?? 1;
+    final next = (current + delta).clamp(1, _maxPerRole);
+    if (next == current) return;
+    setState(() => _roleCounts[role] = next);
   }
 
   Future<void> _pickDate() async {
@@ -177,10 +183,10 @@ class _CreateJobEmployerState extends State<CreateJobEmployer> {
     final desc = _descCtrl.text.trim();
     if (title.isEmpty) return _snack('Inserisci il titolo del job');
     if (desc.isEmpty) return _snack('Inserisci una descrizione');
-    if (_amount <= 0) return _snack('Inserisci un importo valido');
-    if (_requiredWorkers < 1) {
-      return _snack('Inserisci quante persone servono');
+    if (_roleCounts.isEmpty) {
+      return _snack('Seleziona almeno una figura richiesta');
     }
+    if (_amount <= 0) return _snack('Inserisci un importo valido');
     final uid = FirebaseAuth.instance.currentUser?.uid;
     if (uid == null) return _snack('Utente non autenticato');
 
@@ -201,7 +207,8 @@ class _CreateJobEmployerState extends State<CreateJobEmployer> {
         'end': _fmtTime(_end),
         'status': 'open',
         'required_workers': _requiredWorkers,
-        'requested_roles': _selectedRoles,
+        'requested_roles': _roleCounts.keys.toList(),
+        'role_counts': Map<String, int>.from(_roleCounts),
         'assigned_worker_ids': <String>[],
         'created_at': FieldValue.serverTimestamp(),
       });
@@ -244,32 +251,77 @@ class _CreateJobEmployerState extends State<CreateJobEmployer> {
     ),
   );
 
-  Widget _roleChip(String role) {
+  Widget _stepButton(IconData icon, bool enabled, VoidCallback onTap) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(8),
+      onTap: enabled ? onTap : null,
+      child: Container(
+        width: 30,
+        height: 30,
+        decoration: BoxDecoration(
+          color: enabled ? _kGoldSoft : _kFieldBg,
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: enabled ? _kGold : _kBorder),
+        ),
+        child: Icon(icon, size: 18, color: enabled ? kNavy : kGrey),
+      ),
+    );
+  }
+
+  Widget _roleRow(String role) {
+    final count = _roleCounts[role] ?? 1;
     return Container(
-      padding: const EdgeInsets.only(left: 10, right: 4, top: 4, bottom: 4),
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.fromLTRB(14, 8, 8, 8),
       decoration: BoxDecoration(
-        color: _kGoldSoft,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: _kGold),
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: _kBorder),
       ),
       child: Row(
-        mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
-            role,
-            style: GoogleFonts.montserrat(
-              fontSize: 11,
-              fontWeight: FontWeight.w700,
-              color: kNavy,
+          Expanded(
+            child: Text(
+              role,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: GoogleFonts.montserrat(
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                color: kNavy,
+              ),
             ),
           ),
-          const SizedBox(width: 2),
+          const SizedBox(width: 8),
+          _stepButton(
+            Icons.remove_rounded,
+            count > 1,
+                () => _changeCount(role, -1),
+          ),
+          SizedBox(
+            width: 36,
+            child: Text(
+              '$count',
+              textAlign: TextAlign.center,
+              style: GoogleFonts.montserrat(
+                fontSize: 15,
+                fontWeight: FontWeight.w800,
+                color: kNavy,
+              ),
+            ),
+          ),
+          _stepButton(
+            Icons.add_rounded,
+            count < _maxPerRole,
+                () => _changeCount(role, 1),
+          ),
+          const SizedBox(width: 4),
           InkWell(
-            borderRadius: BorderRadius.circular(10),
-            onTap: () => setState(() => _selectedRoles.remove(role)),
+            borderRadius: BorderRadius.circular(16),
+            onTap: () => setState(() => _roleCounts.remove(role)),
             child: const Padding(
-              padding: EdgeInsets.all(3),
-              child: Icon(Icons.close_rounded, size: 14, color: kNavy),
+              padding: EdgeInsets.all(6),
+              child: Icon(Icons.close_rounded, size: 18, color: kGrey),
             ),
           ),
         ],
@@ -301,12 +353,15 @@ class _CreateJobEmployerState extends State<CreateJobEmployer> {
                   decoration: _decoration('Seleziona le figure richieste (es. Cameriere)'),
                   style: GoogleFonts.montserrat(fontSize: 13, color: kNavy),
                 ),
-                if (_selectedRoles.isNotEmpty) ...[
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: _selectedRoles.map(_roleChip).toList(),
+                if (_roleCounts.isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  for (final role in _roleCounts.keys.toList()) _roleRow(role),
+                  Padding(
+                    padding: const EdgeInsets.only(left: 4, top: 2),
+                    child: Text(
+                      'Totale persone: $_requiredWorkers',
+                      style: GoogleFonts.montserrat(fontSize: 11, color: kGrey),
+                    ),
                   ),
                 ],
               ],
@@ -330,7 +385,7 @@ class _CreateJobEmployerState extends State<CreateJobEmployer> {
                     itemCount: options.length,
                     itemBuilder: (context, i) {
                       final option = options.elementAt(i);
-                      final isSelected = _selectedRoles.contains(option);
+                      final isSelected = _roleCounts.containsKey(option);
                       return InkWell(
                         onTap: () => onSelected(option),
                         child: Padding(
@@ -602,18 +657,6 @@ class _CreateJobEmployerState extends State<CreateJobEmployer> {
                     onTap: () => setState(() => _level = i),
                   ),
               ],
-            ),
-            const SizedBox(height: 18),
-            _label('Persone necessarie'),
-            TextField(
-              controller: _workersCtrl,
-              keyboardType: TextInputType.number,
-              inputFormatters: [
-                FilteringTextInputFormatter.digitsOnly,
-                LengthLimitingTextInputFormatter(3),
-              ],
-              style: GoogleFonts.montserrat(fontSize: 13, color: kNavy),
-              decoration: _decoration('Quante persone servono?'),
             ),
             const SizedBox(height: 18),
             _label('Compenso'),
