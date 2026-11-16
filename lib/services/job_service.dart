@@ -83,9 +83,9 @@ class JobService {
   }
 
   static Future<void> syncJobStatus(
-    DocumentReference<Map<String, dynamic>> ref,
-    Map<String, dynamic> job,
-  ) async {
+      DocumentReference<Map<String, dynamic>> ref,
+      Map<String, dynamic> job,
+      ) async {
     final next = jobStatus(job);
     final current = job['status']?.toString().trim().toLowerCase() ?? '';
     if (next != 'completed' ||
@@ -104,17 +104,16 @@ class JobService {
     });
   }
 
-  /// Recupera la lista di tutti i ruoli disponibili dalla collezione 'roles'
   static Future<List<String>> fetchAvailableRoles() async {
     final db = FirebaseFirestore.instance;
     final rolesSnap = await db.collection('roles').get();
-    
+
     final roles = rolesSnap.docs
         .map((doc) => doc.data()['name']?.toString().trim() ?? '')
         .where((name) => name.isNotEmpty)
         .toList();
 
-    roles.sort(); // Ordina alfabeticamente
+    roles.sort();
     return roles;
   }
 
@@ -128,6 +127,8 @@ class JobService {
         .map((d) => d.data())
         .where((c) => c['active'] != false)
         .toList();
+
+    if (cards.isEmpty) return [];
 
     final jobsSnap = await db.collection('jobs').limit(50).get();
 
@@ -144,11 +145,13 @@ class JobService {
           ? rawRoles.map(norm).where((role) => role.isNotEmpty).toSet()
           : <String>{norm(job['role'] ?? job['title'])};
       final matching =
-          cards.where((c) => roles.contains(norm(c['name']))).toList();
+      cards.where((c) => roles.contains(norm(c['name']))).toList();
+      if (matching.isEmpty) continue;
+
       final jobLevel = norm(job['level']);
       final sameLevel =
           jobLevel.isEmpty || matching.any((c) => norm(c['level']) == jobLevel);
-      final match = matching.isEmpty ? null : (sameLevel ? 100 : 70);
+      final match = sameLevel ? 100 : 70;
 
       result.add({...job, 'id': d.id, 'match': match});
     }

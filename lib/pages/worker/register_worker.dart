@@ -1,6 +1,7 @@
 ﻿import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:r8ed/services/job_service.dart';
 import 'package:r8ed/widgets/authService.dart';
 
 class RegisterWorker extends StatefulWidget {
@@ -11,20 +12,8 @@ class RegisterWorker extends StatefulWidget {
 }
 
 class _RegisterWorkerState extends State<RegisterWorker> {
-  static const Map<String, String> _roles = {
-    'Aiuto cameriere': 'Aiuto cameriere',
-    'Barman professionista': 'Barman professionista',
-    'Barista junior': 'Barista junior',
-    'Cameriere esperto': 'Cameriere esperto',
-    'Chef a domicilio': 'Chef a domicilio',
-    'Event Director': 'Event Director',
-    'Hostess d’accoglienza': 'Hostess d’accoglienza',
-    'Maître d’hotel': 'Maître d’hotel',
-    'Runner': 'Runner',
-    'Sommelier': 'Sommelier',
-    'Wedding Planner': 'Wedding Planner',
-  };
-
+  List<String> _roles = [];
+  bool _loadingRoles = true;
   String? _role;
   DateTime? _birthDate;
 
@@ -42,6 +31,27 @@ class _RegisterWorkerState extends State<RegisterWorker> {
   static const _gold = Color(0xFFE6B84E);
   static const _grey = Color(0xFF7A8499);
   static const _line = Color(0xFFE3E6EE);
+
+  @override
+  void initState() {
+    super.initState();
+    _loadRoles();
+  }
+
+  Future<void> _loadRoles() async {
+    try {
+      final roles = await JobService.fetchAvailableRoles();
+      if (!mounted) return;
+      setState(() {
+        _roles = List<String>.from(roles);
+        _loadingRoles = false;
+      });
+    } catch (e) {
+      debugPrint('errore caricamento roles: $e');
+      if (!mounted) return;
+      setState(() => _loadingRoles = false);
+    }
+  }
 
   @override
   void dispose() {
@@ -268,22 +278,22 @@ class _RegisterWorkerState extends State<RegisterWorker> {
 
   Widget _roleDropdown() {
     return DropdownButtonFormField<String>(
-      value: _roles.containsKey(_role) ? _role : null,
+      initialValue: _roles.contains(_role) ? _role : null,
       isExpanded: true,
       dropdownColor: Colors.white,
       borderRadius: BorderRadius.circular(14),
       icon: const Icon(Icons.keyboard_arrow_down_rounded, color: _navy),
       style: GoogleFonts.montserrat(fontSize: 14, color: _navy),
       hint: Text(
-        'Seleziona il tuo ruolo',
+        _loadingRoles ? 'Caricamento...' : 'Seleziona il tuo ruolo',
         style: GoogleFonts.montserrat(fontSize: 14, color: _grey),
       ),
-      items: _roles.entries
+      items: _roles
           .map(
-            (entry) => DropdownMenuItem<String>(
-          value: entry.key,
+            (role) => DropdownMenuItem<String>(
+          value: role,
           child: Text(
-            entry.value,
+            role,
             style: GoogleFonts.montserrat(fontSize: 14, color: _navy),
           ),
         ),

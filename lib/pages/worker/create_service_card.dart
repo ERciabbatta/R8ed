@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:r8ed/services/job_service.dart';
 
 class CreateServiceCard extends StatefulWidget {
   final String? cardId;
@@ -25,25 +26,14 @@ class _CreateServiceCardState extends State<CreateServiceCard> {
   static const _grey = Color(0xFF7A8499);
   static const _chip = Color(0xFFF0F1F5);
 
-  static const _jobs = [
-    'Aiuto cameriere',
-    'Barman professionista',
-    'Barista junior',
-    'Cameriere esperto',
-    'Chef a domicilio',
-    'Event Director',
-    'Hostess d’accoglienza',
-    'Maître d’hotel',
-    'Runner',
-    'Sommelier',
-    'Wedding Planner',
-  ];
   static const _levels = ['Entry', 'Pro', 'Elite'];
   static const _rates = ['Orario', 'Prestazione', 'Budget'];
 
   final _amountCtrl = TextEditingController();
   final _descriptionCtrl = TextEditingController();
   final _portfolioCtrl = TextEditingController();
+  List<String> _jobs = [];
+  bool _loadingRoles = true;
   String? _job;
   String _level = 'Entry';
   String _rate = 'Orario';
@@ -54,6 +44,7 @@ class _CreateServiceCardState extends State<CreateServiceCard> {
   @override
   void initState() {
     super.initState();
+    _loadRoles();
     final data = widget.initialData;
     if (data == null) return;
     _job = data['name']?.toString();
@@ -64,12 +55,34 @@ class _CreateServiceCardState extends State<CreateServiceCard> {
     _portfolioCtrl.text = data['portfolio_url']?.toString() ?? '';
   }
 
+  Future<void> _loadRoles() async {
+    try {
+      final roles = await JobService.fetchAvailableRoles();
+      if (!mounted) return;
+      setState(() {
+        _jobs = List<String>.from(roles);
+        _loadingRoles = false;
+      });
+    } catch (e) {
+      debugPrint('errore caricamento roles: $e');
+      if (!mounted) return;
+      setState(() => _loadingRoles = false);
+    }
+  }
+
   @override
   void dispose() {
     _amountCtrl.dispose();
     _descriptionCtrl.dispose();
     _portfolioCtrl.dispose();
     super.dispose();
+  }
+
+  List<String> get _jobOptions {
+    final list = List<String>.from(_jobs);
+    final current = _job;
+    if (current != null && !list.contains(current)) list.add(current);
+    return list;
   }
 
   String get _amountHint {
@@ -261,13 +274,13 @@ class _CreateServiceCardState extends State<CreateServiceCard> {
                           isExpanded: true,
                           value: _job,
                           hint: Text(
-                            'Seleziona',
+                            _loadingRoles ? 'Caricamento...' : 'Seleziona',
                             style: GoogleFonts.montserrat(
                                 fontSize: 15, color: _grey),
                           ),
                           icon: const Icon(Icons.keyboard_arrow_down_rounded,
                               color: _navy),
-                          items: _jobs
+                          items: _jobOptions
                               .map(
                                 (j) => DropdownMenuItem(
                               value: j,
