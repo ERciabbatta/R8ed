@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:r8ed/services/job_service.dart';
 import 'package:r8ed/pages/profile_viewer.dart';
 import 'package:r8ed/widgets/job_status.dart';
 
@@ -132,13 +133,16 @@ class _JobDetailWorkerState extends State<JobDetailWorker> {
             .collection('conversations')
             .doc('${employerId}_$_uid');
         final batch = db.batch();
-        batch.set(_propRef, {
-          'job_id': widget.jobId,
-          'worker_id': _uid,
-          'employer_id': employerId,
-          'status': 'pending',
-          'created_at': FieldValue.serverTimestamp(),
-        });
+        final match = await JobService.getCompatibilityMatch(_uid, job);
+
+      batch.set(_propRef, {
+        'job_id': widget.jobId,
+        'worker_id': _uid,
+        'employer_id': employerId,
+        'status': 'pending',
+        'created_at': FieldValue.serverTimestamp(),
+        'match': match ?? 0,
+      });
         batch.set(
           conversationRef,
           {

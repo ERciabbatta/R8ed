@@ -117,6 +117,41 @@ class JobService {
     return roles;
   }
 
+  static Future<int?> getCompatibilityMatch(String workerId, Map<String, dynamic> job) async {
+    final db = FirebaseFirestore.instance;
+
+    // Get worker's service cards
+    final cardsSnap = await db
+        .collection('service_cards')
+        .where('worker_id', isEqualTo: workerId)
+        .get();
+    final cards = cardsSnap.docs
+        .map((d) => d.data())
+        .where((c) => c['active'] != false)
+        .toList();
+
+    if (cards.isEmpty) return null;
+
+    // Get job's requested roles
+    final rawRoles = job['requested_roles'];
+    final roles = rawRoles is List
+        ? rawRoles.map((r) => r.toString().trim().toLowerCase()).where((r) => r.isNotEmpty).toSet()
+        : <String>{job['role']?.toString().trim().toLowerCase() ?? ''};
+
+    if (roles.isEmpty) return null;
+
+    // Find matching cards by role name
+    final matching = cards.where((c) => roles.contains(c['name']?.toString().trim().toLowerCase() ?? '')).toList();
+
+    if (matching.isEmpty) return null;
+
+    // Check level compatibility
+    final jobLevel = job['level']?.toString().trim().toLowerCase() ?? '';
+    final sameLevel = jobLevel.isEmpty || matching.any((c) => (c['level']?.toString().trim().toLowerCase() ?? '') == jobLevel);
+
+    return sameLevel ? 100 : 70;
+  }
+
   static Future<List<Map<String, dynamic>>> getCompatibleJobs(String uid) async {
     final db = FirebaseFirestore.instance;
     final cardsSnap = await db
