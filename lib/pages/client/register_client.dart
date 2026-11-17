@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:r8ed/pages/profile_viewer.dart';
-import 'package:r8ed/widgets/authService.dart';
+import 'package:r8ed/widgets/auth_service.dart';
 
 class RegisterClient extends StatefulWidget {
   const RegisterClient({super.key});
