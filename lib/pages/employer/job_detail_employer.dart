@@ -30,11 +30,6 @@ class _JobDetailEmployerState extends State<JobDetailEmployer> {
       .collection(_proposalsCollection)
       .where('job_id', isEqualTo: widget.jobId)
       .snapshots();
-  late final Stream<QuerySnapshot<Map<String, dynamic>>> _matchStream = _db
-      .collection('job_matches')
-      .where('job_id', isEqualTo: widget.jobId)
-      .snapshots();
-
 
   bool _busy = false;
 
@@ -360,6 +355,7 @@ class _JobDetailEmployerState extends State<JobDetailEmployer> {
     final note = firstText(p, ['message', 'note']);
     final canAssign = jobHasAvailableSlots(job) && st == 'pending';
     final match = (p['match'] as num?)?.toInt() ?? 0;
+    final matchDisplay = match > 0 ? '$match%' : 'N/D';
 
     return WorkerName(
       workerId: workerId,
@@ -420,7 +416,7 @@ class _JobDetailEmployerState extends State<JobDetailEmployer> {
             if (match >= 0) ...[
               const SizedBox(height: 6),
               pill(
-                '$match%',
+                matchDisplay,
                 match >= 70
                     ? const Color(0xFFDDF3E6)
                     : match >= 40
