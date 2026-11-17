@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:r8ed/pages/worker/profile_worker.dart';
 import 'package:r8ed/pages/worker/jobs_worker.dart';
@@ -46,22 +47,10 @@ class _HomeWorkerState extends State<HomeWorker> {
   @override
   void initState() {
     super.initState();
-    // PushService.init() is handled centrally via _started flag
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) PushService.init();
     });
-    // Initialize compatible jobs future - will be rebuilt as needed
     _compatibleFuture = _compatibleJobs();
-  }
-
-  //ignore: unused_element
-  Stream<DocumentSnapshot<Map<String, dynamic>>>? _stream() {
-    final uid = FirebaseAuth.instance.currentUser?.uid;
-    if (uid == null) return null;
-    return FirebaseFirestore.instance
-        .collection(_usersCollection)
-        .doc(uid)
-        .snapshots();
   }
 
   Stream<QuerySnapshot<Map<String, dynamic>>>? _cardsStream() {
@@ -331,62 +320,62 @@ class _HomeWorkerState extends State<HomeWorker> {
         ),
         child: Row(
           children: [
-          SizedBox(
-            width: 38,
-            child: Column(
-              children: [
-                Text(
-                  date == null ? '–' : '${date.day}',
-                  style: GoogleFonts.montserrat(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w800,
-                    color: _navy,
-                    height: 1.1,
+            SizedBox(
+              width: 38,
+              child: Column(
+                children: [
+                  Text(
+                    date == null ? '–' : '${date.day}',
+                    style: GoogleFonts.montserrat(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
+                      color: _navy,
+                      height: 1.1,
+                    ),
                   ),
-                ),
-                Text(
-                  date == null ? '' : _months[date.month - 1],
-                  style: GoogleFonts.montserrat(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w600,
-                    color: _grey,
+                  Text(
+                    date == null ? '' : _months[date.month - 1],
+                    style: GoogleFonts.montserrat(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w600,
+                      color: _grey,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  job['title']?.toString() ?? '',
-                  style: GoogleFonts.montserrat(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    color: _navy,
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    job['title']?.toString() ?? '',
+                    style: GoogleFonts.montserrat(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: _navy,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  place,
-                  style: GoogleFonts.montserrat(fontSize: 11, color: _grey),
-                ),
-              ],
+                  const SizedBox(height: 2),
+                  Text(
+                    place,
+                    style: GoogleFonts.montserrat(fontSize: 11, color: _grey),
+                  ),
+                ],
+              ),
             ),
-          ),
-          Text(
-            time,
-            style: GoogleFonts.montserrat(
-              fontSize: 11,
-              fontWeight: FontWeight.w500,
-              color: _navy,
+            Text(
+              time,
+              style: GoogleFonts.montserrat(
+                fontSize: 11,
+                fontWeight: FontWeight.w500,
+                color: _navy,
+              ),
             ),
-          ),
-          const SizedBox(width: 4),
-          const Icon(Icons.chevron_right_rounded, color: _grey, size: 20),
-        ],
+            const SizedBox(width: 4),
+            const Icon(Icons.chevron_right_rounded, color: _grey, size: 20),
+          ],
         ),
       ),
     );
@@ -408,11 +397,11 @@ class _HomeWorkerState extends State<HomeWorker> {
           else
             ...jobs.take(3).expand(
                   (job) => [
-                _immediateRow(job),
-                if (job != jobs.take(3).last)
-                  const Divider(height: 1, color: _line),
-              ],
-            ),
+                    _immediateRow(job),
+                    if (job != jobs.take(3).last)
+                      const Divider(height: 1, color: _line),
+                  ],
+                ),
         ],
       ),
     );
@@ -436,45 +425,45 @@ class _HomeWorkerState extends State<HomeWorker> {
         ),
         child: Row(
           children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  job['title']?.toString() ?? '',
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    job['title']?.toString() ?? '',
+                    style: GoogleFonts.montserrat(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: _navy,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    place,
+                    style: GoogleFonts.montserrat(fontSize: 11, color: _grey),
+                  ),
+                ],
+              ),
+            ),
+            if (match != null)
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                decoration: BoxDecoration(
+                  color: _goldSoft,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(
+                  '$match%',
                   style: GoogleFonts.montserrat(
-                    fontSize: 14,
+                    fontSize: 12,
                     fontWeight: FontWeight.w700,
                     color: _navy,
                   ),
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  place,
-                  style: GoogleFonts.montserrat(fontSize: 11, color: _grey),
-                ),
-              ],
-            ),
-          ),
-          if (match != null)
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-              decoration: BoxDecoration(
-                color: _goldSoft,
-                borderRadius: BorderRadius.circular(20),
               ),
-              child: Text(
-                '$match%',
-                style: GoogleFonts.montserrat(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: _navy,
-                ),
-              ),
-            ),
-          const SizedBox(width: 4),
-          const Icon(Icons.chevron_right_rounded, color: _grey, size: 20),
-        ],
+            const SizedBox(width: 4),
+            const Icon(Icons.chevron_right_rounded, color: _grey, size: 20),
+          ],
         ),
       ),
     );
@@ -496,7 +485,7 @@ class _HomeWorkerState extends State<HomeWorker> {
             _emptyText('Nessun job compatibile al momento')
           else
             ...shown.expand(
-                  (job) => [
+              (job) => [
                 _compatibleRow(job),
                 if (job != shown.last) const Divider(height: 1, color: _line),
               ],
@@ -601,10 +590,8 @@ class _HomeWorkerState extends State<HomeWorker> {
     final uid = FirebaseAuth.instance.currentUser?.uid ?? '';
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Column(
         children: [
-          // Header - user stream only
           StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
             stream: _userStream(uid),
             builder: (context, snapshot) {
@@ -614,36 +601,35 @@ class _HomeWorkerState extends State<HomeWorker> {
               return _header(name, unread);
             },
           ),
-          const SizedBox(height: 18),
-
-          // Reviews stream
-          StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-            stream: _reviewsStream(),
-            builder: (context, reviewsSnapshot) => _ratingCard(<String, dynamic>{}, reviewsSnapshot.data),
-          ),
-          const SizedBox(height: 14),
-
-          // Immediate jobs from user data (placeholder - no longer using Transform.translate)
-          _immediateCard(_list(<String, dynamic>{}, 'immediate_jobs')),
-          const SizedBox(height: 14),
-
-          // Compatible jobs future
-          FutureBuilder<List<Map<String, dynamic>>>(
-            future: _compatibleFuture,
-            builder: (context, snap) => _compatibleCard(snap.data ?? []),
-          ),
-          const SizedBox(height: 14),
-
-          // Service cards stream
-          StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-            stream: _cardsStream(),
-            builder: (context, snap) {
-              final cards = (snap.data?.docs ?? [])
-                  .map((d) => d.data())
-                  .where((c) => c['active'] != false)
-                  .toList();
-              return _skillsCard(cards);
-            },
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 18, 16, 24),
+            child: Column(
+              children: [
+                StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+                  stream: _reviewsStream(),
+                  builder: (context, reviewsSnapshot) =>
+                      _ratingCard(<String, dynamic>{}, reviewsSnapshot.data),
+                ),
+                const SizedBox(height: 14),
+                _immediateCard(_list(<String, dynamic>{}, 'immediate_jobs')),
+                const SizedBox(height: 14),
+                FutureBuilder<List<Map<String, dynamic>>>(
+                  future: _compatibleFuture,
+                  builder: (context, snap) => _compatibleCard(snap.data ?? []),
+                ),
+                const SizedBox(height: 14),
+                StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+                  stream: _cardsStream(),
+                  builder: (context, snap) {
+                    final cards = (snap.data?.docs ?? [])
+                        .map((d) => d.data())
+                        .where((c) => c['active'] != false)
+                        .toList();
+                    return _skillsCard(cards);
+                  },
+                ),
+              ],
+            ),
           ),
         ],
       ),
@@ -671,7 +657,7 @@ class _HomeWorkerState extends State<HomeWorker> {
                       top: -4,
                       child: Container(
                         constraints:
-                        const BoxConstraints(minWidth: 15, minHeight: 15),
+                            const BoxConstraints(minWidth: 15, minHeight: 15),
                         padding: const EdgeInsets.symmetric(horizontal: 3),
                         alignment: Alignment.center,
                         decoration: const BoxDecoration(
@@ -746,19 +732,22 @@ class _HomeWorkerState extends State<HomeWorker> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: _bg,
-      body: IndexedStack(
-        index: _tab,
-        children: [
-          _homeTab(),
-          const JobsWorker(),
-          const MessagesWorker(),
-          const NotificationsWorker(),
-          ProfileWorker(),
-        ],
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        backgroundColor: _bg,
+        body: IndexedStack(
+          index: _tab,
+          children: [
+            _homeTab(),
+            const JobsWorker(),
+            const MessagesWorker(),
+            const NotificationsWorker(),
+            ProfileWorker(),
+          ],
+        ),
+        bottomNavigationBar: _bottomNav(),
       ),
-      bottomNavigationBar: _bottomNav(),
     );
   }
 }
