@@ -54,6 +54,7 @@ class _HomeWorkerState extends State<HomeWorker> {
     _compatibleFuture = _compatibleJobs();
   }
 
+  //ignore: unused_element
   Stream<DocumentSnapshot<Map<String, dynamic>>>? _stream() {
     final uid = FirebaseAuth.instance.currentUser?.uid;
     if (uid == null) return null;
