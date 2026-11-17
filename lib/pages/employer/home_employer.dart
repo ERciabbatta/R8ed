@@ -37,11 +37,17 @@ class _HomeEmployerState extends State<HomeEmployer> {
       if (mounted) PushService.init();
     });
     _uid = FirebaseAuth.instance.currentUser?.uid ?? '';
+    _initializeStreams();
+  }
+
+  void _initializeStreams() {
     final db = FirebaseFirestore.instance;
     _userS = db.collection('users').doc(_uid).snapshots();
     _employerS = db.collection('employers').doc(_uid).snapshots();
-    _jobsS =
-        db.collection('jobs').where('employer_id', isEqualTo: _uid).snapshots();
+    _jobsS = db
+        .collection('jobs')
+        .where('employer_id', isEqualTo: _uid)
+        .snapshots();
     _matchesS = db
         .collection('job_matches')
         .where('employer_id', isEqualTo: _uid)
@@ -445,48 +451,57 @@ class _HomeEmployerState extends State<HomeEmployer> {
         return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
           stream: _employerS,
           builder: (context, empSnap) {
-            final trust =
-                (empSnap.data?.data()?['trust_score'] as num?)?.clamp(0, 100) ??
-                    0;
-            return _qs(_jobsS, (jobs) {
-              return _qs(_matchesS, (matches) {
-                return _qs(_engagementsS, (engagements) {
-                  return _qs(_activityS, (activity) {
-                    return SingleChildScrollView(
-                      child: Column(
-                        children: [
-                          _header(user),
-                          Transform.translate(
-                            offset: const Offset(0, -50),
-                            child: Padding(
-                              padding:
-                              const EdgeInsets.symmetric(horizontal: 16),
-                              child: Column(
-                                children: [
-                                  _stats(
-                                    openJobs: jobs?.where(_isOpenJob).length,
-                                    proposed: matches?.length,
-                                    active: engagements
-                                        ?.where(_isActiveEngagement)
-                                        .length,
-                                    trust: trust,
-                                  ),
-                                  const SizedBox(height: 22),
-                                  _activity(activity ?? []),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    );
-                  });
-                });
-              });
-            });
+            final trust = empSnap.data?.data()?['trust_score'] as num?;
+            return _qs(
+              _jobsS,
+                  (jobs) => _qs(
+                _matchesS,
+                    (matches) => _qs(
+                  _engagementsS,
+                      (eng) => _qs(
+                    _activityS,
+                        (act) => _buildHomeUI(
+                      user,
+                      trust,
+                      jobs ?? [],
+                      matches ?? [],
+                      eng ?? [],
+                      act ?? [],
+                    ),
+                  ),
+                ),
+              ),
+            );
           },
         );
       },
+    );
+  }
+
+  Widget _buildHomeUI(
+      Map<String, dynamic> user,
+      num? trust,
+      List<Map<String, dynamic>> jobs,
+      List<Map<String, dynamic>> matches,
+      List<Map<String, dynamic>> engagements,
+      List<Map<String, dynamic>> activity,
+      ) {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Column(
+        children: [
+          _header(user),
+          const SizedBox(height: 20),
+          _stats(
+            openJobs: jobs.where(_isOpenJob).length,
+            proposed: matches.length,
+            active: engagements.where(_isActiveEngagement).length,
+            trust: trust,
+          ),
+          const SizedBox(height: 28),
+          _activity(activity),
+        ],
+      ),
     );
   }
 
