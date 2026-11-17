@@ -2,7 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:r8ed/services/job_service.dart';
-import 'package:r8ed/widgets/authService.dart';
+import 'package:r8ed/widgets/auth_service.dart';
 
 class RegisterWorker extends StatefulWidget {
   const RegisterWorker({super.key});

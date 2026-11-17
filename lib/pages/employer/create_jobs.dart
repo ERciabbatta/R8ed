@@ -120,7 +120,7 @@ class _CreateJobEmployerState extends State<CreateJobEmployer> {
 
   int get _amount => int.tryParse(_amountCtrl.text.trim()) ?? 0;
   int get _requiredWorkers =>
-      _roleCounts.values.fold(0, (sum, n) => sum + n);
+      _roleCounts.values.fold(0, (total, n) => total + n);
 
   int get _total => _pay == 0 ? (_amount * _hours).round() : _amount;
 
