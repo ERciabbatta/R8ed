@@ -23,7 +23,7 @@ class UserService {
         return _userCache;
       }
     } catch (e) {
-      // avoided: use logging framework in production
+      print('Error fetching user data: $e');
     }
     return null;
   }

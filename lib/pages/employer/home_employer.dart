@@ -1,7 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:r8ed/pages/employer/candidates.dart';
 import 'package:r8ed/pages/employer/employer_jobs.dart';
@@ -38,17 +37,11 @@ class _HomeEmployerState extends State<HomeEmployer> {
       if (mounted) PushService.init();
     });
     _uid = FirebaseAuth.instance.currentUser?.uid ?? '';
-    _initializeStreams();
-  }
-
-  void _initializeStreams() {
     final db = FirebaseFirestore.instance;
     _userS = db.collection('users').doc(_uid).snapshots();
     _employerS = db.collection('employers').doc(_uid).snapshots();
-    _jobsS = db
-        .collection('jobs')
-        .where('employer_id', isEqualTo: _uid)
-        .snapshots();
+    _jobsS =
+        db.collection('jobs').where('employer_id', isEqualTo: _uid).snapshots();
     _matchesS = db
         .collection('job_matches')
         .where('employer_id', isEqualTo: _uid)
@@ -82,9 +75,9 @@ class _HomeEmployerState extends State<HomeEmployer> {
   }
 
   Widget _qs(
-    Stream<QuerySnapshot<Map<String, dynamic>>> stream,
-    Widget Function(List<Map<String, dynamic>>? docs) builder,
-  ) {
+      Stream<QuerySnapshot<Map<String, dynamic>>> stream,
+      Widget Function(List<Map<String, dynamic>>? docs) builder,
+      ) {
     return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
       stream: stream,
       builder: (context, snap) => builder(
@@ -150,7 +143,7 @@ class _HomeEmployerState extends State<HomeEmployer> {
                     child: Text(
                       '/ 100',
                       style:
-                          GoogleFonts.montserrat(fontSize: 14, color: kGrey),
+                      GoogleFonts.montserrat(fontSize: 14, color: kGrey),
                     ),
                   ),
                 ],
@@ -432,7 +425,7 @@ class _HomeEmployerState extends State<HomeEmployer> {
           )
         else
           ...shown.expand(
-            (item) => [
+                (item) => [
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 10),
                 child: activityRow(item),
@@ -452,62 +445,48 @@ class _HomeEmployerState extends State<HomeEmployer> {
         return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
           stream: _employerS,
           builder: (context, empSnap) {
-            final trust = empSnap.data?.data()?['trust_score'] as num?;
-            return _qs(
-              _jobsS,
-              (jobs) => _qs(
-                _matchesS,
-                (matches) => _qs(
-                  _engagementsS,
-                  (eng) => _qs(
-                    _activityS,
-                    (act) => _buildHomeUI(
-                      user,
-                      trust,
-                      jobs ?? [],
-                      matches ?? [],
-                      eng ?? [],
-                      act ?? [],
-                    ),
-                  ),
-                ),
-              ),
-            );
+            final trust =
+                (empSnap.data?.data()?['trust_score'] as num?)?.clamp(0, 100) ??
+                    0;
+            return _qs(_jobsS, (jobs) {
+              return _qs(_matchesS, (matches) {
+                return _qs(_engagementsS, (engagements) {
+                  return _qs(_activityS, (activity) {
+                    return SingleChildScrollView(
+                      child: Column(
+                        children: [
+                          _header(user),
+                          Transform.translate(
+                            offset: const Offset(0, -50),
+                            child: Padding(
+                              padding:
+                              const EdgeInsets.symmetric(horizontal: 16),
+                              child: Column(
+                                children: [
+                                  _stats(
+                                    openJobs: jobs?.where(_isOpenJob).length,
+                                    proposed: matches?.length,
+                                    active: engagements
+                                        ?.where(_isActiveEngagement)
+                                        .length,
+                                    trust: trust,
+                                  ),
+                                  const SizedBox(height: 22),
+                                  _activity(activity ?? []),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  });
+                });
+              });
+            });
           },
         );
       },
-    );
-  }
-
-  Widget _buildHomeUI(
-    Map<String, dynamic> user,
-    num? trust,
-    List<Map<String, dynamic>> jobs,
-    List<Map<String, dynamic>> matches,
-    List<Map<String, dynamic>> engagements,
-    List<Map<String, dynamic>> activity,
-  ) {
-    return SingleChildScrollView(
-      child: Column(
-        children: [
-          _header(user),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 20, 16, 24),
-            child: Column(
-              children: [
-                _stats(
-                  openJobs: jobs.where(_isOpenJob).length,
-                  proposed: matches.length,
-                  active: engagements.where(_isActiveEngagement).length,
-                  trust: trust,
-                ),
-                const SizedBox(height: 28),
-                _activity(activity),
-              ],
-            ),
-          ),
-        ],
-      ),
     );
   }
 
@@ -565,22 +544,19 @@ class _HomeEmployerState extends State<HomeEmployer> {
 
   @override
   Widget build(BuildContext context) {
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.light,
-      child: Scaffold(
-        backgroundColor: kBg,
-        body: IndexedStack(
-          index: _tab,
-          children: [
-            _homeTab(),
-            const JobsEmployer(),
-            const CandidatesEmployer(),
-            const MessagesEmployer(),
-            const ProfileEmployer(),
-          ],
-        ),
-        bottomNavigationBar: _bottomNav(),
+    return Scaffold(
+      backgroundColor: kBg,
+      body: IndexedStack(
+        index: _tab,
+        children: [
+          _homeTab(),
+          const JobsEmployer(),
+          const CandidatesEmployer(),
+          const MessagesEmployer(),
+          const ProfileEmployer(),
+        ],
       ),
+      bottomNavigationBar: _bottomNav(),
     );
   }
 }

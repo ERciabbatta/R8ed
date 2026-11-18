@@ -1,3 +1,4 @@
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -154,71 +155,37 @@ class SettingsWorker extends StatelessWidget {
   }
 
   Future<void> _deleteAccount(BuildContext context) async {
-    final scaffoldMessenger = ScaffoldMessenger.of(context);
-    final navigator = Navigator.of(context);
     final confirmController = TextEditingController();
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(
-          'Elimina account',
-          style: GoogleFonts.montserrat(fontWeight: FontWeight.w800),
-        ),
+        title: Text('Elimina account', style: GoogleFonts.montserrat(fontWeight: FontWeight.w800)),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              'Questa azione è irreversibile. Verranno eliminati:',
-              style: GoogleFonts.montserrat(fontSize: 13),
-            ),
+            Text('Questa azione è irreversibile. Verranno eliminati:', style: GoogleFonts.montserrat(fontSize: 13)),
             const SizedBox(height: 8),
-            ...[
-              'Il tuo profilo e le tue Service Card',
-              'La cronologia lavori e recensioni',
-              'L\'account Firebase Authentication',
-            ].map(
-                  (s) => Padding(
-                padding: const EdgeInsets.only(bottom: 4),
-                child: Text(
-                  '• $s',
-                  style: GoogleFonts.montserrat(fontSize: 13, color: _grey),
-                ),
-              ),
-            ),
+            ...['Il tuo profilo e le tue Service Card', 'La cronologia lavori e recensioni', 'L\'account Firebase Authentication'].map((s) => Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: Text('• $s', style: GoogleFonts.montserrat(fontSize: 13, color: _grey)),
+            )),
             const SizedBox(height: 16),
-            Text(
-              'Scrivi "ELIMINA" per confermare:',
-              style: GoogleFonts.montserrat(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
+            Text('Scrivi "ELIMINA" per confermare:', style: GoogleFonts.montserrat(fontSize: 13, fontWeight: FontWeight.w600)),
             TextField(
               controller: confirmController,
               decoration: InputDecoration(
                 hintText: 'ELIMINA',
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
               ),
             ),
           ],
         ),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Annulla'),
-          ),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Annulla')),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: _red,
-              foregroundColor: Colors.white,
-            ),
-            onPressed: () => Navigator.pop(
-              ctx,
-              confirmController.text.trim() == 'ELIMINA',
-            ),
+            style: ElevatedButton.styleFrom(backgroundColor: _red, foregroundColor: Colors.white),
+            onPressed: () => Navigator.pop(ctx, confirmController.text.trim() == 'ELIMINA'),
             child: const Text('Elimina definitivamente'),
           ),
         ],
@@ -226,6 +193,8 @@ class SettingsWorker extends StatelessWidget {
     );
     if (confirmed != true) return;
 
+    final scaffoldMessenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context);
     try {
       final uid = FirebaseAuth.instance.currentUser?.uid;
       if (uid == null) throw Exception('Utente non autenticato');
@@ -233,49 +202,32 @@ class SettingsWorker extends StatelessWidget {
       final db = FirebaseFirestore.instance;
       final batch = db.batch();
 
-      final cardsSnap = await db
-          .collection('service_cards')
-          .where('worker_id', isEqualTo: uid)
-          .get();
-      for (final doc in cardsSnap.docs) {
-        batch.delete(doc.reference);
-      }
+      // Delete subcollections data
+      final cardsSnap = await db.collection('service_cards').where('worker_id', isEqualTo: uid).get();
+      for (final doc in cardsSnap.docs) batch.delete(doc.reference);
 
-      final proposalsSnap = await db
-          .collection('proposals')
-          .where('worker_id', isEqualTo: uid)
-          .get();
-      for (final doc in proposalsSnap.docs) {
-        batch.delete(doc.reference);
-      }
+      final proposalsSnap = await db.collection('proposals').where('worker_id', isEqualTo: uid).get();
+      for (final doc in proposalsSnap.docs) batch.delete(doc.reference);
 
-      final engagementsSnap = await db
-          .collection('engagements')
-          .where('worker_id', isEqualTo: uid)
-          .get();
-      for (final doc in engagementsSnap.docs) {
-        batch.delete(doc.reference);
-      }
+      final engagementsSnap = await db.collection('engagements').where('worker_id', isEqualTo: uid).get();
+      for (final doc in engagementsSnap.docs) batch.delete(doc.reference);
 
-      final reviewsSnap = await db
-          .collection('reviews')
-          .where('worker_id', isEqualTo: uid)
-          .get();
-      for (final doc in reviewsSnap.docs) {
-        batch.delete(doc.reference);
-      }
+      final reviewsSnap = await db.collection('reviews').where('worker_id', isEqualTo: uid).get();
+      for (final doc in reviewsSnap.docs) batch.delete(doc.reference);
 
+      // Delete worker profile
       batch.delete(db.collection('workers').doc(uid));
+      // Delete user document
       batch.delete(db.collection('users').doc(uid));
 
       await batch.commit();
       await FirebaseFunctions.instance.httpsCallable('deleteAccount').call();
 
+      if (!context.mounted) return;
       navigator.pushNamedAndRemoveUntil('/', (route) => false);
     } catch (e) {
-      scaffoldMessenger.showSnackBar(
-        SnackBar(content: Text('Errore: $e'), backgroundColor: _red),
-      );
+      if (!context.mounted) return;
+      scaffoldMessenger.showSnackBar(SnackBar(content: Text('Errore: $e'), backgroundColor: _red));
     }
   }
 

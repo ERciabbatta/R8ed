@@ -39,16 +39,17 @@ class PushService {
       );
       await _initLocalNotifications();
 
-      // ignore: deprecated_member_use
       final token = await messaging.getToken();
       if (token != null) await _saveToken(token);
-      // ignore: deprecated_member_use
-      messaging.onTokenRefresh.listen(_saveToken);
+      messaging.onTokenRefresh.listen((token) async {
+        await _saveToken(token);
+      });
       FirebaseMessaging.onMessage.listen(_showForegroundNotification);
     } catch (e, stack) {
       debugPrint('Push initialization failed: $e\n$stack');
     }
   }
+
 
   static Future<void> _initLocalNotifications() async {
     const android = AndroidInitializationSettings('@mipmap/ic_launcher');
@@ -59,15 +60,15 @@ class PushService {
     if (Platform.isAndroid) {
       await _localNotifications
           .resolvePlatformSpecificImplementation<
-          AndroidFlutterLocalNotificationsPlugin>()
+              AndroidFlutterLocalNotificationsPlugin>()
           ?.createNotificationChannel(
-        const AndroidNotificationChannel(
-          'default',
-          'Notifiche',
-          description: 'Notifiche push di R8ed',
-          importance: Importance.high,
-        ),
-      );
+            const AndroidNotificationChannel(
+              'default',
+              'Notifiche',
+              description: 'Notifiche push di R8ed',
+              importance: Importance.high,
+            ),
+          );
     }
   }
 

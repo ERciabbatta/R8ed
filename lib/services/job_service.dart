@@ -1,10 +1,9 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 class JobService {
-  static String _norm(dynamic v) => v?.toString().trim().toLowerCase() ?? '';
 
   static String jobStatus(Map<String, dynamic> job) {
-    final status = _norm(job['status']);
+    final status = job['status']?.toString().trim().toLowerCase() ?? '';
     if (status == 'cancelled' || status == 'canceled' || status == 'annullato') {
       return 'cancelled';
     }
@@ -79,8 +78,7 @@ class JobService {
   }
 
   static bool jobHasAvailableSlots(Map<String, dynamic> job) {
-    final status = jobStatus(job);
-    if (status != 'open' && status != 'matched') return false;
+    if (jobStatus(job) != 'open' && jobStatus(job) != 'matched') return false;
     return assignedWorkerIds(job).length < requiredWorkers(job);
   }
 
@@ -89,7 +87,7 @@ class JobService {
       Map<String, dynamic> job,
       ) async {
     final next = jobStatus(job);
-    final current = _norm(job['status']);
+    final current = job['status']?.toString().trim().toLowerCase() ?? '';
     if (next != 'completed' ||
         current == 'completed' ||
         current == 'completato' ||
@@ -119,18 +117,10 @@ class JobService {
     return roles;
   }
 
-  static final Map<String, List<Map<String, dynamic>>> _cardCache = {};
-  static final Map<String, int?> _compatibilityCache = {};
-
-  static String _compatibilityKey(String workerId, String jobId) {
-    return '$workerId|$jobId';
-  }
-
-  static Future<List<Map<String, dynamic>>> _loadCards(String workerId) async {
-    final cached = _cardCache[workerId];
-    if (cached != null) return cached;
-
+  static Future<int?> getCompatibilityMatch(String workerId, Map<String, dynamic> job) async {
     final db = FirebaseFirestore.instance;
+
+    // Get worker's service cards
     final cardsSnap = await db
         .collection('service_cards')
         .where('worker_id', isEqualTo: workerId)
@@ -139,75 +129,64 @@ class JobService {
         .map((d) => d.data())
         .where((c) => c['active'] != false)
         .toList();
-    _cardCache[workerId] = cards;
-    return cards;
-  }
 
-  static Set<String> _jobRoles(Map<String, dynamic> job) {
+    if (cards.isEmpty) return null;
+
+    // Get job's requested roles
     final rawRoles = job['requested_roles'];
-    if (rawRoles is List) {
-      return rawRoles.map(_norm).where((r) => r.isNotEmpty).toSet();
-    }
-    final single = _norm(job['role'] ?? job['title']);
-    return single.isEmpty ? <String>{} : {single};
-  }
+    final roles = rawRoles is List
+        ? rawRoles.map((r) => r.toString().trim().toLowerCase()).where((r) => r.isNotEmpty).toSet()
+        : <String>{job['role']?.toString().trim().toLowerCase() ?? ''};
 
-  static int? _matchWithCards(
-      Map<String, dynamic> job,
-      List<Map<String, dynamic>> cards,
-      ) {
-    final roles = _jobRoles(job);
     if (roles.isEmpty) return null;
 
-    final matching = cards.where((c) => roles.contains(_norm(c['name']))).toList();
+    // Find matching cards by role name
+    final matching = cards.where((c) => roles.contains(c['name']?.toString().trim().toLowerCase() ?? '')).toList();
+
     if (matching.isEmpty) return null;
 
-    final jobLevel = _norm(job['level']);
-    final sameLevel =
-        jobLevel.isEmpty || matching.any((c) => _norm(c['level']) == jobLevel);
+    // Check level compatibility
+    final jobLevel = job['level']?.toString().trim().toLowerCase() ?? '';
+    final sameLevel = jobLevel.isEmpty || matching.any((c) => (c['level']?.toString().trim().toLowerCase() ?? '') == jobLevel);
 
     return sameLevel ? 100 : 70;
   }
 
-  static Future<int?> getCompatibilityMatch(
-      String workerId,
-      Map<String, dynamic> job,
-      ) async {
-    final jobId = job['id']?.toString() ?? '';
-    if (jobId.isEmpty) {
-      final cards = await _loadCards(workerId);
-      return _matchWithCards(job, cards);
-    }
-
-    final key = _compatibilityKey(workerId, jobId);
-    if (_compatibilityCache.containsKey(key)) return _compatibilityCache[key];
-
-    final cards = await _loadCards(workerId);
-    final result = _matchWithCards(job, cards);
-    _compatibilityCache[key] = result;
-    return result;
-  }
-
   static Future<List<Map<String, dynamic>>> getCompatibleJobs(String uid) async {
-    final cards = await _loadCards(uid);
     final db = FirebaseFirestore.instance;
+    final cardsSnap = await db
+        .collection('service_cards')
+        .where('worker_id', isEqualTo: uid)
+        .get();
+    final cards = cardsSnap.docs
+        .map((d) => d.data())
+        .where((c) => c['active'] != false)
+        .toList();
+
+    if (cards.isEmpty) return [];
+
     final jobsSnap = await db.collection('jobs').limit(50).get();
+
+    String norm(dynamic v) => v?.toString().trim().toLowerCase() ?? '';
 
     final result = <Map<String, dynamic>>[];
     for (final d in jobsSnap.docs) {
       final job = d.data();
+
       if (!jobHasAvailableSlots(job)) continue;
 
-      final key = _compatibilityKey(uid, d.id);
-      final int? match;
-      if (_compatibilityCache.containsKey(key)) {
-        match = _compatibilityCache[key];
-      } else {
-        match = _matchWithCards(job, cards);
-        _compatibilityCache[key] = match;
-      }
+      final rawRoles = job['requested_roles'];
+      final roles = rawRoles is List
+          ? rawRoles.map(norm).where((role) => role.isNotEmpty).toSet()
+          : <String>{norm(job['role'] ?? job['title'])};
+      final matching =
+      cards.where((c) => roles.contains(norm(c['name']))).toList();
+      if (matching.isEmpty) continue;
 
-      if (match == null) continue;
+      final jobLevel = norm(job['level']);
+      final sameLevel =
+          jobLevel.isEmpty || matching.any((c) => norm(c['level']) == jobLevel);
+      final match = sameLevel ? 100 : 70;
 
       result.add({...job, 'id': d.id, 'match': match});
     }

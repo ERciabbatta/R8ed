@@ -384,7 +384,7 @@ class _AllServiceCardsPage extends StatelessWidget {
       body: ListView.separated(
         padding: const EdgeInsets.fromLTRB(14, 18, 14, 28),
         itemCount: cards.length,
-        separatorBuilder: (_, _) => const SizedBox(height: 12),
+        separatorBuilder: (_, __) => const SizedBox(height: 12),
         itemBuilder: (_, index) => _ServiceCardTile(card: cards[index]),
       ),
     );

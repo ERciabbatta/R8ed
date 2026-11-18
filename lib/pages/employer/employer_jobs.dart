@@ -173,7 +173,7 @@ class _JobsEmployerState extends State<JobsEmployer> {
         cacheWidth: 128,
         cacheHeight: 128,
         fit: BoxFit.cover,
-        errorBuilder: (_, _, _) => placeholder,
+        errorBuilder: (_, __, ___) => placeholder,
       ),
     );
   }
