@@ -57,13 +57,25 @@ service cloud.firestore {
       return request.resource.data.sender_id == request.auth.uid
         && request.resource.data.text is string
         && request.resource.data.text.size() > 0
-        && request.resource.data.text.size() <= 4000
+        && request.resource.data.text.size() <= 8000
         && request.resource.data.created_at is timestamp;
     }
 
+    function isValidPublicKey() {
+      return request.resource.data.x25519 is string
+        && request.resource.data.x25519.size() > 0
+        && request.resource.data.x25519.size() <= 64;
+    }
+
     match /roles/{roleId} {
+       allow read: if true;
+       allow write: if false;
+    }
+
+    match /public_keys/{uid} {
       allow read: if signedIn();
-      allow write: if false;
+      allow create, update: if isOwner(uid) && isValidPublicKey();
+      allow delete: if false;
     }
 
     match /users/{uid} {
