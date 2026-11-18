@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:r8ed/pages/employer/employer_ui.dart';
 import 'package:r8ed/pages/profile_viewer.dart';
+import 'package:r8ed/services/crypto_service.dart';
 
 const _months = [
   'Gen', 'Feb', 'Mar', 'Apr', 'Mag', 'Giu',
@@ -48,6 +49,7 @@ class _ChatEmployerState extends State<ChatEmployer> {
   @override
   void initState() {
     super.initState();
+    CryptoService.instance.ensureKeys();
     _loadName();
   }
 
@@ -77,21 +79,23 @@ class _ChatEmployerState extends State<ChatEmployer> {
   Future<void> _send() async {
     final text = _ctrl.text.trim();
     if (text.isEmpty || _uid.isEmpty) return;
-    _ctrl.clear();
     final messenger = ScaffoldMessenger.of(context);
     try {
+      final cipher =
+      await CryptoService.instance.encrypt(text, widget.workerId);
+      _ctrl.clear();
       await _convRef.set({
         'participants': [_uid, widget.workerId],
         'employer_id': _uid,
         'worker_id': widget.workerId,
         'employer_name': _employerName,
         if (widget.jobId != null) 'job_id': widget.jobId,
-        'last_message': text,
+        'last_message': cipher,
         'last_message_at': FieldValue.serverTimestamp(),
       }, SetOptions(merge: true));
       await _convRef.collection('messages').add({
         'sender_id': _uid,
-        'text': text,
+        'text': cipher,
         'created_at': FieldValue.serverTimestamp(),
       });
     } catch (e) {
@@ -121,8 +125,9 @@ class _ChatEmployerState extends State<ChatEmployer> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
-            Text(
-              m['text']?.toString() ?? '',
+            DecryptedText(
+              value: m['text']?.toString() ?? '',
+              peerId: widget.workerId,
               style: GoogleFonts.montserrat(
                 fontSize: 13,
                 color: mine ? Colors.white : kNavy,
