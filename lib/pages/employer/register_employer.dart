@@ -1,7 +1,12 @@
-﻿import 'package:firebase_auth/firebase_auth.dart';
+﻿
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:r8ed/widgets/authService.dart';
+import 'package:google_places_autocomplete_text_field/google_places_autocomplete_text_field.dart';
+
+const String _googlePlacesApiKey =
+String.fromEnvironment('GOOGLE_PLACES_API_KEY');
 
 class RegisterEmployer extends StatefulWidget {
   final Map<String, dynamic> userData;
@@ -15,6 +20,7 @@ class RegisterEmployer extends StatefulWidget {
 class _RegisterEmployerState extends State<RegisterEmployer> {
   late final TextEditingController _emailController;
   late final TextEditingController _passwordController;
+
   final _firstNameController = TextEditingController();
   final _lastNameController = TextEditingController();
   final _birthController = TextEditingController();
@@ -22,6 +28,13 @@ class _RegisterEmployerState extends State<RegisterEmployer> {
   final _companyController = TextEditingController();
   final _vatController = TextEditingController();
   final _addressController = TextEditingController();
+
+  String? _selectedAddress;
+  String? _placeId;
+  double? _latitude;
+  double? _longitude;
+
+  bool _locationSelected = false;
   DateTime? _birthDate;
   bool _anonymous = false;
   bool _obscure = true;
@@ -36,16 +49,22 @@ class _RegisterEmployerState extends State<RegisterEmployer> {
   @override
   void initState() {
     super.initState();
+
     _emailController = TextEditingController(
       text: widget.userData['email'] as String? ?? '',
     );
+
     _passwordController = TextEditingController(
       text: widget.userData['password'] as String? ?? '',
     );
+
+    _addressController.addListener(_onAddressChanged);
   }
 
   @override
   void dispose() {
+    _addressController.removeListener(_onAddressChanged);
+
     _emailController.dispose();
     _passwordController.dispose();
     _firstNameController.dispose();
@@ -55,21 +74,48 @@ class _RegisterEmployerState extends State<RegisterEmployer> {
     _companyController.dispose();
     _vatController.dispose();
     _addressController.dispose();
+
     super.dispose();
+  }
+
+  void _onAddressChanged() {
+    if (!_locationSelected) return;
+
+    if (_addressController.text.trim() != _selectedAddress) {
+      setState(() {
+        _selectedAddress = null;
+        _placeId = null;
+        _latitude = null;
+        _longitude = null;
+        _locationSelected = false;
+      });
+    }
+  }
+
+  void _clearLocationData() {
+    _selectedAddress = null;
+    _placeId = null;
+    _latitude = null;
+    _longitude = null;
+    _locationSelected = false;
   }
 
   String _formatDate(DateTime date) {
     final day = date.day.toString().padLeft(2, '0');
     final month = date.month.toString().padLeft(2, '0');
+
     return '$day/$month/${date.year}';
   }
 
   Future<void> _pickBirthDate() async {
     FocusScope.of(context).unfocus();
+
     final now = DateTime.now();
+
     final picked = await showDatePicker(
       context: context,
-      initialDate: _birthDate ?? DateTime(now.year - 18, now.month, now.day),
+      initialDate: _birthDate ??
+          DateTime(now.year - 18, now.month, now.day),
       firstDate: DateTime(1900),
       lastDate: now,
       builder: (context, child) {
@@ -85,6 +131,7 @@ class _RegisterEmployerState extends State<RegisterEmployer> {
         );
       },
     );
+
     if (picked != null) {
       setState(() {
         _birthDate = picked;
@@ -99,8 +146,132 @@ class _RegisterEmployerState extends State<RegisterEmployer> {
     );
   }
 
+  Widget _addressField() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        GooglePlacesAutoCompleteTextFormField(
+          textEditingController: _addressController,
+          config: GoogleApiConfig(
+            apiKey: _googlePlacesApiKey,
+            countries: const ['it'],
+            languageCode: 'it',
+            debounceTime: 500,
+            fetchPlaceDetailsWithCoordinates: true,
+          ),
+          minInputLength: 3,
+          maxHeight: 220,
+          keepFocusAfterSuggestionSelection: true,
+          cursorColor: _navy,
+          keyboardType: TextInputType.streetAddress,
+          textCapitalization: TextCapitalization.words,
+          decoration: InputDecoration(
+            hintText: 'Indirizzo',
+            hintStyle: GoogleFonts.montserrat(
+              fontSize: 14,
+              color: _grey,
+            ),
+            prefixIcon: const Icon(
+              Icons.location_on_outlined,
+              color: _navy,
+              size: 20,
+            ),
+            suffixIcon: _locationSelected
+                ? const Icon(
+              Icons.verified_rounded,
+              color: Colors.green,
+              size: 21,
+            )
+                : const Icon(
+              Icons.search_rounded,
+              color: _grey,
+              size: 20,
+            ),
+            contentPadding: const EdgeInsets.symmetric(vertical: 16),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(14),
+              borderSide: const BorderSide(color: _line),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(14),
+              borderSide: const BorderSide(
+                color: _navy,
+                width: 1.5,
+              ),
+            ),
+          ),
+          style: GoogleFonts.montserrat(
+            fontSize: 14,
+            color: _navy,
+          ),
+          onSuggestionClicked: (prediction) {
+            setState(() {
+              _clearLocationData();
+              _placeId = prediction.placeId;
+            });
+          },
+          onPredictionWithCoordinatesReceived: (prediction) {
+            final lat = double.tryParse('${prediction.lat}');
+            final lng = double.tryParse('${prediction.lng}');
+            final formattedAddress =
+            prediction.formattedAddress?.trim();
+
+            if (lat == null ||
+                lng == null ||
+                formattedAddress == null ||
+                formattedAddress.isEmpty ||
+                prediction.placeId == null ||
+                prediction.placeId!.isEmpty) {
+              setState(_clearLocationData);
+              return;
+            }
+
+            setState(() {
+              _selectedAddress = formattedAddress;
+              _placeId = prediction.placeId;
+              _latitude = lat;
+              _longitude = lng;
+              _locationSelected = true;
+
+              if (_addressController.text.trim() != formattedAddress) {
+                _addressController.removeListener(_onAddressChanged);
+                _addressController.text = formattedAddress;
+                _addressController.addListener(_onAddressChanged);
+              }
+            });
+          },
+        ),
+        const SizedBox(height: 6),
+        Row(
+          children: [
+            Icon(
+              _locationSelected
+                  ? Icons.check_circle_outline
+                  : Icons.info_outline,
+              size: 14,
+              color: _locationSelected ? Colors.green : _grey,
+            ),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(
+                _locationSelected
+                    ? 'Indirizzo verificato tramite Google Maps'
+                    : 'Seleziona un indirizzo tra i suggerimenti',
+                style: GoogleFonts.montserrat(
+                  fontSize: 11,
+                  color: _locationSelected ? Colors.green : _grey,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
   Future<void> _submit() async {
     FocusScope.of(context).unfocus();
+
     final email = _emailController.text.trim();
     final password = _passwordController.text;
     final company = _companyController.text.trim();
@@ -111,45 +282,72 @@ class _RegisterEmployerState extends State<RegisterEmployer> {
       _showError('Inserisci email e password');
       return;
     }
+
     if (company.isEmpty || vat.isEmpty || address.isEmpty) {
       _showError('Compila tutti i campi');
       return;
     }
+
     if (_firstNameController.text.trim().isEmpty ||
         _lastNameController.text.trim().isEmpty) {
       _showError('Inserisci nome e cognome');
       return;
     }
+
     if (_birthDate == null) {
       _showError('Inserisci la data di nascita');
       return;
     }
+
     if (_phoneController.text.trim().isEmpty) {
       _showError('Inserisci il numero di telefono');
       return;
     }
+
     if (vat.contains('/')) {
       _showError('Partita IVA non valida');
       return;
     }
 
+    if (!_locationSelected ||
+        _selectedAddress == null ||
+        _placeId == null ||
+        _latitude == null ||
+        _longitude == null ||
+        address != _selectedAddress) {
+      _showError(
+        'Seleziona un indirizzo valido dai suggerimenti di Google Maps',
+      );
+      return;
+    }
+
+    if (_googlePlacesApiKey.isEmpty) {
+      _showError('Configurazione Google Places mancante');
+      return;
+    }
+
     setState(() => _loading = true);
+
     try {
       await AuthService().registerEmployer(
         email: email,
         password: password,
         company: company,
         vatNumber: vat,
-        address: address,
+        address: _selectedAddress!,
         anonymous: _anonymous,
         firstName: _firstNameController.text.trim(),
         lastName: _lastNameController.text.trim(),
         phone: _phoneController.text.trim(),
         birthDate: _birthDate!,
       );
+
       await FirebaseAuth.instance.signOut();
+
       if (!mounted) return;
+
       _showError('Registrazione completata, ora accedi');
+
       Navigator.of(context).pushNamedAndRemoveUntil(
         '/login',
             (route) => route.isFirst,
@@ -158,7 +356,9 @@ class _RegisterEmployerState extends State<RegisterEmployer> {
       if (!mounted) return;
       _showError(AuthService.errorMessage(e));
     } finally {
-      if (mounted) setState(() => _loading = false);
+      if (mounted) {
+        setState(() => _loading = false);
+      }
     }
   }
 
@@ -169,12 +369,16 @@ class _RegisterEmployerState extends State<RegisterEmployer> {
       color: _navy,
       height: 1,
     );
+
     return RichText(
       text: TextSpan(
         style: base,
         children: [
           const TextSpan(text: 'R'),
-          TextSpan(text: '8', style: base.copyWith(color: _gold)),
+          TextSpan(
+            text: '8',
+            style: base.copyWith(color: _gold),
+          ),
           const TextSpan(text: 'ed'),
         ],
       ),
@@ -224,7 +428,10 @@ class _RegisterEmployerState extends State<RegisterEmployer> {
               padding: const EdgeInsets.only(left: 32),
               child: Text(
                 subtitle,
-                style: GoogleFonts.montserrat(fontSize: 12, color: _grey),
+                style: GoogleFonts.montserrat(
+                  fontSize: 12,
+                  color: _grey,
+                ),
               ),
             ),
           ],
@@ -241,7 +448,8 @@ class _RegisterEmployerState extends State<RegisterEmployer> {
     required TextEditingController controller,
     bool password = false,
     TextInputType? keyboardType,
-    TextCapitalization textCapitalization = TextCapitalization.none,
+    TextCapitalization textCapitalization =
+        TextCapitalization.none,
   }) {
     return TextField(
       controller: controller,
@@ -249,14 +457,26 @@ class _RegisterEmployerState extends State<RegisterEmployer> {
       keyboardType: keyboardType,
       textCapitalization: textCapitalization,
       cursorColor: _navy,
-      style: GoogleFonts.montserrat(fontSize: 14, color: _navy),
+      style: GoogleFonts.montserrat(
+        fontSize: 14,
+        color: _navy,
+      ),
       decoration: InputDecoration(
         hintText: hint,
-        hintStyle: GoogleFonts.montserrat(fontSize: 14, color: _grey),
-        prefixIcon: Icon(icon, color: _navy, size: 20),
+        hintStyle: GoogleFonts.montserrat(
+          fontSize: 14,
+          color: _grey,
+        ),
+        prefixIcon: Icon(
+          icon,
+          color: _navy,
+          size: 20,
+        ),
         suffixIcon: password
             ? IconButton(
-          onPressed: () => setState(() => _obscure = !_obscure),
+          onPressed: () {
+            setState(() => _obscure = !_obscure);
+          },
           icon: Icon(
             _obscure
                 ? Icons.visibility_outlined
@@ -273,7 +493,10 @@ class _RegisterEmployerState extends State<RegisterEmployer> {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: _navy, width: 1.5),
+          borderSide: const BorderSide(
+            color: _navy,
+            width: 1.5,
+          ),
         ),
       ),
     );
@@ -297,19 +520,27 @@ class _RegisterEmployerState extends State<RegisterEmployer> {
               const SizedBox(height: 2),
               Text(
                 'Nascondi il nome dell\'azienda negli annunci',
-                style: GoogleFonts.montserrat(fontSize: 12, color: _grey),
+                style: GoogleFonts.montserrat(
+                  fontSize: 12,
+                  color: _grey,
+                ),
               ),
             ],
           ),
         ),
         Switch(
           value: _anonymous,
-          onChanged: (value) => setState(() => _anonymous = value),
+          onChanged: (value) {
+            setState(() => _anonymous = value);
+          },
           thumbColor: const WidgetStatePropertyAll(Colors.white),
           trackColor: WidgetStateProperty.resolveWith(
-                (states) => states.contains(WidgetState.selected) ? _navy : _line,
+                (states) => states.contains(WidgetState.selected)
+                ? _navy
+                : _line,
           ),
-          trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
+          trackOutlineColor:
+          const WidgetStatePropertyAll(Colors.transparent),
         ),
       ],
     );
@@ -363,6 +594,8 @@ class _RegisterEmployerState extends State<RegisterEmployer> {
                 ),
               ),
               const SizedBox(height: 22),
+
+              // ACCOUNT
               _card(
                 icon: Icons.mail_outline_rounded,
                 title: 'Account',
@@ -382,7 +615,10 @@ class _RegisterEmployerState extends State<RegisterEmployer> {
                   ),
                 ],
               ),
+
               const SizedBox(height: 16),
+
+              // DATI AZIENDA
               _card(
                 icon: Icons.apartment_rounded,
                 title: 'Dati Azienda',
@@ -402,17 +638,15 @@ class _RegisterEmployerState extends State<RegisterEmployer> {
                     textCapitalization: TextCapitalization.characters,
                   ),
                   const SizedBox(height: 12),
-                  _field(
-                    hint: 'Indirizzo',
-                    icon: Icons.location_on_outlined,
-                    controller: _addressController,
-                    keyboardType: TextInputType.streetAddress,
-                  ),
+                  _addressField(),
                   const SizedBox(height: 18),
                   _anonymousSwitch(),
                 ],
               ),
+
               const SizedBox(height: 16),
+
+              // DATI DATORE DI LAVORO
               _card(
                 icon: Icons.person_outline_rounded,
                 title: 'Dati del datore di lavoro',
@@ -453,7 +687,10 @@ class _RegisterEmployerState extends State<RegisterEmployer> {
                   ),
                 ],
               ),
+
               const SizedBox(height: 22),
+
+              // REGISTRAZIONE
               SizedBox(
                 width: double.infinity,
                 height: 56,
@@ -488,17 +725,26 @@ class _RegisterEmployerState extends State<RegisterEmployer> {
                   ),
                 ),
               ),
+
               const SizedBox(height: 16),
+
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Text(
                     'Hai già un account? ',
-                    style: GoogleFonts.montserrat(fontSize: 12, color: _grey),
+                    style: GoogleFonts.montserrat(
+                      fontSize: 12,
+                      color: _grey,
+                    ),
                   ),
                   GestureDetector(
-                    onTap: () =>
-                        Navigator.pushReplacementNamed(context, '/login'),
+                    onTap: () {
+                      Navigator.pushReplacementNamed(
+                        context,
+                        '/login',
+                      );
+                    },
                     child: Text(
                       'Accedi',
                       style: GoogleFonts.montserrat(
