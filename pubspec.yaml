@@ -25,6 +25,8 @@ dependencies:
   qr_flutter: ^4.1.0
   cryptography: ^2.9.0
   flutter_secure_storage: ^11.2.0
+  google_places_autocomplete_text_field: ^4.2.0
+  geolocator: ^14.1.2
 
 dev_dependencies:
   flutter_test:

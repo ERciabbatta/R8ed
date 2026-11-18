@@ -68,5 +68,7 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>NSLocationWhenInUseUsageDescription</key>
+    <string>R8ed utilizza la tua posizione per trovare opportunità lavorative entro 120 km.</string>
 </dict>
 </plist>

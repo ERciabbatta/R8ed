@@ -1,7 +1,9 @@
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:r8ed/pages/worker/job_detail_worker.dart';
 import 'package:r8ed/widgets/job_status.dart';
 
@@ -26,6 +28,8 @@ class AvailableJobsCard extends StatefulWidget {
 }
 
 class AvailableJobsCardState extends State<AvailableJobsCard> {
+  static const double _maxDistanceKm = 120;
+
   late Future<List<Map<String, dynamic>>> _future = _load();
 
   Future<void> reload() async {
@@ -34,7 +38,8 @@ class AvailableJobsCardState extends State<AvailableJobsCard> {
     await f;
   }
 
-  String _norm(dynamic v) => v?.toString().trim().toLowerCase() ?? '';
+  String _norm(dynamic v) =>
+      v?.toString().trim().toLowerCase() ?? '';
 
   DateTime? _date(dynamic v) {
     if (v is Timestamp) return v.toDate();
@@ -51,52 +56,187 @@ class AvailableJobsCardState extends State<AvailableJobsCard> {
     return _date(j['date'])?.millisecondsSinceEpoch ?? 0;
   }
 
+  // Recupera la posizione attuale del lavoratore.
+  Future<Position> _getCurrentPosition() async {
+    final serviceEnabled =
+    await Geolocator.isLocationServiceEnabled();
+
+    if (!serviceEnabled) {
+      throw Exception(
+        'Attiva la localizzazione GPS per visualizzare i lavori vicini.',
+      );
+    }
+
+    LocationPermission permission =
+    await Geolocator.checkPermission();
+
+    if (permission == LocationPermission.denied) {
+      permission = await Geolocator.requestPermission();
+    }
+
+    if (permission == LocationPermission.denied) {
+      throw Exception(
+        'Devi autorizzare la posizione per cercare i lavori entro 120 km.',
+      );
+    }
+
+    if (permission == LocationPermission.deniedForever) {
+      throw Exception(
+        'Permesso posizione negato. Abilitalo dalle impostazioni dell’app.',
+      );
+    }
+
+    return Geolocator.getCurrentPosition(
+      desiredAccuracy: LocationAccuracy.high,
+      timeLimit: const Duration(seconds: 15),
+    );
+  }
+
+  // Converte le coordinate del lavoro in una coppia latitudine/longitudine.
+  // Supporta GeoPoint, Map e campi separati.
+  Map<String, double>? _coordinates(Map<String, dynamic> job) {
+    dynamic latitude;
+    dynamic longitude;
+
+    for (final key in ['location', 'coordinates', 'geo', 'position']) {
+      final value = job[key];
+
+      if (value is GeoPoint) {
+        latitude = value.latitude;
+        longitude = value.longitude;
+        break;
+      }
+
+      if (value is Map) {
+        latitude = value['latitude'] ?? value['lat'];
+        longitude = value['longitude'] ??
+            value['lng'] ??
+            value['lon'];
+        break;
+      }
+    }
+
+    latitude ??= job['latitude'] ?? job['lat'];
+    longitude ??=
+        job['longitude'] ?? job['lng'] ?? job['lon'];
+
+    final lat = double.tryParse(latitude?.toString() ?? '');
+    final lon = double.tryParse(longitude?.toString() ?? '');
+
+    if (lat == null || lon == null) return null;
+
+    if (lat < -90 || lat > 90 || lon < -180 || lon > 180) {
+      return null;
+    }
+
+    return {
+      'latitude': lat,
+      'longitude': lon,
+    };
+  }
+
+  double _distanceKm(
+      Position workerPosition,
+      Map<String, double> jobPosition,
+      ) {
+    return Geolocator.distanceBetween(
+      workerPosition.latitude,
+      workerPosition.longitude,
+      jobPosition['latitude']!,
+      jobPosition['longitude']!,
+    ) / 1000;
+  }
+
   Future<List<Map<String, dynamic>>> _load() async {
     final uid = FirebaseAuth.instance.currentUser?.uid;
     if (uid == null) return [];
 
+    // Posizione GPS attuale.
+    final workerPosition = await _getCurrentPosition();
+
     final db = FirebaseFirestore.instance;
+
     final cardsSnap = await db
         .collection('service_cards')
         .where('worker_id', isEqualTo: uid)
         .get();
+
     final cards = cardsSnap.docs
         .map((d) => d.data())
         .where((c) => c['active'] != false)
         .toList();
 
-    final jobsSnap = await db.collection('jobs').limit(200).get();
+    final jobsSnap = await db
+        .collection('jobs')
+        .limit(200)
+        .get();
 
     final result = <Map<String, dynamic>>[];
+
     for (final d in jobsSnap.docs) {
       final job = d.data();
 
       if (!jobHasAvailableSlots(job)) continue;
 
+      // Recupera le coordinate della sede del lavoro.
+      final jobPosition = _coordinates(job);
+
+      // Senza coordinate non possiamo calcolare la distanza.
+      if (jobPosition == null) continue;
+
+      final distance = _distanceKm(
+        workerPosition,
+        jobPosition,
+      );
+
+      // Esclude i lavori oltre 120 km.
+      if (distance > _maxDistanceKm) continue;
+
       final rawRoles = job['requested_roles'];
+
       final roles = rawRoles is List
-          ? rawRoles.map(_norm).where((role) => role.isNotEmpty).toSet()
+          ? rawRoles
+          .map(_norm)
+          .where((role) => role.isNotEmpty)
+          .toSet()
           : <String>{_norm(job['role'] ?? job['title'])};
+
       int? match;
+
       if (roles.isNotEmpty) {
-        final matching =
-            cards.where((c) => roles.contains(_norm(c['name']))).toList();
+        final matching = cards
+            .where((c) => roles.contains(_norm(c['name'])))
+            .toList();
+
         if (matching.isNotEmpty) {
           final jobLevel = _norm(job['level']);
+
           final sameLevel = jobLevel.isEmpty ||
-              matching.any((c) => _norm(c['level']) == jobLevel);
+              matching.any(
+                    (c) => _norm(c['level']) == jobLevel,
+              );
+
           match = sameLevel ? 100 : 70;
         }
       }
 
-      result.add({...job, 'id': d.id, 'match': match});
+      result.add({
+        ...job,
+        'id': d.id,
+        'match': match,
+        'distance_km': distance,
+      });
     }
+
     result.sort((a, b) {
       final ma = (a['match'] as int?) ?? 0;
       final mb = (b['match'] as int?) ?? 0;
+
       if (ma != mb) return mb.compareTo(ma);
+
       return _millis(b).compareTo(_millis(a));
     });
+
     return result;
   }
 
@@ -109,11 +249,14 @@ class AvailableJobsCardState extends State<AvailableJobsCard> {
     final type = (j['pay_type'] ?? '').toString();
     final amount = j['amount'] is num ? j['amount'] as num : null;
     final budget = j['budget'] is num ? j['budget'] as num : null;
+
     switch (type) {
       case 'hourly':
         return amount == null ? '' : '€ ${_money(amount)}/h';
       case 'performance':
-        return amount == null ? '' : '€ ${_money(amount)} a prestazione';
+        return amount == null
+            ? ''
+            : '€ ${_money(amount)} a prestazione';
       default:
         final v = budget ?? amount;
         return v == null ? '' : '€ ${_money(v)}';
@@ -132,25 +275,45 @@ class AvailableJobsCardState extends State<AvailableJobsCard> {
     final place = [job['company'], job['city']]
         .where((e) => e != null && e.toString().isNotEmpty)
         .join(' · ');
-    if (place.isNotEmpty) return place;
+
+    final distance = job['distance_km'] as double?;
+    final distanceText = distance == null
+        ? ''
+        : '${distance.round()} km';
+
     final d = _date(job['date']);
     final start = job['start']?.toString() ?? '';
     final end = job['end']?.toString() ?? '';
-    return [
-      if (d != null) '${d.day} ${_months[d.month - 1]} ${d.year}',
-      if (start.isNotEmpty || end.isNotEmpty) '$start - $end',
-    ].join(' · ');
+
+    final details = <String>[
+      if (place.isNotEmpty) place,
+      if (distanceText.isNotEmpty) distanceText,
+    ];
+
+    if (details.isEmpty) {
+      if (d != null) {
+        details.add('${d.day} ${_months[d.month - 1]} ${d.year}');
+      }
+      if (start.isNotEmpty || end.isNotEmpty) {
+        details.add('$start - $end');
+      }
+    }
+
+    return details.join(' · ');
   }
 
   Widget _row(Map<String, dynamic> job) {
     final match = (job['match'] as num?)?.toInt();
     final subtitle = _subtitle(job);
     final price = _price(job);
+
     return InkWell(
       borderRadius: BorderRadius.circular(14),
       onTap: () => Navigator.of(context).push(
         MaterialPageRoute(
-          builder: (_) => JobDetailWorker(jobId: job['id'].toString()),
+          builder: (_) => JobDetailWorker(
+            jobId: job['id'].toString(),
+          ),
         ),
       ),
       child: Container(
@@ -179,7 +342,10 @@ class AvailableJobsCardState extends State<AvailableJobsCard> {
                     const SizedBox(height: 2),
                     Text(
                       subtitle,
-                      style: GoogleFonts.montserrat(fontSize: 11, color: _grey),
+                      style: GoogleFonts.montserrat(
+                        fontSize: 11,
+                        color: _grey,
+                      ),
                     ),
                   ],
                   if (price.isNotEmpty) ...[
@@ -198,8 +364,10 @@ class AvailableJobsCardState extends State<AvailableJobsCard> {
             ),
             if (match != null)
               Container(
-                padding:
-                const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 5,
+                ),
                 decoration: BoxDecoration(
                   color: _goldSoft,
                   borderRadius: BorderRadius.circular(20),
@@ -214,7 +382,11 @@ class AvailableJobsCardState extends State<AvailableJobsCard> {
                 ),
               ),
             const SizedBox(width: 4),
-            const Icon(Icons.chevron_right_rounded, color: _grey, size: 20),
+            const Icon(
+              Icons.chevron_right_rounded,
+              color: _grey,
+              size: 20,
+            ),
           ],
         ),
       ),
@@ -224,7 +396,11 @@ class AvailableJobsCardState extends State<AvailableJobsCard> {
   Widget _header(int count) {
     return Row(
       children: [
-        const Icon(Icons.work_outline_rounded, color: _navy, size: 20),
+        const Icon(
+          Icons.work_outline_rounded,
+          color: _navy,
+          size: 20,
+        ),
         const SizedBox(width: 8),
         Expanded(
           child: Text(
@@ -250,7 +426,11 @@ class AvailableJobsCardState extends State<AvailableJobsCard> {
                     color: _navy,
                   ),
                 ),
-                const Icon(Icons.chevron_right_rounded, color: _navy, size: 18),
+                const Icon(
+                  Icons.chevron_right_rounded,
+                  color: _navy,
+                  size: 18,
+                ),
               ],
             ),
           )
@@ -273,7 +453,11 @@ class AvailableJobsCardState extends State<AvailableJobsCard> {
       child: Center(
         child: Text(
           text,
-          style: GoogleFonts.montserrat(fontSize: 12, color: _grey),
+          textAlign: TextAlign.center,
+          style: GoogleFonts.montserrat(
+            fontSize: 12,
+            color: _grey,
+          ),
         ),
       ),
     );
@@ -285,8 +469,19 @@ class AvailableJobsCardState extends State<AvailableJobsCard> {
       future: _future,
       builder: (context, snap) {
         final all = snap.data ?? [];
-        final shown = widget.limit == null ? all : all.take(widget.limit!).toList();
-        final loading = snap.connectionState == ConnectionState.waiting;
+        final shown = widget.limit == null
+            ? all
+            : all.take(widget.limit!).toList();
+
+        final loading =
+            snap.connectionState == ConnectionState.waiting;
+
+        String? errorMessage;
+
+        if (snap.hasError) {
+          errorMessage = snap.error.toString()
+              .replaceFirst('Exception: ', '');
+        }
 
         return Container(
           width: double.infinity,
@@ -309,12 +504,16 @@ class AvailableJobsCardState extends State<AvailableJobsCard> {
               if (loading)
                 const Padding(
                   padding: EdgeInsets.symmetric(vertical: 18),
-                  child: Center(child: CircularProgressIndicator()),
+                  child: Center(
+                    child: CircularProgressIndicator(),
+                  ),
                 )
               else if (snap.hasError)
-                _message('Impossibile caricare i job')
+                _message(errorMessage ?? 'Impossibile caricare i job')
               else if (shown.isEmpty)
-                  _message('Nessun job pubblicato al momento')
+                  _message(
+                    'Nessun job disponibile entro 120 km dalla tua posizione.',
+                  )
                 else
                   Column(
                     children: [

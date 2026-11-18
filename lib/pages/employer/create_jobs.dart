@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:google_places_autocomplete_text_field/google_places_autocomplete_text_field.dart';
 import 'package:r8ed/pages/employer/employer_ui.dart';
 import 'package:r8ed/services/job_service.dart';
 
@@ -10,6 +11,10 @@ const _kGold = Color(0xFFD9A441);
 const _kGoldSoft = Color(0xFFFBF3E0);
 const _kBorder = Color(0xFFE3E6EC);
 const _kFieldBg = Color(0xFFF7F8FA);
+
+// Passa la chiave tramite --dart-define, senza inserirla direttamente nel codice.
+const String _googlePlacesApiKey =
+String.fromEnvironment('GOOGLE_PLACES_API_KEY');
 
 class CreateJobEmployer extends StatefulWidget {
   const CreateJobEmployer({super.key});
@@ -45,6 +50,12 @@ class _CreateJobEmployerState extends State<CreateJobEmployer> {
 
   final _titleCtrl = TextEditingController();
   final _descCtrl = TextEditingController();
+  final _locationCtrl = TextEditingController();
+  String? _selectedAddress;
+  String? _placeId;
+  double? _latitude;
+  double? _longitude;
+  bool _locationSelected = false;
   final Map<String, int> _roleCounts = {};
   List<String> _availableRoles = [];
   TextEditingController? _rolesCtrl;
@@ -68,6 +79,7 @@ class _CreateJobEmployerState extends State<CreateJobEmployer> {
   void initState() {
     super.initState();
     _descCtrl.addListener(() => setState(() {}));
+    _locationCtrl.addListener(_onLocationTextChanged);
     for (final c in _amountCtrls) {
       c.addListener(() => setState(() {}));
     }
@@ -80,6 +92,19 @@ class _CreateJobEmployerState extends State<CreateJobEmployer> {
       }
     });
     _loadRoles();
+  }
+
+  void _onLocationTextChanged() {
+    if (_selectedAddress != null &&
+        _locationCtrl.text.trim() != _selectedAddress) {
+      setState(() {
+        _selectedAddress = null;
+        _placeId = null;
+        _latitude = null;
+        _longitude = null;
+        _locationSelected = false;
+      });
+    }
   }
 
   Future<void> _loadRoles() async {
@@ -96,6 +121,8 @@ class _CreateJobEmployerState extends State<CreateJobEmployer> {
   void dispose() {
     _titleCtrl.dispose();
     _descCtrl.dispose();
+    _locationCtrl.removeListener(_onLocationTextChanged);
+    _locationCtrl.dispose();
     _focus.dispose();
     for (final c in _amountCtrls) {
       c.dispose();
@@ -183,6 +210,13 @@ class _CreateJobEmployerState extends State<CreateJobEmployer> {
     final desc = _descCtrl.text.trim();
     if (title.isEmpty) return _snack('Inserisci il titolo del job');
     if (desc.isEmpty) return _snack('Inserisci una descrizione');
+    if (!_locationSelected ||
+        _selectedAddress == null ||
+        _placeId == null ||
+        _latitude == null ||
+        _longitude == null) {
+      return _snack('Seleziona un indirizzo valido dai suggerimenti');
+    }
     if (_roleCounts.isEmpty) {
       return _snack('Seleziona almeno una figura richiesta');
     }
@@ -197,6 +231,14 @@ class _CreateJobEmployerState extends State<CreateJobEmployer> {
         'title': title,
         'role': title,
         'description': desc,
+        // Mantiene location come stringa per compatibilità con le schermate esistenti.
+        'location': _selectedAddress,
+        'location_data': {
+          'formatted_address': _selectedAddress,
+          'place_id': _placeId,
+          'latitude': _latitude,
+          'longitude': _longitude,
+        },
         'level': _levels[_level].$1.toLowerCase(),
         'pay_type': _payTypes[_pay].$3,
         'amount': _amount,
@@ -250,6 +292,162 @@ class _CreateJobEmployerState extends State<CreateJobEmployer> {
       borderSide: const BorderSide(color: _kGold, width: 1.4),
     ),
   );
+
+  Widget _locationField() {
+    if (_googlePlacesApiKey.isEmpty) {
+      return Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: _kGoldSoft,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: _kGold),
+        ),
+        child: Text(
+          'Per attivare la ricerca degli indirizzi configura '
+              'GOOGLE_PLACES_API_KEY con --dart-define.',
+          style: GoogleFonts.montserrat(
+            fontSize: 12,
+            color: kNavy,
+            height: 1.4,
+          ),
+        ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        GooglePlacesAutoCompleteTextFormField(
+          textEditingController: _locationCtrl,
+          config: GoogleApiConfig(
+            apiKey: _googlePlacesApiKey,
+            countries: const ['it'],
+            languageCode: 'it',
+            debounceTime: 500,
+            fetchPlaceDetailsWithCoordinates: true,
+          ),
+          minInputLength: 3,
+          maxHeight: 220,
+          keepFocusAfterSuggestionSelection: true,
+          cursorColor: _kGold,
+          keyboardType: TextInputType.streetAddress,
+          textCapitalization: TextCapitalization.words,
+          style: GoogleFonts.montserrat(fontSize: 13, color: kNavy),
+          decoration: _decoration('Cerca via, civico o struttura'),
+          predictionBuilder: (prediction) {
+            return Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 14,
+                vertical: 12,
+              ),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.location_on_outlined,
+                    color: _kGold,
+                    size: 20,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      prediction.description ?? '',
+                      style: GoogleFonts.montserrat(
+                        fontSize: 12,
+                        color: kNavy,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+          overlayContainerBuilder: (child) => Material(
+            elevation: 4,
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(12),
+            child: child,
+          ),
+          onChanged: (value) {
+            if (_selectedAddress != null &&
+                value.trim() != _selectedAddress) {
+              setState(() {
+                _selectedAddress = null;
+                _placeId = null;
+                _latitude = null;
+                _longitude = null;
+                _locationSelected = false;
+              });
+            }
+          },
+          onSuggestionClicked: (prediction) {
+            final address = prediction.description?.trim() ?? '';
+            setState(() {
+              _selectedAddress = null;
+              _placeId = prediction.placeId;
+              _latitude = null;
+              _longitude = null;
+              _locationSelected = false;
+            });
+            _locationCtrl.text = address;
+            _locationCtrl.selection = TextSelection.collapsed(
+              offset: _locationCtrl.text.length,
+            );
+          },
+          onPredictionWithCoordinatesReceived: (prediction) {
+            final lat = double.tryParse('${prediction.lat}');
+            final lng = double.tryParse('${prediction.lng}');
+            final formattedAddress = prediction.formattedAddress?.trim();
+            final address = (formattedAddress != null &&
+                formattedAddress.isNotEmpty)
+                ? formattedAddress
+                : _locationCtrl.text.trim();
+
+            if (lat == null || lng == null || address.isEmpty) return;
+            if (!mounted) return;
+
+            setState(() {
+              _selectedAddress = address;
+              _placeId = prediction.placeId ?? _placeId;
+              _latitude = lat;
+              _longitude = lng;
+              _locationSelected = _placeId != null;
+              _locationCtrl.value = TextEditingValue(
+                text: address,
+                selection: TextSelection.collapsed(offset: address.length),
+              );
+            });
+          },
+          onError: (error) {
+            debugPrint('Google Places error: $error');
+          },
+        ),
+        const SizedBox(height: 7),
+        Row(
+          children: [
+            Icon(
+              _locationSelected
+                  ? Icons.check_circle_rounded
+                  : Icons.info_outline_rounded,
+              size: 14,
+              color: _locationSelected ? Colors.green : kGrey,
+            ),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(
+                _locationSelected
+                    ? 'Indirizzo verificato da Google Maps'
+                    : 'Seleziona uno dei risultati per confermare la posizione',
+                style: GoogleFonts.montserrat(
+                  fontSize: 10,
+                  color: _locationSelected ? Colors.green : kGrey,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
 
   Widget _stepButton(IconData icon, bool enabled, VoidCallback onTap) {
     return InkWell(
@@ -641,6 +839,9 @@ class _CreateJobEmployerState extends State<CreateJobEmployer> {
                 ),
               ),
             ),
+            const SizedBox(height: 18),
+            _label('Luogo del lavoro'),
+            _locationField(),
             const SizedBox(height: 18),
             _label('Figure richieste'),
             _rolesField(),
