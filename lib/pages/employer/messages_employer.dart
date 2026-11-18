@@ -2,8 +2,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:r8ed/pages/employer/chat_employer.dart';
 import 'package:r8ed/pages/employer/employer_ui.dart';
+import 'package:r8ed/pages/profile_viewer.dart';
 import 'package:r8ed/services/crypto_service.dart';
 
 const _months = [
@@ -131,6 +131,281 @@ class _MessagesEmployerState extends State<MessagesEmployer> {
         'Nessuna conversazione.\nApri un job e scrivi a un candidato.',
         sort: _newest,
         itemBuilder: (context, c) => _item(c),
+      ),
+    );
+  }
+}
+
+class ChatEmployer extends StatefulWidget {
+  final String workerId;
+  final String workerName;
+  final String? jobId;
+
+  const ChatEmployer({
+    super.key,
+    required this.workerId,
+    required this.workerName,
+    this.jobId,
+  });
+
+  @override
+  State<ChatEmployer> createState() => _ChatEmployerState();
+}
+
+class _ChatEmployerState extends State<ChatEmployer> {
+  final _ctrl = TextEditingController();
+  late final String _uid = FirebaseAuth.instance.currentUser?.uid ?? '';
+  late final DocumentReference<Map<String, dynamic>> _convRef =
+  FirebaseFirestore.instance
+      .collection('conversations')
+      .doc('${_uid}_${widget.workerId}');
+  String _employerName = 'Datore di lavoro';
+
+  @override
+  void initState() {
+    super.initState();
+    CryptoService.instance.ensureKeys();
+    _loadName();
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadName() async {
+    final user = FirebaseAuth.instance.currentUser;
+    var name = user?.displayName?.trim() ?? '';
+    try {
+      final d = await FirebaseFirestore.instance
+          .collection('employers')
+          .doc(_uid)
+          .get();
+      final fromDb = firstText(
+        d.data() ?? {},
+        ['company_name', 'business_name', 'full_name', 'name'],
+      );
+      if (fromDb.isNotEmpty) name = fromDb;
+    } catch (_) {}
+    if (name.isNotEmpty && mounted) setState(() => _employerName = name);
+  }
+
+  Future<void> _send() async {
+    final text = _ctrl.text.trim();
+    if (text.isEmpty || _uid.isEmpty) return;
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final cipher =
+      await CryptoService.instance.encrypt(text, widget.workerId);
+      _ctrl.clear();
+      await _convRef.set({
+        'participants': [_uid, widget.workerId],
+        'employer_id': _uid,
+        'worker_id': widget.workerId,
+        'employer_name': _employerName,
+        if (widget.jobId != null) 'job_id': widget.jobId,
+        'last_message': cipher,
+        'last_message_at': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+      await _convRef.collection('messages').add({
+        'sender_id': _uid,
+        'text': cipher,
+        'created_at': FieldValue.serverTimestamp(),
+      });
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text('Errore: $e')));
+    }
+  }
+
+  Widget _bubble(Map<String, dynamic> m) {
+    final mine = m['sender_id'] == _uid;
+    return Align(
+      alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
+      child: Container(
+        margin: const EdgeInsets.symmetric(vertical: 3),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        constraints:
+        BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.75),
+        decoration: BoxDecoration(
+          color: mine ? kNavy : Colors.white,
+          borderRadius: BorderRadius.only(
+            topLeft: const Radius.circular(18),
+            topRight: const Radius.circular(18),
+            bottomLeft: Radius.circular(mine ? 18 : 4),
+            bottomRight: Radius.circular(mine ? 4 : 18),
+          ),
+          border: mine ? null : Border.all(color: kLine),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            DecryptedText(
+              value: m['text']?.toString() ?? '',
+              peerId: widget.workerId,
+              style: GoogleFonts.montserrat(
+                fontSize: 13,
+                color: mine ? Colors.white : kNavy,
+              ),
+            ),
+            const SizedBox(height: 3),
+            Text(
+              _time(m['created_at']),
+              style: GoogleFonts.montserrat(
+                fontSize: 9,
+                color: mine ? kMuted : kGrey,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: kNavy,
+      body: Column(
+        children: [
+          SafeArea(
+            bottom: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(8, 4, 16, 14),
+              child: Row(
+                children: [
+                  IconButton(
+                    onPressed: () => Navigator.pop(context),
+                    icon: const Icon(Icons.chevron_left_rounded,
+                        color: Colors.white, size: 30),
+                  ),
+                  initialsAvatar(widget.workerName, 36),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: GestureDetector(
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => WorkerProfileViewer(
+                            workerId: widget.workerId,
+                          ),
+                        ),
+                      ),
+                      child: Text(
+                        widget.workerName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.montserrat(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white,
+                          decoration: TextDecoration.underline,
+                          decorationColor: kGold,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          Expanded(
+            child: Container(
+              width: double.infinity,
+              decoration: const BoxDecoration(
+                color: kBg,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+              ),
+              child: ClipRRect(
+                borderRadius:
+                const BorderRadius.vertical(top: Radius.circular(28)),
+                child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+                  stream: _convRef
+                      .collection('messages')
+                      .orderBy('created_at', descending: true)
+                      .snapshots(),
+                  builder: (context, snap) {
+                    if (snap.hasError) {
+                      return Center(
+                        child: Text(
+                          'Impossibile caricare i messaggi',
+                          style: GoogleFonts.montserrat(
+                              fontSize: 12, color: kGrey),
+                        ),
+                      );
+                    }
+                    final docs = snap.data?.docs ?? [];
+                    if (docs.isEmpty &&
+                        snap.connectionState != ConnectionState.waiting) {
+                      return Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(24),
+                          child: Text(
+                            'Scrivi il primo messaggio a ${widget.workerName}.',
+                            textAlign: TextAlign.center,
+                            style: GoogleFonts.montserrat(
+                                fontSize: 13, color: kGrey),
+                          ),
+                        ),
+                      );
+                    }
+                    return ListView.builder(
+                      reverse: true,
+                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                      itemCount: docs.length,
+                      itemBuilder: (context, i) => _bubble(docs[i].data()),
+                    );
+                  },
+                ),
+              ),
+            ),
+          ),
+          Container(
+            color: kBg,
+            child: SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: _ctrl,
+                        minLines: 1,
+                        maxLines: 4,
+                        textCapitalization: TextCapitalization.sentences,
+                        decoration: InputDecoration(
+                          hintText: 'Scrivi un messaggio...',
+                          filled: true,
+                          fillColor: Colors.white,
+                          contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 16, vertical: 12),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(24),
+                            borderSide: BorderSide.none,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    GestureDetector(
+                      onTap: _send,
+                      child: Container(
+                        width: 46,
+                        height: 46,
+                        decoration: const BoxDecoration(
+                          color: kGold,
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(Icons.send_rounded,
+                            color: kNavy, size: 20),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
