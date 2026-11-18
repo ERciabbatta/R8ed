@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:r8ed/pages/employer/chat_employer.dart';
 import 'package:r8ed/pages/employer/employer_ui.dart';
+import 'package:r8ed/services/crypto_service.dart';
 
 const _months = [
   'Gen', 'Feb', 'Mar', 'Apr', 'Mag', 'Giu',
@@ -35,14 +36,16 @@ class _MessagesEmployerState extends State<MessagesEmployer> {
       .where('participants', arrayContains: _uid)
       .snapshots();
 
+  @override
+  void initState() {
+    super.initState();
+    CryptoService.instance.ensureKeys();
+  }
+
   String _workerOf(Map<String, dynamic> c) {
     final direct = firstText(c, ['worker_id']);
     if (direct.isNotEmpty) return direct;
-    final list = (c['participants'] as List?) ?? const [];
-    for (final p in list) {
-      if (p.toString() != _uid) return p.toString();
-    }
-    return '';
+    return CryptoService.peerOf(c, _uid);
   }
 
   int _newest(Map<String, dynamic> a, Map<String, dynamic> b) {
@@ -95,8 +98,9 @@ class _MessagesEmployerState extends State<MessagesEmployer> {
                       ),
                     ),
                     const SizedBox(height: 2),
-                    Text(
-                      last,
+                    DecryptedText(
+                      value: last,
+                      peerId: workerId,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: GoogleFonts.montserrat(fontSize: 12, color: kGrey),

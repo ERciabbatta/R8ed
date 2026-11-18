@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:r8ed/pages/profile_viewer.dart';
+import 'package:r8ed/services/crypto_service.dart';
 
 const _bg = Color(0xFFF4F5F8);
 const _navy = Color(0xFF0B1A3A);
@@ -44,21 +45,35 @@ Widget _avatar(String name, double size) {
   );
 }
 
-class MessagesWorker extends StatelessWidget {
+class MessagesWorker extends StatefulWidget {
   const MessagesWorker({super.key});
 
-  Stream<QuerySnapshot<Map<String, dynamic>>>? _stream() {
-    final uid = FirebaseAuth.instance.currentUser?.uid;
-    if (uid == null) return null;
-    return FirebaseFirestore.instance
-        .collection('conversations')
-        .where('participants', arrayContains: uid)
-        .snapshots();
+  @override
+  State<MessagesWorker> createState() => _MessagesWorkerState();
+}
+
+class _MessagesWorkerState extends State<MessagesWorker> {
+  late final String _uid = FirebaseAuth.instance.currentUser?.uid ?? '';
+  late final Stream<QuerySnapshot<Map<String, dynamic>>>? _stream =
+  _uid.isEmpty
+      ? null
+      : FirebaseFirestore.instance
+      .collection('conversations')
+      .where('participants', arrayContains: _uid)
+      .snapshots();
+
+  @override
+  void initState() {
+    super.initState();
+    CryptoService.instance.ensureKeys();
   }
 
   Widget _item(BuildContext context, Map<String, dynamic> c) {
     final name = c['employer_name']?.toString() ?? 'Datore di lavoro';
     final last = c['last_message']?.toString() ?? '';
+    final employerId = c['employer_id']?.toString() ?? '';
+    final fromList = CryptoService.peerOf(c, _uid);
+    final peer = fromList.isEmpty ? employerId : fromList;
     return InkWell(
       borderRadius: BorderRadius.circular(16),
       onTap: () => Navigator.push(
@@ -67,7 +82,7 @@ class MessagesWorker extends StatelessWidget {
           builder: (_) => ChatPage(
             conversationId: c['id'].toString(),
             employerName: name,
-            employerId: c['employer_id']?.toString() ?? '',
+            employerId: peer,
           ),
         ),
       ),
@@ -92,8 +107,9 @@ class MessagesWorker extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 2),
-                  Text(
-                    last,
+                  DecryptedText(
+                    value: last,
+                    peerId: peer,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: GoogleFonts.montserrat(fontSize: 12, color: _grey),
@@ -154,7 +170,7 @@ class MessagesWorker extends StatelessWidget {
                 borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
               ),
               child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-                stream: _stream(),
+                stream: _stream,
                 builder: (context, snap) {
                   if (snap.connectionState == ConnectionState.waiting &&
                       !snap.hasData) {
@@ -230,6 +246,7 @@ class _ChatPageState extends State<ChatPage> {
   final _ctrl = TextEditingController();
   late final String _uid;
   late final DocumentReference<Map<String, dynamic>> _convRef;
+  late final Future<String> _peer = _resolvePeer();
 
   @override
   void initState() {
@@ -238,6 +255,7 @@ class _ChatPageState extends State<ChatPage> {
     _convRef = FirebaseFirestore.instance
         .collection('conversations')
         .doc(widget.conversationId);
+    CryptoService.instance.ensureKeys();
   }
 
   @override
@@ -246,20 +264,27 @@ class _ChatPageState extends State<ChatPage> {
     super.dispose();
   }
 
+  Future<String> _resolvePeer() async {
+    if (widget.employerId.isNotEmpty) return widget.employerId;
+    final snap = await _convRef.get();
+    return CryptoService.peerOf(snap.data() ?? {}, _uid);
+  }
+
   Future<void> _send() async {
     final text = _ctrl.text.trim();
     if (text.isEmpty || _uid.isEmpty) return;
-    _ctrl.clear();
     final messenger = ScaffoldMessenger.of(context);
     try {
-      // la conversazione esiste già (creata dal datore): solo update
+      final peer = await _peer;
+      final cipher = await CryptoService.instance.encrypt(text, peer);
+      _ctrl.clear();
       await _convRef.update({
-        'last_message': text,
+        'last_message': cipher,
         'last_message_at': FieldValue.serverTimestamp(),
       });
       await _convRef.collection('messages').add({
         'sender_id': _uid,
-        'text': text,
+        'text': cipher,
         'created_at': FieldValue.serverTimestamp(),
       });
     } catch (e) {
@@ -267,7 +292,7 @@ class _ChatPageState extends State<ChatPage> {
     }
   }
 
-  Widget _bubble(Map<String, dynamic> m) {
+  Widget _bubble(Map<String, dynamic> m, String peer) {
     final mine = m['sender_id'] == _uid;
     return Align(
       alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
@@ -289,8 +314,9 @@ class _ChatPageState extends State<ChatPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
-            Text(
-              m['text']?.toString() ?? '',
+            DecryptedText(
+              value: m['text']?.toString() ?? '',
+              peerId: peer,
               style: GoogleFonts.montserrat(
                 fontSize: 13,
                 color: mine ? Colors.white : _navy,
@@ -334,12 +360,12 @@ class _ChatPageState extends State<ChatPage> {
                       onTap: widget.employerId.isEmpty
                           ? null
                           : () => Navigator.of(context).push(
-                                MaterialPageRoute(
-                                  builder: (_) => EmployerProfileViewer(
-                                    employerId: widget.employerId,
-                                  ),
-                                ),
-                              ),
+                        MaterialPageRoute(
+                          builder: (_) => EmployerProfileViewer(
+                            employerId: widget.employerId,
+                          ),
+                        ),
+                      ),
                       child: Text(
                         widget.employerName,
                         maxLines: 1,
@@ -370,27 +396,37 @@ class _ChatPageState extends State<ChatPage> {
               child: ClipRRect(
                 borderRadius:
                 const BorderRadius.vertical(top: Radius.circular(28)),
-                child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-                  stream: _convRef
-                      .collection('messages')
-                      .orderBy('created_at', descending: true)
-                      .snapshots(),
-                  builder: (context, snap) {
-                    if (snap.hasError) {
-                      return Center(
-                        child: Text(
-                          'Impossibile caricare i messaggi',
-                          style: GoogleFonts.montserrat(
-                              fontSize: 12, color: _grey),
-                        ),
-                      );
+                child: FutureBuilder<String>(
+                  future: _peer,
+                  builder: (context, peerSnap) {
+                    final peer = peerSnap.data;
+                    if (peer == null) {
+                      return const Center(child: CircularProgressIndicator());
                     }
-                    final docs = snap.data?.docs ?? [];
-                    return ListView.builder(
-                      reverse: true,
-                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-                      itemCount: docs.length,
-                      itemBuilder: (context, i) => _bubble(docs[i].data()),
+                    return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+                      stream: _convRef
+                          .collection('messages')
+                          .orderBy('created_at', descending: true)
+                          .snapshots(),
+                      builder: (context, snap) {
+                        if (snap.hasError) {
+                          return Center(
+                            child: Text(
+                              'Impossibile caricare i messaggi',
+                              style: GoogleFonts.montserrat(
+                                  fontSize: 12, color: _grey),
+                            ),
+                          );
+                        }
+                        final docs = snap.data?.docs ?? [];
+                        return ListView.builder(
+                          reverse: true,
+                          padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                          itemCount: docs.length,
+                          itemBuilder: (context, i) =>
+                              _bubble(docs[i].data(), peer),
+                        );
+                      },
                     );
                   },
                 ),
