@@ -34,6 +34,71 @@ class _MyServiceCardsState extends State<MyServiceCards> {
         .update({'active': value});
   }
 
+  /// Chiede conferma e, se confermato, elimina definitivamente la scheda.
+  Future<void> _confirmDelete(String id, String name) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+        ),
+        title: Text(
+          'Eliminare la scheda?',
+          style: GoogleFonts.montserrat(
+            fontSize: 16,
+            fontWeight: FontWeight.w800,
+            color: MyServiceCards._navy,
+          ),
+        ),
+        content: Text(
+          name.isEmpty
+              ? 'L\'azione non si può annullare.'
+              : 'Stai per eliminare "$name". L\'azione non si può annullare.',
+          style: GoogleFonts.montserrat(
+            fontSize: 13,
+            color: MyServiceCards._grey,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(
+              'Annulla',
+              style: GoogleFonts.montserrat(color: MyServiceCards._grey),
+            ),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(
+              'Elimina',
+              style: GoogleFonts.montserrat(
+                fontWeight: FontWeight.w800,
+                color: Colors.red,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+
+    try {
+      await FirebaseFirestore.instance
+          .collection('service_cards')
+          .doc(id)
+          .delete();
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Scheda eliminata')),
+      );
+    } catch (e) {
+      messenger.showSnackBar(
+        SnackBar(content: Text('Errore: $e')),
+      );
+    }
+  }
+
   ({Color bg, Color fg}) _levelColors(String level) {
     switch (level) {
       case 'Pro':
@@ -85,13 +150,13 @@ class _MyServiceCardsState extends State<MyServiceCards> {
         borderRadius: BorderRadius.circular(14),
         image: url != null && url.isNotEmpty
             ? DecorationImage(
-                image: ResizeImage(
-                  NetworkImage(url),
-                  width: 168,
-                  height: 200,
-                ),
-                fit: BoxFit.cover,
-              )
+          image: ResizeImage(
+            NetworkImage(url),
+            width: 168,
+            height: 200,
+          ),
+          fit: BoxFit.cover,
+        )
             : null,
       ),
       child: url != null && url.isNotEmpty
@@ -187,30 +252,52 @@ class _MyServiceCardsState extends State<MyServiceCards> {
               ],
             ),
           ),
-          IconButton(
-            tooltip: 'Modifica',
-            onPressed: () => Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => CreateServiceCard(
-                  cardId: doc.id,
-                  initialData: card,
-                ),
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IconButton(
+                    tooltip: 'Modifica',
+                    visualDensity: VisualDensity.compact,
+                    onPressed: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => CreateServiceCard(
+                          cardId: doc.id,
+                          initialData: card,
+                        ),
+                      ),
+                    ),
+                    icon: const Icon(Icons.edit_outlined,
+                        color: MyServiceCards._navy, size: 20),
+                  ),
+                  IconButton(
+                    tooltip: 'Elimina',
+                    visualDensity: VisualDensity.compact,
+                    onPressed: () => _confirmDelete(
+                      doc.id,
+                      card['name']?.toString() ?? '',
+                    ),
+                    icon: const Icon(Icons.delete_outline_rounded,
+                        color: Colors.red, size: 20),
+                  ),
+                ],
               ),
-            ),
-            icon: const Icon(Icons.edit_outlined, color: MyServiceCards._navy, size: 20),
-          ),
-          Switch(
-            value: active,
-            onChanged: (v) => _toggle(doc.id, v),
-            thumbColor: const WidgetStatePropertyAll(Colors.white),
-            trackColor: WidgetStateProperty.resolveWith(
-                  (states) => states.contains(WidgetState.selected)
-                  ? MyServiceCards._navy
-                  : const Color(0xFFD5D8E0),
-            ),
-            trackOutlineColor:
-            const WidgetStatePropertyAll(Colors.transparent),
+              Switch(
+                value: active,
+                onChanged: (v) => _toggle(doc.id, v),
+                thumbColor: const WidgetStatePropertyAll(Colors.white),
+                trackColor: WidgetStateProperty.resolveWith(
+                      (states) => states.contains(WidgetState.selected)
+                      ? MyServiceCards._navy
+                      : const Color(0xFFD5D8E0),
+                ),
+                trackOutlineColor:
+                const WidgetStatePropertyAll(Colors.transparent),
+              ),
+            ],
           ),
         ],
       ),
@@ -271,10 +358,10 @@ class _MyServiceCardsState extends State<MyServiceCards> {
                     backgroundColor: MyServiceCards._chip,
                     backgroundImage: photo != null && photo.isNotEmpty
                         ? ResizeImage(
-                            NetworkImage(photo),
-                            width: 64,
-                            height: 64,
-                          )
+                      NetworkImage(photo),
+                      width: 64,
+                      height: 64,
+                    )
                         : null,
                     child: photo == null || photo.isEmpty
                         ? const Icon(Icons.person, color: MyServiceCards._navy, size: 18)

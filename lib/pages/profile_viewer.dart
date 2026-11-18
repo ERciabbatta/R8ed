@@ -330,14 +330,14 @@ class _ServiceCardsSection extends StatelessWidget {
             action: cards.length > 3 ? 'Vedi tutte' : null,
             onActionTap: cards.length > 3
                 ? () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => _AllServiceCardsPage(
-                          workerName: workerName,
-                          cards: cards,
-                        ),
-                      ),
-                    )
+              context,
+              MaterialPageRoute(
+                builder: (_) => _AllServiceCardsPage(
+                  workerName: workerName,
+                  cards: cards,
+                ),
+              ),
+            )
                 : null,
           ),
           const SizedBox(height: 12),
@@ -347,10 +347,10 @@ class _ServiceCardsSection extends StatelessWidget {
           else
             ...cards.take(3).map(
                   (card) => Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
-                    child: _ServiceCardTile(card: card),
-                  ),
-                ),
+                padding: const EdgeInsets.only(bottom: 10),
+                child: _ServiceCardTile(card: card),
+              ),
+            ),
         ],
       ),
     );
@@ -400,18 +400,18 @@ class _ServiceCardTile extends StatelessWidget {
     switch (level) {
       case 'Pro':
         return (
-          bg: const Color(0xFFE6E0FF),
-          fg: const Color(0xFF5B3FB5),
+        bg: const Color(0xFFE6E0FF),
+        fg: const Color(0xFF5B3FB5),
         );
       case 'Elite':
         return (
-          bg: const Color(0xFFF6E3A8),
-          fg: const Color(0xFF8A6A12),
+        bg: const Color(0xFFF6E3A8),
+        fg: const Color(0xFF8A6A12),
         );
       default:
         return (
-          bg: const Color(0xFFDCEBFF),
-          fg: const Color(0xFF2F5FA8),
+        bg: const Color(0xFFDCEBFF),
+        fg: const Color(0xFF2F5FA8),
         );
     }
   }
@@ -464,9 +464,9 @@ class _ServiceCardTile extends StatelessWidget {
                   image: photoUrl.isEmpty
                       ? null
                       : DecorationImage(
-                          image: NetworkImage(photoUrl),
-                          fit: BoxFit.cover,
-                        ),
+                    image: NetworkImage(photoUrl),
+                    fit: BoxFit.cover,
+                  ),
                 ),
                 child: photoUrl.isEmpty
                     ? const Icon(Icons.verified_outlined, color: kGold)
@@ -712,6 +712,7 @@ class LeaveReviewButton extends StatelessWidget {
       'created_at': FieldValue.serverTimestamp(),
       if (targetType == 'employer') 'employer_id': targetId,
       if (targetType == 'worker') 'worker_id': targetId,
+      if (targetType == 'employer_person') 'employer_person_id': targetId,
     };
     await FirebaseFirestore.instance.collection('reviews').add(review);
   }
@@ -742,6 +743,205 @@ class LeaveReviewButton extends StatelessWidget {
       icon: Icons.rate_review_outlined,
       label: 'Lascia una recensione',
       onPressed: () => _openDialog(context),
+    );
+  }
+}
+
+/// Recensioni della PERSONA datore (max 3 + "Vedi tutte").
+class _PersonReviewsSection extends StatelessWidget {
+  final List<Map<String, dynamic>> reviews;
+  final String employerId;
+  const _PersonReviewsSection({
+    required this.reviews,
+    required this.employerId,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final sorted = newestReviews(reviews);
+    return ProfileCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ProfileSectionHeader(
+            title: 'Recensioni',
+            action: sorted.isEmpty ? null : 'Vedi tutte',
+            onActionTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => AllReviewsPage(
+                  targetId: employerId,
+                  targetType: 'employer_person',
+                  title: 'Recensioni datore',
+                  initialReviews: sorted,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          if (sorted.isEmpty)
+            Text('Ancora nessuna recensione',
+                style: GoogleFonts.montserrat(fontSize: 12, color: kGrey))
+          else
+            ...sorted.take(3).map((review) => Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: ReviewTile(
+                review: {
+                  'rating': review['score'] ?? review['rating'],
+                  'text': firstText(review, ['text', 'comment']),
+                  'author': firstText(review, ['author', 'reviewer_name']),
+                  'place': firstText(review, ['place']),
+                  'date': review['date'] ?? review['created_at'],
+                },
+              ),
+            )),
+        ],
+      ),
+    );
+  }
+}
+
+/// Profilo PERSONALE del datore di lavoro (la persona, non l'azienda).
+/// Legge users/{employerId} e, come integrazione, employers/{employerId}.
+/// Mostra: nome e cognome separati, telefono, email, azienda, città,
+/// recensioni (max 3 + "Vedi tutte") e il pulsante per lasciare una recensione.
+class EmployerPersonViewer extends StatelessWidget {
+  final String employerId;
+
+  const EmployerPersonViewer({super.key, required this.employerId});
+
+  @override
+  Widget build(BuildContext context) {
+    final db = FirebaseFirestore.instance;
+    return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+      stream: db.collection('users').doc(employerId).snapshots(),
+      builder: (context, userSnap) {
+        return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+          stream: db.collection('employers').doc(employerId).snapshots(),
+          builder: (context, employerSnap) {
+            return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+              stream: db
+                  .collection('reviews')
+                  .where('employer_person_id', isEqualTo: employerId)
+                  .snapshots(),
+              builder: (context, reviewsSnap) {
+                final user = userSnap.data?.data() ?? <String, dynamic>{};
+                final employer =
+                    employerSnap.data?.data() ?? <String, dynamic>{};
+
+                String pick(List<String> keys) {
+                  final fromUser = firstText(user, keys);
+                  return fromUser.isNotEmpty
+                      ? fromUser
+                      : firstText(employer, keys);
+                }
+
+                final firstName = pick(['first_name']);
+                final lastName = pick(['last_name']);
+                final fullName = '$firstName $lastName'.trim();
+                final displayName =
+                fullName.isEmpty ? 'Datore di lavoro' : fullName;
+                final phone = pick(['phone', 'phone_number']);
+                final email = pick(['email']);
+                final city = pick(['city']);
+                final bio = firstText(user, ['bio', 'description']);
+                final company = firstText(
+                  employer,
+                  ['company_name', 'business_name', 'company'],
+                );
+
+                final reviews = newestReviews(
+                  (reviewsSnap.data?.docs ?? []).map((d) => d.data()),
+                );
+                final scores = reviews
+                    .map((r) => (r['rating'] ?? r['score']) as num?)
+                    .whereType<num>()
+                    .map((r) => r.toDouble())
+                    .toList();
+                final rating = scores.isEmpty
+                    ? null
+                    : scores.reduce((a, b) => a + b) / scores.length;
+
+                return ProfileLayout(
+                  title: 'Profilo datore',
+                  name: displayName,
+                  subtitle: company.isEmpty ? 'Datore di lavoro' : company,
+                  city: city,
+                  rating: rating,
+                  reviewsCount: scores.length,
+                  tags: const [],
+                  sections: [
+                    ProfileCard(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const ProfileSectionHeader(title: 'Informazioni'),
+                          const SizedBox(height: 12),
+                          _personRow(Icons.person_outline_rounded, 'Nome',
+                              firstName),
+                          _personRow(Icons.person_outline_rounded, 'Cognome',
+                              lastName),
+                          _personRow(
+                              Icons.phone_outlined, 'Telefono', phone),
+                          _personRow(Icons.email_outlined, 'Email', email),
+                          if (company.isNotEmpty)
+                            _personRow(
+                                Icons.business_outlined, 'Azienda', company),
+                          if (city.isNotEmpty)
+                            _personRow(Icons.place_outlined, 'Città', city),
+                        ],
+                      ),
+                    ),
+                    if (bio.isNotEmpty)
+                      ProfileCard(
+                        child: Text(
+                          bio,
+                          style: GoogleFonts.montserrat(
+                              fontSize: 13, color: kNavy, height: 1.45),
+                        ),
+                      ),
+                    // Solo recensioni del datore (non quelle dell'azienda)
+                    _PersonReviewsSection(
+                      reviews: reviews,
+                      employerId: employerId,
+                    ),
+                    if (FirebaseAuth.instance.currentUser?.uid != employerId)
+                      LeaveReviewButton(
+                        targetId: employerId,
+                        targetType: 'employer_person',
+                        targetName: displayName,
+                      ),
+                  ],
+                );
+              },
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Widget _personRow(IconData icon, String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Row(
+        children: [
+          Icon(icon, color: kGold, size: 20),
+          const SizedBox(width: 10),
+          Text('$label: ',
+              style: GoogleFonts.montserrat(fontSize: 12, color: kGrey)),
+          Expanded(
+            child: Text(
+              value.isEmpty ? '—' : value,
+              style: GoogleFonts.montserrat(
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                color: kNavy,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

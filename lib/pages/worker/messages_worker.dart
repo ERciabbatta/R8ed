@@ -45,6 +45,59 @@ Widget _avatar(String name, double size) {
   );
 }
 
+/// Nome della persona (datore) e nome dell'azienda.
+class _EmployerNames {
+  final String person;
+  final String company;
+  const _EmployerNames(this.person, this.company);
+}
+
+final Map<String, _EmployerNames> _namesCache = {};
+
+String _t(Map<String, dynamic> d, List<String> keys) {
+  for (final k in keys) {
+    final v = d[k]?.toString().trim() ?? '';
+    if (v.isNotEmpty) return v;
+  }
+  return '';
+}
+
+/// Nome personale: users/{id} (first_name + last_name), altrimenti employers/{id}.
+/// Nome azienda: employers/{id}.
+Future<_EmployerNames> _loadEmployerNames(
+    String employerId,
+    String fallbackCompany,
+    ) async {
+  if (employerId.isEmpty) return _EmployerNames('', fallbackCompany);
+  final cached = _namesCache[employerId];
+  if (cached != null) return cached;
+  try {
+    final db = FirebaseFirestore.instance;
+    final results = await Future.wait([
+      db.collection('users').doc(employerId).get(),
+      db.collection('employers').doc(employerId).get(),
+    ]);
+    final user = results[0].data() ?? <String, dynamic>{};
+    final employer = results[1].data() ?? <String, dynamic>{};
+
+    String personFrom(Map<String, dynamic> d) {
+      final full = '${_t(d, ['first_name'])} ${_t(d, ['last_name'])}'.trim();
+      return full.isNotEmpty ? full : _t(d, ['owner_name', 'full_name']);
+    }
+
+    var person = personFrom(user);
+    if (person.isEmpty) person = personFrom(employer);
+
+    var company =
+    _t(employer, ['company_name', 'business_name', 'company', 'name']);
+    if (company.isEmpty) company = fallbackCompany;
+
+    return _namesCache[employerId] = _EmployerNames(person, company);
+  } catch (_) {
+    return _EmployerNames('', fallbackCompany);
+  }
+}
+
 class MessagesWorker extends StatefulWidget {
   const MessagesWorker({super.key});
 
@@ -69,62 +122,71 @@ class _MessagesWorkerState extends State<MessagesWorker> {
   }
 
   Widget _item(BuildContext context, Map<String, dynamic> c) {
-    final name = c['employer_name']?.toString() ?? 'Datore di lavoro';
+    final companyName = c['employer_name']?.toString() ?? 'Datore di lavoro';
     final last = c['last_message']?.toString() ?? '';
     final employerId = c['employer_id']?.toString() ?? '';
     final fromList = CryptoService.peerOf(c, _uid);
     final peer = fromList.isEmpty ? employerId : fromList;
-    return InkWell(
-      borderRadius: BorderRadius.circular(16),
-      onTap: () => Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (_) => ChatPage(
-            conversationId: c['id'].toString(),
-            employerName: name,
-            employerId: peer,
-          ),
-        ),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
-        child: Row(
-          children: [
-            _avatar(name, 48),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.montserrat(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                      color: _navy,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  DecryptedText(
-                    value: last,
-                    peerId: peer,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.montserrat(fontSize: 12, color: _grey),
-                  ),
-                ],
+
+    return FutureBuilder<_EmployerNames>(
+      future: _loadEmployerNames(peer, companyName),
+      builder: (context, snap) {
+        final person = snap.data?.person ?? '';
+        final name = person.isNotEmpty ? person : companyName;
+        return InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => ChatPage(
+                conversationId: c['id'].toString(),
+                employerName: companyName,
+                employerId: peer,
               ),
             ),
-            const SizedBox(width: 8),
-            Text(
-              _formatTime(c['last_message_at']),
-              style: GoogleFonts.montserrat(fontSize: 11, color: _grey),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
+            child: Row(
+              children: [
+                _avatar(name, 48),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.montserrat(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          color: _navy,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      DecryptedText(
+                        value: last,
+                        peerId: peer,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style:
+                        GoogleFonts.montserrat(fontSize: 12, color: _grey),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  _formatTime(c['last_message_at']),
+                  style: GoogleFonts.montserrat(fontSize: 11, color: _grey),
+                ),
+              ],
             ),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
   }
 
@@ -247,6 +309,9 @@ class _ChatPageState extends State<ChatPage> {
   late final String _uid;
   late final DocumentReference<Map<String, dynamic>> _convRef;
   late final Future<String> _peer = _resolvePeer();
+  late final Future<_EmployerNames> _names = _peer.then(
+        (p) => _loadEmployerNames(p, widget.employerName),
+  );
 
   @override
   void initState() {
@@ -290,6 +355,67 @@ class _ChatPageState extends State<ChatPage> {
     } catch (e) {
       messenger.showSnackBar(SnackBar(content: Text('Errore: $e')));
     }
+  }
+
+  void _openProfileChooser(String peer) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheetCtx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(8, 12, 8, 12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 40,
+                height: 4,
+                margin: const EdgeInsets.only(bottom: 8),
+                decoration: BoxDecoration(
+                  color: _line,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              ListTile(
+                leading: const Icon(Icons.person_rounded, color: _navy),
+                title: Text(
+                  'Profilo del datore',
+                  style: GoogleFonts.montserrat(
+                      fontWeight: FontWeight.w600, color: _navy),
+                ),
+                trailing:
+                const Icon(Icons.chevron_right_rounded, color: _grey),
+                onTap: () {
+                  Navigator.pop(sheetCtx);
+                  Navigator.of(context).push(MaterialPageRoute(
+                    builder: (_) => EmployerPersonViewer(employerId: peer),
+                  ));
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.business_rounded, color: _navy),
+                title: Text(
+                  "Profilo dell'azienda",
+                  style: GoogleFonts.montserrat(
+                      fontWeight: FontWeight.w600, color: _navy),
+                ),
+                trailing:
+                const Icon(Icons.chevron_right_rounded, color: _grey),
+                onTap: () {
+                  Navigator.pop(sheetCtx);
+                  Navigator.of(context).push(MaterialPageRoute(
+                    builder: (_) => EmployerProfileViewer(employerId: peer),
+                  ));
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   Widget _bubble(Map<String, dynamic> m, String peer) {
@@ -346,43 +472,46 @@ class _ChatPageState extends State<ChatPage> {
             bottom: false,
             child: Padding(
               padding: const EdgeInsets.fromLTRB(8, 4, 16, 14),
-              child: Row(
-                children: [
-                  IconButton(
-                    onPressed: () => Navigator.pop(context),
-                    icon: const Icon(Icons.chevron_left_rounded,
-                        color: Colors.white, size: 30),
-                  ),
-                  _avatar(widget.employerName, 36),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: GestureDetector(
-                      onTap: widget.employerId.isEmpty
-                          ? null
-                          : () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => EmployerProfileViewer(
-                            employerId: widget.employerId,
+              child: FutureBuilder<_EmployerNames>(
+                future: _names,
+                builder: (context, snap) {
+                  final person = snap.data?.person ?? '';
+                  final title =
+                  person.isNotEmpty ? person : widget.employerName;
+                  return Row(
+                    children: [
+                      IconButton(
+                        onPressed: () => Navigator.pop(context),
+                        icon: const Icon(Icons.chevron_left_rounded,
+                            color: Colors.white, size: 30),
+                      ),
+                      _avatar(title, 36),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () async {
+                            final peer = await _peer;
+                            if (peer.isEmpty || !mounted) return;
+                            _openProfileChooser(peer);
+                          },
+                          child: Text(
+                            title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.montserrat(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                              color: Colors.white,
+                              decoration: TextDecoration.underline,
+                              decorationColor: _gold,
+                            ),
                           ),
                         ),
                       ),
-                      child: Text(
-                        widget.employerName,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.montserrat(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
-                          color: Colors.white,
-                          decoration: widget.employerId.isEmpty
-                              ? TextDecoration.none
-                              : TextDecoration.underline,
-                          decorationColor: _gold,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
+                    ],
+                  );
+                },
               ),
             ),
           ),
