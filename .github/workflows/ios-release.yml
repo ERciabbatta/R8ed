@@ -19,6 +19,9 @@ on:
       build_number:
         required: false
         type: string
+    secrets:
+      GOOGLE_PLACES_API_KEY:
+        required: true
 
 jobs:
   ios:
@@ -31,10 +34,28 @@ jobs:
           channel: stable
           cache: true
 
-      - run: flutter pub get
+      - name: Verifica secret
+        env:
+          PLACES_KEY: ${{ secrets.GOOGLE_PLACES_API_KEY }}
+        run: |
+          test -n "$PLACES_KEY" || { echo "::error::Secret GOOGLE_PLACES_API_KEY mancante"; exit 1; }
+
+      - name: Crea dart_defines.json
+        env:
+          PLACES_KEY: ${{ secrets.GOOGLE_PLACES_API_KEY }}
+        run: |
+          jq -n --arg k "$PLACES_KEY" '{GOOGLE_PLACES_API_KEY: $k}' > dart_defines.json
+
+      - name: Flutter pub get
+        run: |
+          flutter pub get
 
       - name: Build iOS senza firma
-        run: flutter build ios --release --no-codesign --build-name=${{ inputs.version }} --build-number=${{ inputs.build_number || github.run_number }}
+        env:
+          APP_VERSION: ${{ inputs.version }}
+          BUILD_NUMBER: ${{ inputs.build_number || github.run_number }}
+        run: |
+          flutter build ios --release --no-codesign --dart-define-from-file=dart_defines.json --build-name="$APP_VERSION" --build-number="$BUILD_NUMBER"
 
       - name: Crea IPA
         run: |
@@ -46,3 +67,4 @@ jobs:
         with:
           name: ipa
           path: R8ed.ipa
+          if-no-files-found: error

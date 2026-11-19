@@ -46,3 +46,10 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Secrets
+dart_defines.json
+*.jks
+*.keystore
+android/key.properties
+android/local.properties

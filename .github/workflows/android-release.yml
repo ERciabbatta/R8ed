@@ -19,6 +19,17 @@ on:
       build_number:
         required: false
         type: string
+    secrets:
+      GOOGLE_PLACES_API_KEY:
+        required: true
+      KEYSTORE_BASE64:
+        required: true
+      KEYSTORE_PASSWORD:
+        required: true
+      KEY_PASSWORD:
+        required: true
+      KEY_ALIAS:
+        required: true
 
 jobs:
   android:
@@ -36,27 +47,56 @@ jobs:
           channel: stable
           cache: true
 
+      - name: Verifica secret
+        env:
+          PLACES_KEY: ${{ secrets.GOOGLE_PLACES_API_KEY }}
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          test -n "$PLACES_KEY" || { echo "::error::Secret GOOGLE_PLACES_API_KEY mancante"; exit 1; }
+          test -n "$KEYSTORE_B64" || { echo "::error::Secret KEYSTORE_BASE64 mancante"; exit 1; }
+
       - name: Decode keystore
-        run: echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > android/app/upload-keystore.jks
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          echo "$KEYSTORE_B64" | base64 -d > android/app/upload-keystore.jks
 
       - name: Create key.properties
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
         run: |
-          cat > android/key.properties <<EOF
-          storePassword=${{ secrets.KEYSTORE_PASSWORD }}
-          keyPassword=${{ secrets.KEY_PASSWORD }}
-          keyAlias=${{ secrets.KEY_ALIAS }}
-          storeFile=upload-keystore.jks
-          EOF
+          {
+            echo "storePassword=$KEYSTORE_PASSWORD"
+            echo "keyPassword=$KEY_PASSWORD"
+            echo "keyAlias=$KEY_ALIAS"
+            echo "storeFile=upload-keystore.jks"
+          } > android/key.properties
 
-      - run: flutter pub get
+      - name: Crea dart_defines.json
+        env:
+          PLACES_KEY: ${{ secrets.GOOGLE_PLACES_API_KEY }}
+        run: |
+          jq -n --arg k "$PLACES_KEY" '{GOOGLE_PLACES_API_KEY: $k}' > dart_defines.json
+
+      - name: Flutter pub get
+        run: |
+          flutter pub get
 
       - name: Build APK
-        run: flutter build apk --release --build-name=${{ inputs.version }} --build-number=${{ inputs.build_number || github.run_number }}
+        env:
+          APP_VERSION: ${{ inputs.version }}
+          BUILD_NUMBER: ${{ inputs.build_number || github.run_number }}
+        run: |
+          flutter build apk --release --dart-define-from-file=dart_defines.json --build-name="$APP_VERSION" --build-number="$BUILD_NUMBER"
 
       - name: Rename APK
-        run: mv build/app/outputs/flutter-apk/app-release.apk build/app/outputs/flutter-apk/R8ed.apk
+        run: |
+          mv build/app/outputs/flutter-apk/app-release.apk build/app/outputs/flutter-apk/R8ed.apk
 
       - uses: actions/upload-artifact@v4
         with:
           name: apk
           path: build/app/outputs/flutter-apk/R8ed.apk
+          if-no-files-found: error
