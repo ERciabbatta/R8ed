@@ -410,7 +410,12 @@ class _AmbiencePainter extends CustomPainter {
 
     final stem = Paint()..color = const Color(0xFF8C6B2A);
     canvas.drawRect(
-      Rect.fromCenter(center: Offset(lamp.dx, lamp.dy + 22), width: 3, height: 26),
+      Rect.fromLTRB(
+        lamp.dx - 1.5,
+        lamp.dy + 8,
+        lamp.dx + 1.5,
+        h * 0.9 - 3,
+      ),
       stem,
     );
     canvas.drawOval(
