@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:r8ed/pages/worker/home_worker.dart';
 import 'package:r8ed/pages/employer/home_employer.dart';
 import 'package:r8ed/pages/welcome.dart';
+import 'package:r8ed/widgets/passport_hero.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:r8ed/widgets/push_service.dart';
@@ -23,7 +24,7 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Flutter Demo',
+      title: 'R8ed',
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
       ),
@@ -42,7 +43,7 @@ class AuthGate extends StatelessWidget {
 
     final role = data['role']?.toString();
     if (role == 'worker') {
-      PushService.init(); // senza await: non blocca la UI
+      PushService.init();
       return const HomeWorker();
     }
     if (role == 'employer') {
@@ -92,7 +93,13 @@ class _AuthLoadingScreen extends StatelessWidget {
     return const Scaffold(
       backgroundColor: Color(0xFF0B1A3A),
       body: Center(
-        child: CircularProgressIndicator(color: Color(0xFFE6B84E)),
+        child: FractionallySizedBox(
+          widthFactor: 0.7,
+          child: AspectRatio(
+            aspectRatio: 1,
+            child: PassportHero(),
+          ),
+        ),
       ),
     );
   }

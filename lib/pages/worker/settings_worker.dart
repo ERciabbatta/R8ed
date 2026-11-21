@@ -276,10 +276,6 @@ class SettingsWorker extends StatelessWidget {
                       icon: Icons.notifications_none_rounded,
                       label: 'Preferenze notifiche',
                     ),
-                    _row(
-                      icon: Icons.mail_outline_rounded,
-                      label: 'Notifiche via email',
-                    ),
                   ]),
                   _sectionTitle('Privacy'),
                   _group([
