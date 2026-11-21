@@ -1,4 +1,5 @@
-﻿import 'dart:math' as math;
+﻿
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -46,13 +47,23 @@ class Welcome extends StatelessWidget {
                             size: const Size(300, 300),
                             painter: _GlobePainter(),
                           ),
+
+                          // Orbita dietro la card
+                          CustomPaint(
+                            size: const Size(300, 300),
+                            painter: _OrbitPainter(),
+                          ),
+
+                          // Card centrale
                           Transform.rotate(
                             angle: -0.12,
                             child: _passport(),
                           ),
+
+                          // Orbita davanti alla card
                           CustomPaint(
                             size: const Size(300, 300),
-                            painter: _OrbitPainter(),
+                            painter: _OrbitFrontPainter(),
                           ),
                         ],
                       ),
@@ -156,6 +167,7 @@ class Welcome extends StatelessWidget {
       color: Colors.white,
       height: 1,
     );
+
     return RichText(
       text: TextSpan(
         style: base,
@@ -175,7 +187,10 @@ class Welcome extends StatelessWidget {
       decoration: BoxDecoration(
         color: _cover,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFF2A4278), width: 1.5),
+        border: Border.all(
+          color: const Color(0xFF2A4278),
+          width: 1.5,
+        ),
         boxShadow: const [
           BoxShadow(
             color: Color(0x66000000),
@@ -255,7 +270,11 @@ class Welcome extends StatelessWidget {
                 ),
               ),
             ),
-            Icon(Icons.chevron_right_rounded, size: 24, color: foreground),
+            Icon(
+              Icons.chevron_right_rounded,
+              size: 24,
+              color: foreground,
+            ),
           ],
         ),
       ),
@@ -268,26 +287,47 @@ class _GlobePainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final c = size.center(Offset.zero);
     final r = size.width * 0.42;
+
     final fill = Paint()
       ..shader = RadialGradient(
-        colors: const [Color(0x331F3D7A), Color(0x00102450)],
+        colors: const [
+          Color(0x331F3D7A),
+          Color(0x00102450),
+        ],
       ).createShader(Rect.fromCircle(center: c, radius: r));
+
     canvas.drawCircle(c, r, fill);
 
     final line = Paint()
       ..color = const Color(0x221F6FCC)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1;
+
     canvas.drawCircle(c, r, line);
+
     canvas.drawOval(
-      Rect.fromCenter(center: c, width: r * 1.2, height: r * 2),
+      Rect.fromCenter(
+        center: c,
+        width: r * 1.2,
+        height: r * 2,
+      ),
       line,
     );
+
     canvas.drawOval(
-      Rect.fromCenter(center: c, width: r * 0.5, height: r * 2),
+      Rect.fromCenter(
+        center: c,
+        width: r * 0.5,
+        height: r * 2,
+      ),
       line,
     );
-    canvas.drawLine(Offset(c.dx - r, c.dy), Offset(c.dx + r, c.dy), line);
+
+    canvas.drawLine(
+      Offset(c.dx - r, c.dy),
+      Offset(c.dx + r, c.dy),
+      line,
+    );
   }
 
   @override
@@ -298,9 +338,11 @@ class _OrbitPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final c = size.center(Offset.zero);
+
     canvas.save();
     canvas.translate(c.dx, c.dy);
     canvas.rotate(-0.38);
+
     final rect = Rect.fromCenter(
       center: Offset.zero,
       width: size.width * 1.05,
@@ -310,7 +352,10 @@ class _OrbitPainter extends CustomPainter {
     final glow = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 6
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6)
+      ..maskFilter = const MaskFilter.blur(
+        BlurStyle.normal,
+        6,
+      )
       ..shader = const SweepGradient(
         colors: [
           Color(0x00E6B84E),
@@ -320,6 +365,7 @@ class _OrbitPainter extends CustomPainter {
         ],
         stops: [0.0, 0.45, 0.75, 1.0],
       ).createShader(rect);
+
     canvas.drawOval(rect, glow);
 
     final stroke = Paint()
@@ -334,11 +380,81 @@ class _OrbitPainter extends CustomPainter {
         ],
         stops: [0.0, 0.45, 0.75, 1.0],
       ).createShader(rect);
+
     canvas.drawOval(rect, stroke);
 
-    final tip = Offset(rect.width / 2 * math.cos(0.0), 0);
-    final spark = Paint()..color = const Color(0xFFFFF2C4);
-    canvas.drawCircle(tip, 2.5, spark);
+    final tip = Offset(rect.width / 2, 0);
+
+    canvas.drawCircle(
+      tip,
+      2.5,
+      Paint()..color = const Color(0xFFFFF2C4),
+    );
+
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+class _OrbitFrontPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = size.center(Offset.zero);
+
+    canvas.save();
+    canvas.translate(c.dx, c.dy);
+    canvas.rotate(-0.38);
+
+    final rect = Rect.fromCenter(
+      center: Offset.zero,
+      width: size.width * 1.05,
+      height: size.height * 0.36,
+    );
+
+    final glow = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 6
+      ..maskFilter = const MaskFilter.blur(
+        BlurStyle.normal,
+        6,
+      )
+      ..shader = const SweepGradient(
+        colors: [
+          Color(0x00E6B84E),
+          Color(0x88E6B84E),
+          Color(0xFFF3D585),
+          Color(0x00E6B84E),
+        ],
+        stops: [0.0, 0.45, 0.75, 1.0],
+      ).createShader(rect);
+
+    canvas.drawArc(rect, 0, math.pi, false, glow);
+
+    final stroke = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2
+      ..shader = const SweepGradient(
+        colors: [
+          Color(0x00E6B84E),
+          Color(0xAAE6B84E),
+          Color(0xFFFFE9A8),
+          Color(0x00E6B84E),
+        ],
+        stops: [0.0, 0.45, 0.75, 1.0],
+      ).createShader(rect);
+
+    canvas.drawArc(rect, 0, math.pi, false, stroke);
+
+    final tip = Offset(rect.width / 2, 0);
+
+    canvas.drawCircle(
+      tip,
+      2.5,
+      Paint()..color = const Color(0xFFFFF2C4),
+    );
+
     canvas.restore();
   }
 
@@ -353,24 +469,35 @@ class _StarPainter extends CustomPainter {
     final outer = size.width / 2;
     final inner = outer * 0.48;
     final path = Path();
+
     for (var i = 0; i < 10; i++) {
       final r = i.isEven ? outer : inner;
       final a = -math.pi / 2 + i * math.pi / 5;
-      final p = Offset(c.dx + r * math.cos(a), c.dy + r * math.sin(a));
+
+      final p = Offset(
+        c.dx + r * math.cos(a),
+        c.dy + r * math.sin(a),
+      );
+
       if (i == 0) {
         path.moveTo(p.dx, p.dy);
       } else {
         path.lineTo(p.dx, p.dy);
       }
     }
+
     path.close();
 
     final paint = Paint()
       ..shader = const LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: [Color(0xFFFFE9A8), Color(0xFFD9A441)],
+        colors: [
+          Color(0xFFFFE9A8),
+          Color(0xFFD9A441),
+        ],
       ).createShader(Offset.zero & size);
+
     canvas.drawPath(path, paint);
 
     final edge = Paint()
@@ -378,6 +505,7 @@ class _StarPainter extends CustomPainter {
       ..strokeJoin = StrokeJoin.round
       ..strokeWidth = 2
       ..color = const Color(0xFFB88628);
+
     canvas.drawPath(path, edge);
   }
 
