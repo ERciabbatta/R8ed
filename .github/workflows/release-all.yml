@@ -33,6 +33,7 @@ jobs:
     with:
       version: ${{ inputs.version }}
       build_number: ${{ inputs.build_number }}
+    secrets: inherit
 
   release:
     if: ${{ inputs.publish_release }}
