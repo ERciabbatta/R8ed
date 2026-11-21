@@ -1,10 +1,12 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:r8ed/pages/privacy_policy.dart';
 import '../../widgets/logout_widget.dart';
 import '../../widgets/my_qr_code_page.dart';
+import 'package:r8ed/pages/terms_and_condition.dart';
+
 
 class SettingsEmployer extends StatelessWidget {
   const SettingsEmployer({super.key});
@@ -198,38 +200,19 @@ class SettingsEmployer extends StatelessWidget {
       final uid = FirebaseAuth.instance.currentUser?.uid;
       if (uid == null) throw Exception('Utente non autenticato');
 
-      final db = FirebaseFirestore.instance;
-      final batch = db.batch();
-
-      // Delete jobs and related data
-      final jobsSnap = await db.collection('jobs').where('employer_id', isEqualTo: uid).get();
-      for (final jobDoc in jobsSnap.docs) {
-        final jobId = jobDoc.id;
-        batch.delete(jobDoc.reference);
-
-        final matchesSnap = await db.collection('job_matches').where('job_id', isEqualTo: jobId).get();
-        for (final doc in matchesSnap.docs) batch.delete(doc.reference);
-
-        final proposalsSnap = await db.collection('proposals').where('job_id', isEqualTo: jobId).get();
-        for (final doc in proposalsSnap.docs) batch.delete(doc.reference);
-
-        final engagementsSnap = await db.collection('engagements').where('job_id', isEqualTo: jobId).get();
-        for (final doc in engagementsSnap.docs) batch.delete(doc.reference);
-      }
-
-      // Delete employer profile
-      batch.delete(db.collection('employers').doc(uid));
-      // Delete user document
-      batch.delete(db.collection('users').doc(uid));
-
-      await batch.commit();
       await FirebaseFunctions.instance.httpsCallable('deleteAccount').call();
+
+      try {
+        await FirebaseAuth.instance.signOut();
+      } catch (_) {}
 
       if (!context.mounted) return;
       navigator.pushNamedAndRemoveUntil('/', (route) => false);
     } catch (e) {
       if (!context.mounted) return;
-      scaffoldMessenger.showSnackBar(SnackBar(content: Text('Errore: $e'), backgroundColor: _red));
+      scaffoldMessenger.showSnackBar(
+        SnackBar(content: Text('Errore: $e'), backgroundColor: _red),
+      );
     }
   }
 
@@ -321,10 +304,18 @@ class SettingsEmployer extends StatelessWidget {
                     _row(
                       icon: Icons.visibility_outlined,
                       label: 'Gestione privacy',
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (_) => const PrivacyPolicy()),
+                      ),
                     ),
                     _row(
                       icon: Icons.shield_outlined,
-                      label: 'Dati e consenso',
+                      label: 'Termini e Condizioni',
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (_) => const TermsAndCondition()),
+                      ),
                     ),
                   ]),
                   const SizedBox(height: 18),

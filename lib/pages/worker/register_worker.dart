@@ -2,6 +2,9 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:r8ed/services/job_service.dart';
+import 'package:r8ed/pages/privacy_policy.dart';
+import 'package:r8ed/pages/terms_and_condition.dart';
+import 'package:r8ed/services/consent_service.dart';
 import 'package:r8ed/widgets/authService.dart';
 
 class RegisterWorker extends StatefulWidget {
@@ -25,6 +28,7 @@ class _RegisterWorkerState extends State<RegisterWorker> {
   final _phoneController = TextEditingController();
   bool _obscure = true;
   bool _loading = false;
+  bool _acceptedTerms = false;
 
   static const _bg = Color(0xFFF4F5F8);
   static const _navy = Color(0xFF0B1A3A);
@@ -124,6 +128,10 @@ class _RegisterWorkerState extends State<RegisterWorker> {
       _showError('Inserisci il numero di telefono');
       return false;
     }
+    if (!_acceptedTerms) {
+      _showError('Accetta Termini e Condizioni e Privacy Policy per continuare');
+      return false;
+    }
     return true;
   }
 
@@ -141,6 +149,7 @@ class _RegisterWorkerState extends State<RegisterWorker> {
         phone: _phoneController.text.trim(),
         birthDate: _birthDate!,
       );
+      await ConsentService.record(role: 'worker');
       await FirebaseAuth.instance.signOut();
       if (!mounted) return;
       _showError('Registrazione completata, ora accedi');
@@ -316,6 +325,71 @@ class _RegisterWorkerState extends State<RegisterWorker> {
     );
   }
 
+  Widget _termsCheckbox() {
+    final base = GoogleFonts.montserrat(
+      fontSize: 12,
+      height: 1.4,
+      color: _grey,
+    );
+    final link = base.copyWith(
+      color: _navy,
+      fontWeight: FontWeight.w700,
+      decoration: TextDecoration.underline,
+    );
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          width: 24,
+          height: 24,
+          child: Checkbox(
+            value: _acceptedTerms,
+            onChanged: (value) {
+              setState(() => _acceptedTerms = value ?? false);
+            },
+            activeColor: _navy,
+            checkColor: Colors.white,
+            side: const BorderSide(color: _grey, width: 1.5),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(5),
+            ),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.only(top: 3),
+            child: Wrap(
+              children: [
+                Text('Ho letto e accetto i ', style: base),
+                GestureDetector(
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const TermsAndCondition(),
+                    ),
+                  ),
+                  child: Text('Termini e Condizioni', style: link),
+                ),
+                Text(' e la ', style: base),
+                GestureDetector(
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const PrivacyPolicy(),
+                    ),
+                  ),
+                  child: Text('Privacy Policy', style: link),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -430,7 +504,9 @@ class _RegisterWorkerState extends State<RegisterWorker> {
                   _roleDropdown(),
                 ],
               ),
-              const SizedBox(height: 22),
+              const SizedBox(height: 20),
+              _termsCheckbox(),
+              const SizedBox(height: 20),
               SizedBox(
                 width: double.infinity,
                 height: 56,

@@ -41,8 +41,14 @@ class AuthGate extends StatelessWidget {
     if (data == null) return const Welcome();
 
     final role = data['role']?.toString();
-    if (role == 'worker') return const HomeWorker();
-    if (role == 'employer') return const HomeEmployer();
+    if (role == 'worker') {
+      PushService.init(); // senza await: non blocca la UI
+      return const HomeWorker();
+    }
+    if (role == 'employer') {
+      PushService.init();
+      return const HomeEmployer();
+    }
 
     await FirebaseAuth.instance.signOut();
     UserService.clearCache();

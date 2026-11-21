@@ -6,6 +6,7 @@ import 'package:r8ed/pages/employer/employer_ui.dart';
 import 'package:r8ed/pages/employer/profile_layout.dart';
 import 'package:r8ed/pages/all_reviews.dart';
 import 'package:r8ed/widgets/job_status.dart';
+import 'package:r8ed/widgets/report_button.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class EmployerProfileViewer extends StatelessWidget {
@@ -37,7 +38,8 @@ class EmployerProfileViewer extends StatelessWidget {
                     .toList()
                   ..sort(byNewest);
                 final reviews = newestReviews(
-                  (reviewsSnap.data?.docs ?? []).map((d) => d.data()),
+                  (reviewsSnap.data?.docs ?? [])
+                      .map((d) => {...d.data(), 'id': d.id}),
                 );
                 final scores = reviews
                     .map((r) => (r['rating'] ?? r['score']) as num?)
@@ -56,9 +58,19 @@ class EmployerProfileViewer extends StatelessWidget {
                     (employer['rating_average'] as num?)?.toDouble() ?? computed;
                 final count =
                     (employer['reviews_count'] as num?)?.toInt() ?? reviews.length;
+                final isOther =
+                    FirebaseAuth.instance.currentUser?.uid != employerId;
                 return ProfileLayout(
                   title: 'Profilo azienda',
                   name: company,
+                  actions: isOther
+                      ? [
+                    ReportProfileAction(
+                      targetType: 'employer',
+                      targetId: employerId,
+                    )
+                  ]
+                      : null,
                   subtitle: firstText(employer, ['vat_number']).isEmpty
                       ? 'Azienda'
                       : 'P.IVA ${firstText(employer, ['vat_number'])}',
@@ -74,7 +86,7 @@ class EmployerProfileViewer extends StatelessWidget {
                       reviews: reviews,
                       employerId: employerId,
                     ),
-                    if (FirebaseAuth.instance.currentUser?.uid != employerId)
+                    if (isOther)
                       LeaveReviewButton(
                         targetId: employerId,
                         targetType: 'employer',
@@ -185,7 +197,8 @@ class _ReviewsSection extends StatelessWidget {
                 review: {
                   'rating': review['score'] ?? review['rating'],
                   'text': firstText(review, ['text', 'comment']),
-                  'author': firstText(review, ['author', 'reviewer_name']),
+                  'author':
+                  firstText(review, ['author', 'reviewer_name']),
                   'place': firstText(review, ['place']),
                   'date': review['date'] ?? review['created_at'],
                 },
@@ -229,7 +242,8 @@ class WorkerProfileViewer extends StatelessWidget {
                     .where((card) => card['active'] != false)
                     .toList();
                 final reviews = newestReviews(
-                  (reviewsSnap.data?.docs ?? []).map((d) => d.data()),
+                  (reviewsSnap.data?.docs ?? [])
+                      .map((d) => {...d.data(), 'id': d.id}),
                 );
                 final fallbackReviews = _maps(user, 'reviews');
                 final shownReviews =
@@ -246,9 +260,19 @@ class WorkerProfileViewer extends StatelessWidget {
                     ? (user['reviews_count'] as num?)?.toInt() ??
                     fallbackReviews.length
                     : scores.length;
+                final isOther =
+                    FirebaseAuth.instance.currentUser?.uid != workerId;
                 return ProfileLayout(
                   title: 'Profilo worker',
                   name: name.isEmpty ? 'Worker' : name,
+                  actions: isOther
+                      ? [
+                    ReportProfileAction(
+                      targetType: 'worker',
+                      targetId: workerId,
+                    )
+                  ]
+                      : null,
                   subtitle: (user['roles'] is List)
                       ? (user['roles'] as List)
                       .map((e) => e.toString())
@@ -267,7 +291,7 @@ class WorkerProfileViewer extends StatelessWidget {
                       reviews: shownReviews,
                       workerId: workerId,
                     ),
-                    if (FirebaseAuth.instance.currentUser?.uid != workerId)
+                    if (isOther)
                       LeaveReviewButton(
                         targetId: workerId,
                         targetType: 'worker',
@@ -528,10 +552,12 @@ class _ServiceCardTile extends StatelessWidget {
               onPressed: () async {
                 final uri = Uri.tryParse(portfolio);
                 if (uri == null ||
-                    !await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+                    !await launchUrl(uri,
+                        mode: LaunchMode.externalApplication)) {
                   if (context.mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Link portfolio non disponibile')),
+                      const SnackBar(
+                          content: Text('Link portfolio non disponibile')),
                     );
                   }
                 }
@@ -789,7 +815,8 @@ class _PersonReviewsSection extends StatelessWidget {
                 review: {
                   'rating': review['score'] ?? review['rating'],
                   'text': firstText(review, ['text', 'comment']),
-                  'author': firstText(review, ['author', 'reviewer_name']),
+                  'author':
+                  firstText(review, ['author', 'reviewer_name']),
                   'place': firstText(review, ['place']),
                   'date': review['date'] ?? review['created_at'],
                 },
@@ -804,7 +831,8 @@ class _PersonReviewsSection extends StatelessWidget {
 /// Profilo PERSONALE del datore di lavoro (la persona, non l'azienda).
 /// Legge users/{employerId} e, come integrazione, employers/{employerId}.
 /// Mostra: nome e cognome separati, telefono, email, azienda, città,
-/// recensioni (max 3 + "Vedi tutte") e il pulsante per lasciare una recensione.
+/// recensioni (max 3 + "Vedi tutte"), il pulsante per lasciare una recensione
+/// e il tasto rosso per segnalare il profilo.
 class EmployerPersonViewer extends StatelessWidget {
   final String employerId;
 
@@ -851,7 +879,8 @@ class EmployerPersonViewer extends StatelessWidget {
                 );
 
                 final reviews = newestReviews(
-                  (reviewsSnap.data?.docs ?? []).map((d) => d.data()),
+                  (reviewsSnap.data?.docs ?? [])
+                      .map((d) => {...d.data(), 'id': d.id}),
                 );
                 final scores = reviews
                     .map((r) => (r['rating'] ?? r['score']) as num?)
@@ -861,10 +890,20 @@ class EmployerPersonViewer extends StatelessWidget {
                 final rating = scores.isEmpty
                     ? null
                     : scores.reduce((a, b) => a + b) / scores.length;
+                final isOther =
+                    FirebaseAuth.instance.currentUser?.uid != employerId;
 
                 return ProfileLayout(
                   title: 'Profilo datore',
                   name: displayName,
+                  actions: isOther
+                      ? [
+                    ReportProfileAction(
+                      targetType: 'employer_person',
+                      targetId: employerId,
+                    )
+                  ]
+                      : null,
                   subtitle: company.isEmpty ? 'Datore di lavoro' : company,
                   city: city,
                   rating: rating,
@@ -905,7 +944,7 @@ class EmployerPersonViewer extends StatelessWidget {
                       reviews: reviews,
                       employerId: employerId,
                     ),
-                    if (FirebaseAuth.instance.currentUser?.uid != employerId)
+                    if (isOther)
                       LeaveReviewButton(
                         targetId: employerId,
                         targetType: 'employer_person',

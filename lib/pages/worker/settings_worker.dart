@@ -1,11 +1,11 @@
-
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:r8ed/pages/privacy_policy.dart';
 import '../../widgets/logout_widget.dart';
 import '../../widgets/my_qr_code_page.dart';
+import 'package:r8ed/pages/terms_and_condition.dart';
 
 class SettingsWorker extends StatelessWidget {
   const SettingsWorker({super.key});
@@ -166,7 +166,7 @@ class SettingsWorker extends StatelessWidget {
           children: [
             Text('Questa azione è irreversibile. Verranno eliminati:', style: GoogleFonts.montserrat(fontSize: 13)),
             const SizedBox(height: 8),
-            ...['Il tuo profilo e le tue Service Card', 'La cronologia lavori e recensioni', 'L\'account Firebase Authentication'].map((s) => Padding(
+            ...['Il tuo profilo azienda e QR code', 'Tutti i job pubblicati e candidati', 'Ingaggi, chat e notifiche', 'L\'account Firebase Authentication'].map((s) => Padding(
               padding: const EdgeInsets.only(bottom: 4),
               child: Text('• $s', style: GoogleFonts.montserrat(fontSize: 13, color: _grey)),
             )),
@@ -199,35 +199,19 @@ class SettingsWorker extends StatelessWidget {
       final uid = FirebaseAuth.instance.currentUser?.uid;
       if (uid == null) throw Exception('Utente non autenticato');
 
-      final db = FirebaseFirestore.instance;
-      final batch = db.batch();
-
-      // Delete subcollections data
-      final cardsSnap = await db.collection('service_cards').where('worker_id', isEqualTo: uid).get();
-      for (final doc in cardsSnap.docs) batch.delete(doc.reference);
-
-      final proposalsSnap = await db.collection('proposals').where('worker_id', isEqualTo: uid).get();
-      for (final doc in proposalsSnap.docs) batch.delete(doc.reference);
-
-      final engagementsSnap = await db.collection('engagements').where('worker_id', isEqualTo: uid).get();
-      for (final doc in engagementsSnap.docs) batch.delete(doc.reference);
-
-      final reviewsSnap = await db.collection('reviews').where('worker_id', isEqualTo: uid).get();
-      for (final doc in reviewsSnap.docs) batch.delete(doc.reference);
-
-      // Delete worker profile
-      batch.delete(db.collection('workers').doc(uid));
-      // Delete user document
-      batch.delete(db.collection('users').doc(uid));
-
-      await batch.commit();
       await FirebaseFunctions.instance.httpsCallable('deleteAccount').call();
+
+      try {
+        await FirebaseAuth.instance.signOut();
+      } catch (_) {}
 
       if (!context.mounted) return;
       navigator.pushNamedAndRemoveUntil('/', (route) => false);
     } catch (e) {
       if (!context.mounted) return;
-      scaffoldMessenger.showSnackBar(SnackBar(content: Text('Errore: $e'), backgroundColor: _red));
+      scaffoldMessenger.showSnackBar(
+        SnackBar(content: Text('Errore: $e'), backgroundColor: _red),
+      );
     }
   }
 
@@ -302,10 +286,18 @@ class SettingsWorker extends StatelessWidget {
                     _row(
                       icon: Icons.visibility_outlined,
                       label: 'Gestione privacy',
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (_) => const PrivacyPolicy()),
+                      ),
                     ),
                     _row(
                       icon: Icons.shield_outlined,
-                      label: 'Dati e consenso',
+                      label: 'Termini e Condizioni',
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (_) => const TermsAndCondition()),
+                      ),
                     ),
                   ]),
                   const SizedBox(height: 18),

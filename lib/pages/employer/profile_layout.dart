@@ -197,6 +197,9 @@ class ProfileLayout extends StatelessWidget {
   final List<String> tags;
   final List<Widget> sections;
 
+  /// Widget mostrati a destra, sulla stessa riga del titolo (es. tasto Segnala).
+  final List<Widget>? actions;
+
   const ProfileLayout({
     super.key,
     required this.title,
@@ -208,35 +211,54 @@ class ProfileLayout extends StatelessWidget {
     this.reviewsCount = 0,
     this.tags = const [],
     this.sections = const [],
+    this.actions,
   });
 
   Widget _topBar(BuildContext context) {
+    final hasActions = actions != null && actions!.isNotEmpty;
     return Container(
       width: double.infinity,
       color: kNavy,
       padding: const EdgeInsets.fromLTRB(8, 4, 8, 36),
       child: SafeArea(
         bottom: false,
-        child: Row(
-          children: [
-            IconButton(
-              onPressed: () => Navigator.pop(context),
-              icon: const Icon(Icons.chevron_left_rounded,
-                  color: Colors.white, size: 30),
-            ),
-            Expanded(
-              child: Text(
-                title,
-                textAlign: TextAlign.center,
-                style: GoogleFonts.montserrat(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                  color: Colors.white,
+        child: SizedBox(
+          height: 48,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 100),
+                child: Text(
+                  title,
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.montserrat(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    color: Colors.white,
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(width: 48),
-          ],
+              Align(
+                alignment: Alignment.centerLeft,
+                child: IconButton(
+                  onPressed: () => Navigator.pop(context),
+                  icon: const Icon(Icons.chevron_left_rounded,
+                      color: Colors.white, size: 30),
+                ),
+              ),
+              if (hasActions)
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: actions!,
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );

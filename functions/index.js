@@ -8,12 +8,59 @@ const { recalculateTrustScore } = require("./trust_score");
 
 admin.initializeApp();
 
+// Cancella tutti i documenti che soddisfano una query
+async function deleteByQuery(query) {
+  const writer = admin.firestore().bulkWriter();
+  const snap = await query.get();
+  snap.docs.forEach((d) => writer.delete(d.ref));
+  await writer.close();
+}
+
 exports.deleteAccount = onCall(async (request) => {
   if (!request.auth) {
     throw new HttpsError("unauthenticated", "Authentication required.");
   }
+  const uid = request.auth.uid;
+  const db = admin.firestore();
 
-  await admin.auth().deleteUser(request.auth.uid);
+  const userDoc = await db.doc(`users/${uid}`).get();
+  const role = userDoc.get("role");
+
+  // 1. Chat con sottocollezione messages (vale per ogni ruolo)
+  const convs = await db.collection("conversations")
+    .where("participants", "array-contains", uid)
+    .get();
+  for (const c of convs.docs) {
+    await db.recursiveDelete(c.ref);
+  }
+
+  // 2. Notifiche dell'utente
+  await deleteByQuery(db.collection("notifications").where("user_id", "==", uid));
+
+  if (role === "employer") {
+    // 3a. Job pubblicati e dati collegati
+    const jobs = await db.collection("jobs").where("employer_id", "==", uid).get();
+    for (const job of jobs.docs) {
+      for (const col of ["job_matches", "proposals", "engagements"]) {
+        await deleteByQuery(db.collection(col).where("job_id", "==", job.id));
+      }
+      await job.ref.delete();
+    }
+    await db.doc(`employers/${uid}`).delete();
+  } else {
+    // 3b. Dati del worker (controlla i nomi dei campi)
+    await deleteByQuery(db.collection("service_cards").where("worker_id", "==", uid));
+    for (const col of ["job_matches", "proposals", "engagements"]) {
+      await deleteByQuery(db.collection(col).where("worker_id", "==", uid));
+    }
+    await db.doc(`workers/${uid}`).delete();
+  }
+
+  // 4. Documento utente
+  await db.doc(`users/${uid}`).delete();
+
+  // 5. Account Authentication, sempre per ultimo
+  await admin.auth().deleteUser(uid);
   return { success: true };
 });
 
@@ -105,6 +152,44 @@ exports.notifyMatch = onDocumentCreated("job_matches/{id}", async (event) => {
   });
 });
 
+exports.createEngagementsOnAssign = onDocumentWritten(
+  "jobs/{jobId}",
+  async (event) => {
+    const job = event.data?.after?.data();
+    if (!job) return; // job eliminato
+
+    const db = admin.firestore();
+    const jobId = event.params.jobId;
+    const ids = Array.isArray(job.assigned_worker_ids)
+      ? job.assigned_worker_ids
+      : job.assigned_worker_id ? [job.assigned_worker_id] : [];
+
+    const jobStatus = String(job.status || "").toLowerCase();
+    const closed = ["completed", "cancelled", "closed"].includes(jobStatus);
+
+    for (const workerId of ids) {
+      const ref = db.doc(`engagements/${jobId}_${workerId}`);
+      const snap = await ref.get();
+
+      if (!snap.exists) {
+        const w = await db.doc(`users/${workerId}`).get();
+        await ref.set({
+          job_id: jobId,
+          employer_id: job.employer_id || "",
+          worker_id: workerId,
+          worker_name: `${w.get("first_name") || ""} ${w.get("last_name") || ""}`.trim(),
+          job_title: job.title || "",
+          date: job.date || null,
+          status: closed ? jobStatus : "active",
+          created_at: admin.firestore.FieldValue.serverTimestamp(),
+        });
+      } else if (closed && snap.get("status") !== jobStatus) {
+        await ref.update({ status: jobStatus });
+      }
+    }
+  }
+);
+
 async function updateTrustScoreFromEvent(event) {
   const before = event.data?.before?.data() || {};
   const after = event.data?.after?.data() || {};
@@ -145,6 +230,12 @@ async function updateTrustScoreFromEvent(event) {
   const employerId = event.params.employerId ||
     after.employer_id ||
     before.employer_id;
+  if (!employerId) return;
+
+  // Evita di ricreare il profilo di un account appena eliminato
+  const employerDoc = await admin.firestore().doc(`employers/${employerId}`).get();
+  if (!employerDoc.exists) return;
+
   await recalculateTrustScore(employerId);
 }
 

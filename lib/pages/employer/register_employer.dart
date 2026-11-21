@@ -1,7 +1,9 @@
-﻿
-import 'package:firebase_auth/firebase_auth.dart';
+﻿import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:r8ed/pages/privacy_policy.dart';
+import 'package:r8ed/pages/terms_and_condition.dart';
+import 'package:r8ed/services/consent_service.dart';
 import 'package:r8ed/widgets/authService.dart';
 import 'package:google_places_autocomplete_text_field/google_places_autocomplete_text_field.dart';
 
@@ -39,6 +41,7 @@ class _RegisterEmployerState extends State<RegisterEmployer> {
   bool _anonymous = false;
   bool _obscure = true;
   bool _loading = false;
+  bool _acceptedTerms = false;
 
   static const _bg = Color(0xFFF4F5F8);
   static const _navy = Color(0xFF0B1A3A);
@@ -321,6 +324,11 @@ class _RegisterEmployerState extends State<RegisterEmployer> {
       return;
     }
 
+    if (!_acceptedTerms) {
+      _showError('Accetta Termini e Condizioni e Privacy Policy per continuare');
+      return;
+    }
+
     if (_googlePlacesApiKey.isEmpty) {
       _showError('Configurazione Google Places mancante');
       return;
@@ -341,6 +349,8 @@ class _RegisterEmployerState extends State<RegisterEmployer> {
         phone: _phoneController.text.trim(),
         birthDate: _birthDate!,
       );
+
+      await ConsentService.record(role: 'employer');
 
       await FirebaseAuth.instance.signOut();
 
@@ -546,6 +556,71 @@ class _RegisterEmployerState extends State<RegisterEmployer> {
     );
   }
 
+  Widget _termsCheckbox() {
+    final base = GoogleFonts.montserrat(
+      fontSize: 12,
+      height: 1.4,
+      color: _grey,
+    );
+    final link = base.copyWith(
+      color: _navy,
+      fontWeight: FontWeight.w700,
+      decoration: TextDecoration.underline,
+    );
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          width: 24,
+          height: 24,
+          child: Checkbox(
+            value: _acceptedTerms,
+            onChanged: (value) {
+              setState(() => _acceptedTerms = value ?? false);
+            },
+            activeColor: _navy,
+            checkColor: Colors.white,
+            side: const BorderSide(color: _grey, width: 1.5),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(5),
+            ),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.only(top: 3),
+            child: Wrap(
+              children: [
+                Text('Ho letto e accetto i ', style: base),
+                GestureDetector(
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const TermsAndCondition(),
+                    ),
+                  ),
+                  child: Text('Termini e Condizioni', style: link),
+                ),
+                Text(' e la ', style: base),
+                GestureDetector(
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const PrivacyPolicy(),
+                    ),
+                  ),
+                  child: Text('Privacy Policy', style: link),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -595,7 +670,6 @@ class _RegisterEmployerState extends State<RegisterEmployer> {
               ),
               const SizedBox(height: 22),
 
-              // ACCOUNT
               _card(
                 icon: Icons.mail_outline_rounded,
                 title: 'Account',
@@ -618,7 +692,6 @@ class _RegisterEmployerState extends State<RegisterEmployer> {
 
               const SizedBox(height: 16),
 
-              // DATI AZIENDA
               _card(
                 icon: Icons.apartment_rounded,
                 title: 'Dati Azienda',
@@ -646,7 +719,6 @@ class _RegisterEmployerState extends State<RegisterEmployer> {
 
               const SizedBox(height: 16),
 
-              // DATI DATORE DI LAVORO
               _card(
                 icon: Icons.person_outline_rounded,
                 title: 'Dati del datore di lavoro',
@@ -688,9 +760,12 @@ class _RegisterEmployerState extends State<RegisterEmployer> {
                 ],
               ),
 
-              const SizedBox(height: 22),
+              const SizedBox(height: 20),
 
-              // REGISTRAZIONE
+              _termsCheckbox(),
+
+              const SizedBox(height: 20),
+
               SizedBox(
                 width: double.infinity,
                 height: 56,
