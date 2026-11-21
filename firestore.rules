@@ -67,6 +67,14 @@ service cloud.firestore {
         && request.resource.data.x25519.size() <= 64;
     }
 
+    // Se il campo "phone" viene modificato deve essere una stringa breve.
+    function isValidPhoneChange() {
+      return !request.resource.data.diff(resource.data).affectedKeys()
+          .hasAny(['phone'])
+        || (request.resource.data.phone is string
+          && request.resource.data.phone.size() <= 32);
+    }
+
     match /roles/{roleId} {
        allow read: if true;
        allow write: if false;
@@ -83,7 +91,8 @@ service cloud.firestore {
       allow create: if isOwner(uid);
       allow update: if isOwner(uid)
         && request.resource.data.diff(resource.data).affectedKeys()
-          .hasOnly(['fcm_tokens']);
+          .hasOnly(['fcm_tokens', 'phone'])
+        && isValidPhoneChange();
       allow delete: if isOwner(uid);
     }
 
@@ -251,6 +260,22 @@ service cloud.firestore {
           ).data.participants;
         allow update, delete: if false;
       }
+    }
+
+    match /reports/{reportId} {
+      allow create: if request.auth != null
+        && request.resource.data.reporterId == request.auth.uid
+        && request.resource.data.targetType in [
+          'worker',
+          'employer',
+          'employer_person',
+          'review'
+        ]
+        && request.resource.data.status == 'open'
+        && request.resource.data.reason is string
+        && request.resource.data.details is string;
+
+      allow read, update, delete: if false;
     }
   }
 }

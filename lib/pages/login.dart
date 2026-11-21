@@ -2,6 +2,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:r8ed/pages/reset_password.dart';
 import 'package:r8ed/widgets/authService.dart';
 import 'employer/home_employer.dart';
 import 'worker/home_worker.dart';
@@ -90,21 +91,15 @@ class _LoginState extends State<Login> {
     }
   }
 
-  Future<void> _resetPassword() async {
+  void _resetPassword() {
     FocusScope.of(context).unfocus();
-    final email = _emailController.text.trim();
-    if (email.isEmpty) {
-      _showMessage('Inserisci la tua email');
-      return;
-    }
-    try {
-      await AuthService().resetPassword(email);
-      if (!mounted) return;
-      _showMessage('Ti abbiamo inviato un\'email per reimpostare la password');
-    } catch (e) {
-      if (!mounted) return;
-      _showMessage(AuthService.errorMessage(e));
-    }
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => ResetPassword(
+          initialEmail: _emailController.text.trim(),
+        ),
+      ),
+    );
   }
 
   Widget _logo() {

@@ -194,10 +194,10 @@ class ProfilePersonEmployer extends StatelessWidget {
   }
 
   Widget _identityCard(
-    Map<String, dynamic> data, {
-    double? reviewRating,
-    int? reviewCount,
-  }) {
+      Map<String, dynamic> data, {
+        double? reviewRating,
+        int? reviewCount,
+      }) {
     final first = (data['first_name'] as String?)?.trim() ?? '';
     final last = (data['last_name'] as String?)?.trim() ?? '';
     final city = (data['city'] as String?)?.trim() ?? '';
@@ -419,7 +419,10 @@ class ProfilePersonEmployer extends StatelessWidget {
 
   Widget _dataSection(Map<String, dynamic> data) {
     final email = FirebaseAuth.instance.currentUser?.email ?? '';
-    final phone = _text(data, ['phone', 'phone_number']);
+    final storedPhone = _text(data, ['phone', 'phone_number', 'telefono']);
+    final phone = storedPhone.isNotEmpty
+        ? storedPhone
+        : (FirebaseAuth.instance.currentUser?.phoneNumber ?? '');
     final city = _text(data, ['city']);
     final roles = _strings(data, 'roles').join(' · ');
 
@@ -605,15 +608,15 @@ class ProfilePersonEmployer extends StatelessWidget {
             stream: _reviewsStream(),
             builder: (context, reviewsSnapshot) {
               final storedReviews = reviewsSnapshot.data?.docs
-                      .map((doc) => doc.data())
-                      .toList() ??
+                  .map((doc) => doc.data())
+                  .toList() ??
                   <Map<String, dynamic>>[];
               final reviews = storedReviews.isEmpty
                   ? _maps(data, 'reviews')
                   : storedReviews;
               final scores = reviews
                   .map((review) =>
-                      (review['score'] ?? review['rating']) as num?)
+              (review['score'] ?? review['rating']) as num?)
                   .whereType<num>()
                   .map((score) => score.toDouble())
                   .toList();

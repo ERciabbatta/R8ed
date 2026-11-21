@@ -9,6 +9,76 @@ import 'package:r8ed/widgets/job_status.dart';
 import 'package:r8ed/widgets/report_button.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+/// Card con il numero di telefono (si tocca per chiamare).
+class _PhoneCard extends StatelessWidget {
+  final String phone;
+  final String label;
+
+  const _PhoneCard({required this.phone}) : label = 'Telefono';
+
+  Future<void> _call(BuildContext context) async {
+    final cleaned = phone.replaceAll(RegExp(r'[^0-9+]'), '');
+    final uri = Uri.parse('tel:$cleaned');
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      if (!await launchUrl(uri)) {
+        messenger.showSnackBar(
+          const SnackBar(content: Text('Impossibile avviare la chiamata')),
+        );
+      }
+    } catch (_) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Impossibile avviare la chiamata')),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ProfileCard(
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: () => _call(context),
+        child: Row(
+          children: [
+            Container(
+              width: 38,
+              height: 38,
+              decoration: BoxDecoration(
+                color: kChip,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: const Icon(Icons.phone_outlined, color: kNavy, size: 20),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    label,
+                    style: GoogleFonts.montserrat(fontSize: 9, color: kGrey),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    phone,
+                    style: GoogleFonts.montserrat(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: kNavy,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const Icon(Icons.call_outlined, color: kGold, size: 20),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class EmployerProfileViewer extends StatelessWidget {
   final String employerId;
 
@@ -54,6 +124,12 @@ class EmployerProfileViewer extends StatelessWidget {
                   ['company_name', 'business_name', 'company', 'name'],
                   'Azienda',
                 );
+                final phone = firstText(employer, [
+                  'company_phone',
+                  'phone',
+                  'phone_number',
+                  'telefono',
+                ]);
                 final rating =
                     (employer['rating_average'] as num?)?.toDouble() ?? computed;
                 final count =
@@ -81,6 +157,7 @@ class EmployerProfileViewer extends StatelessWidget {
                     'Trust score ${((employer['trust_score'] as num?) ?? 0).clamp(0, 100).toInt()}/100',
                   ],
                   sections: [
+                    if (phone.isNotEmpty) _PhoneCard(phone: phone),
                     _JobsSection(jobs: jobs),
                     _ReviewsSection(
                       reviews: reviews,
@@ -237,6 +314,8 @@ class WorkerProfileViewer extends StatelessWidget {
                 final first = firstText(user, ['first_name']);
                 final last = firstText(user, ['last_name']);
                 final name = '$first $last'.trim();
+                final phone =
+                firstText(user, ['phone', 'phone_number', 'telefono']);
                 final cards = (cardsSnap.data?.docs ?? [])
                     .map((d) => d.data())
                     .where((card) => card['active'] != false)
@@ -283,6 +362,7 @@ class WorkerProfileViewer extends StatelessWidget {
                   reviewsCount: count,
                   tags: _strings(user, 'tags'),
                   sections: [
+                    if (phone.isNotEmpty) _PhoneCard(phone: phone),
                     _ServiceCardsSection(
                       cards: cards,
                       workerName: name.isEmpty ? 'Worker' : name,
@@ -869,7 +949,7 @@ class EmployerPersonViewer extends StatelessWidget {
                 final fullName = '$firstName $lastName'.trim();
                 final displayName =
                 fullName.isEmpty ? 'Datore di lavoro' : fullName;
-                final phone = pick(['phone', 'phone_number']);
+                final phone = pick(['phone', 'phone_number', 'telefono']);
                 final email = pick(['email']);
                 final city = pick(['city']);
                 final bio = firstText(user, ['bio', 'description']);

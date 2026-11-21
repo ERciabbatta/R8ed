@@ -28,6 +28,7 @@ class _RegisterEmployerState extends State<RegisterEmployer> {
   final _birthController = TextEditingController();
   final _phoneController = TextEditingController();
   final _companyController = TextEditingController();
+  final _companyPhoneController = TextEditingController();
   final _vatController = TextEditingController();
   final _addressController = TextEditingController();
 
@@ -75,6 +76,7 @@ class _RegisterEmployerState extends State<RegisterEmployer> {
     _birthController.dispose();
     _phoneController.dispose();
     _companyController.dispose();
+    _companyPhoneController.dispose();
     _vatController.dispose();
     _addressController.dispose();
 
@@ -278,6 +280,7 @@ class _RegisterEmployerState extends State<RegisterEmployer> {
     final email = _emailController.text.trim();
     final password = _passwordController.text;
     final company = _companyController.text.trim();
+    final companyPhone = _companyPhoneController.text.trim();
     final vat = _vatController.text.trim();
     final address = _addressController.text.trim();
 
@@ -288,6 +291,11 @@ class _RegisterEmployerState extends State<RegisterEmployer> {
 
     if (company.isEmpty || vat.isEmpty || address.isEmpty) {
       _showError('Compila tutti i campi');
+      return;
+    }
+
+    if (companyPhone.isEmpty) {
+      _showError('Inserisci il numero di telefono dell\'azienda');
       return;
     }
 
@@ -341,6 +349,7 @@ class _RegisterEmployerState extends State<RegisterEmployer> {
         email: email,
         password: password,
         company: company,
+        companyPhone: companyPhone,
         vatNumber: vat,
         address: _selectedAddress!,
         anonymous: _anonymous,
@@ -709,6 +718,13 @@ class _RegisterEmployerState extends State<RegisterEmployer> {
                     icon: Icons.description_outlined,
                     controller: _vatController,
                     textCapitalization: TextCapitalization.characters,
+                  ),
+                  const SizedBox(height: 12),
+                  _field(
+                    hint: 'Telefono azienda',
+                    icon: Icons.phone_in_talk_outlined,
+                    controller: _companyPhoneController,
+                    keyboardType: TextInputType.phone,
                   ),
                   const SizedBox(height: 12),
                   _addressField(),

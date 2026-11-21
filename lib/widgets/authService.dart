@@ -83,6 +83,7 @@ class AuthService {
     required String email,
     required String password,
     required String company,
+    required String companyPhone,
     required String vatNumber,
     required String address,
     bool anonymous = false,
@@ -116,6 +117,7 @@ class AuthService {
         );
         tx.set(_db.doc('employers/$uid'), {
           'company': company.trim(),
+          'company_phone': companyPhone.trim(),
           'vat_number': vat,
           'address': address.trim(),
           'anonymous': anonymous,

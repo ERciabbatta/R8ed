@@ -39,6 +39,45 @@ class _ProfileCompanyEmployerState extends State<ProfileCompanyEmployer> {
   Map<String, dynamic> _review(Map<String, dynamic> r) =>
       normalizeReview(r);
 
+  Widget _contactSection(String phone) {
+    return ProfileCard(
+      child: Row(
+        children: [
+          Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              color: kChip,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: const Icon(Icons.phone_outlined, color: kNavy, size: 20),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Telefono',
+                  style: GoogleFonts.montserrat(fontSize: 9, color: kGrey),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  phone,
+                  style: GoogleFonts.montserrat(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: kNavy,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _jobCard(Map<String, dynamic> job) {
     final open = _isOpen(job);
     final title = firstText(job, ['title', 'role'], 'Job');
@@ -255,6 +294,13 @@ class _ProfileCompanyEmployerState extends State<ProfileCompanyEmployer> {
                     emp, ['company_name', 'business_name', 'company', 'name']);
                 final trust = (emp['trust_score'] as num?)?.clamp(0, 100) ?? 0;
 
+                final phone = firstText(emp, [
+                  'company_phone',
+                  'phone',
+                  'phone_number',
+                  'telefono',
+                ]);
+
                 return ProfileLayout(
                   title: 'Profilo azienda',
                   name: company,
@@ -268,6 +314,7 @@ class _ProfileCompanyEmployerState extends State<ProfileCompanyEmployer> {
                     'Trust score ${trust.toInt()}/100',
                   ],
                   sections: [
+                    if (phone.isNotEmpty) _contactSection(phone),
                     _jobsSection(jobs),
                     _reviewsSection(reviews),
                     ProfileOutlinedButton(

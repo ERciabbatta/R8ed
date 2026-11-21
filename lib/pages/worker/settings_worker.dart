@@ -2,7 +2,9 @@ import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:r8ed/pages/contacts_details.dart';
 import 'package:r8ed/pages/privacy_policy.dart';
+import 'package:r8ed/pages/reset_password.dart';
 import '../../widgets/logout_widget.dart';
 import '../../widgets/my_qr_code_page.dart';
 import 'package:r8ed/pages/terms_and_condition.dart';
@@ -253,6 +255,12 @@ class SettingsWorker extends StatelessWidget {
                     _row(
                       icon: Icons.phone_outlined,
                       label: 'Dati di contatto',
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const ContactDetailsPage(),
+                        ),
+                      ),
                     ),
                     _row(
                       icon: Icons.home_outlined,
@@ -266,8 +274,12 @@ class SettingsWorker extends StatelessWidget {
                   _sectionTitle('Sicurezza e password'),
                   _group([
                     _row(
-                      icon: Icons.lock_outline_rounded,
-                      label: 'Reimposta Password',
+                        icon: Icons.lock_outline_rounded,
+                        label: 'Reimposta Password',
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (_) => const ResetPassword()),
+                        )
                     ),
                   ]),
                   _sectionTitle('Notifiche'),
