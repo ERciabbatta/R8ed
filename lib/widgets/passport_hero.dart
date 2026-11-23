@@ -1,293 +1,310 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+/// Illustrazione "Passaporto delle Stelle": passaporto inclinato davanti a un
+/// globo con orbite dorate, archi tratteggiati e stelline. Disegnata con
+/// CustomPainter, quindi vettoriale e senza asset esterni.
 class PassportHero extends StatelessWidget {
   const PassportHero({super.key});
-
-  static const _gold = Color(0xFFE6B84E);
-  static const _goldLight = Color(0xFFF3D585);
-  static const _cover = Color(0xFF14284F);
 
   @override
   Widget build(BuildContext context) {
     return FittedBox(
       fit: BoxFit.contain,
       child: SizedBox(
-        width: 300,
-        height: 300,
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-            CustomPaint(size: const Size(300, 300), painter: GlobePainter()),
-            CustomPaint(size: const Size(300, 300), painter: OrbitPainter()),
-            Transform.rotate(angle: -0.12, child: _passport()),
-            CustomPaint(size: const Size(300, 300), painter: OrbitFrontPainter()),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _passport() {
-    return Container(
-      width: 170,
-      height: 220,
-      decoration: BoxDecoration(
-        color: _cover,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFF2A4278), width: 1.5),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x66000000),
-            blurRadius: 24,
-            offset: Offset(0, 12),
-          ),
-        ],
-      ),
-      child: Column(
-        children: [
-          const SizedBox(height: 30),
-          Text(
-            'R8ed',
-            style: GoogleFonts.montserrat(
-              fontSize: 26,
-              fontWeight: FontWeight.w800,
-              color: _goldLight,
-            ),
-          ),
-          const SizedBox(height: 10),
-          Text(
-            'PASSAPORTO\nDELLE STELLE',
-            textAlign: TextAlign.center,
-            style: GoogleFonts.montserrat(
-              fontSize: 10,
-              height: 1.4,
-              fontWeight: FontWeight.w600,
-              letterSpacing: 1.5,
-              color: _gold,
-            ),
-          ),
-          const Spacer(),
-          CustomPaint(size: const Size(60, 60), painter: StarPainter()),
-          const SizedBox(height: 28),
-        ],
+        width: _PassportPainter.w,
+        height: _PassportPainter.h,
+        child: CustomPaint(painter: _PassportPainter()),
       ),
     );
   }
 }
 
-class GlobePainter extends CustomPainter {
+class _PassportPainter extends CustomPainter {
+  static const double w = 740;
+  static const double h = 650;
+
+  static const _gold = Color(0xFFFFBB00);
+  static const _blue = Color(0xFF3B8EDB);
+  static const _globeLight = Color(0xFF3D9BEB);
+  static const _globeDark = Color(0xFF2F7FCB);
+  static const _land = Color(0xFF2B6CB0);
+
   @override
   void paint(Canvas canvas, Size size) {
-    final c = size.center(Offset.zero);
-    final r = size.width * 0.42;
+    canvas.scale(size.width / w, size.height / h);
 
-    final fill = Paint()
-      ..shader = const RadialGradient(
-        colors: [
-          Color(0x331F3D7A),
-          Color(0x00102450),
-        ],
-      ).createShader(Rect.fromCircle(center: c, radius: r));
-
-    canvas.drawCircle(c, r, fill);
-
-    final line = Paint()
-      ..color = const Color(0x221F6FCC)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1;
-
-    canvas.drawCircle(c, r, line);
-
-    canvas.drawOval(
-      Rect.fromCenter(center: c, width: r * 1.2, height: r * 2),
-      line,
-    );
-
-    canvas.drawOval(
-      Rect.fromCenter(center: c, width: r * 0.5, height: r * 2),
-      line,
-    );
-
-    canvas.drawLine(
-      Offset(c.dx - r, c.dy),
-      Offset(c.dx + r, c.dy),
-      line,
-    );
+    _dashedArcs(canvas);
+    _globe(canvas);
+    _rings(canvas);
+    _passport(canvas);
+    _outerSparkles(canvas);
   }
 
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
-}
-
-class OrbitPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final c = size.center(Offset.zero);
-
-    canvas.save();
-    canvas.translate(c.dx, c.dy);
-    canvas.rotate(-0.38);
-
-    final rect = Rect.fromCenter(
-      center: Offset.zero,
-      width: size.width * 1.05,
-      height: size.height * 0.36,
-    );
-
-    final glow = Paint()
+  // ---------------------------------------------------------------- archi
+  void _dashedArcs(Canvas canvas) {
+    final paint = Paint()
+      ..color = _blue
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 6
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6)
-      ..shader = const SweepGradient(
-        colors: [
-          Color(0x00E6B84E),
-          Color(0x88E6B84E),
-          Color(0xFFF3D585),
-          Color(0x00E6B84E),
-        ],
-        stops: [0.0, 0.45, 0.75, 1.0],
-      ).createShader(rect);
+      ..strokeWidth = 5
+      ..strokeCap = StrokeCap.round;
 
-    canvas.drawOval(rect, glow);
+    const center = Offset(420, 320);
+    const r = 300.0;
+    final rect = Rect.fromCircle(center: center, radius: r);
 
-    final stroke = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2
-      ..shader = const SweepGradient(
-        colors: [
-          Color(0x00E6B84E),
-          Color(0xAAE6B84E),
-          Color(0xFFFFE9A8),
-          Color(0x00E6B84E),
-        ],
-        stops: [0.0, 0.45, 0.75, 1.0],
-      ).createShader(rect);
+    double rad(double deg) => deg * math.pi / 180;
 
-    canvas.drawOval(rect, stroke);
-
-    final tip = Offset(rect.width / 2, 0);
-
-    canvas.drawCircle(
-      tip,
-      2.5,
-      Paint()..color = const Color(0xFFFFF2C4),
-    );
-
-    canvas.restore();
+    _drawDashed(canvas, Path()..addArc(rect, rad(-125), rad(50)), paint);
+    _drawDashed(canvas, Path()..addArc(rect, rad(55), rad(50)), paint);
   }
 
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
-}
-
-class OrbitFrontPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final c = size.center(Offset.zero);
-
-    canvas.save();
-    canvas.translate(c.dx, c.dy);
-    canvas.rotate(-0.38);
-
-    final rect = Rect.fromCenter(
-      center: Offset.zero,
-      width: size.width * 1.05,
-      height: size.height * 0.36,
-    );
-
-    final glow = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 6
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6)
-      ..shader = const SweepGradient(
-        colors: [
-          Color(0x00E6B84E),
-          Color(0x88E6B84E),
-          Color(0xFFF3D585),
-          Color(0x00E6B84E),
-        ],
-        stops: [0.0, 0.45, 0.75, 1.0],
-      ).createShader(rect);
-
-    canvas.drawArc(rect, 0, math.pi, false, glow);
-
-    final stroke = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2
-      ..shader = const SweepGradient(
-        colors: [
-          Color(0x00E6B84E),
-          Color(0xAAE6B84E),
-          Color(0xFFFFE9A8),
-          Color(0x00E6B84E),
-        ],
-        stops: [0.0, 0.45, 0.75, 1.0],
-      ).createShader(rect);
-
-    canvas.drawArc(rect, 0, math.pi, false, stroke);
-
-    final tip = Offset(rect.width / 2, 0);
-
-    canvas.drawCircle(
-      tip,
-      2.5,
-      Paint()..color = const Color(0xFFFFF2C4),
-    );
-
-    canvas.restore();
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
-}
-
-class StarPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final c = size.center(Offset.zero);
-    final outer = size.width / 2;
-    final inner = outer * 0.48;
-    final path = Path();
-
-    for (var i = 0; i < 10; i++) {
-      final r = i.isEven ? outer : inner;
-      final a = -math.pi / 2 + i * math.pi / 5;
-
-      final p = Offset(
-        c.dx + r * math.cos(a),
-        c.dy + r * math.sin(a),
-      );
-
-      if (i == 0) {
-        path.moveTo(p.dx, p.dy);
-      } else {
-        path.lineTo(p.dx, p.dy);
+  void _drawDashed(Canvas canvas, Path path, Paint paint,
+      {double dash = 16, double gap = 14}) {
+    for (final metric in path.computeMetrics()) {
+      double d = 0;
+      while (d < metric.length) {
+        final end = math.min(d + dash, metric.length);
+        canvas.drawPath(metric.extractPath(d, end), paint);
+        d += dash + gap;
       }
     }
+  }
 
-    path.close();
+  // ---------------------------------------------------------------- globo
+  void _globe(Canvas canvas) {
+    const c = Offset(457, 275);
+    const r = 212.0;
 
+    canvas.save();
+    canvas.clipPath(Path()..addOval(Rect.fromCircle(center: c, radius: r)));
+
+    canvas.drawCircle(c, r, Paint()..color = _globeDark);
+    final light = Offset(c.dx - 24, c.dy);
+    canvas.drawCircle(light, r, Paint()..color = _globeLight);
+
+    canvas.clipPath(Path()..addOval(Rect.fromCircle(center: light, radius: r)));
+    final land = Paint()..color = _land;
+
+    // Nord America (in alto a sinistra)
+    canvas.drawPath(
+      Path()
+        ..moveTo(335, 105)
+        ..quadraticBezierTo(380, 70, 440, 78)
+        ..quadraticBezierTo(505, 90, 500, 110)
+        ..quadraticBezierTo(470, 135, 440, 150)
+        ..quadraticBezierTo(400, 175, 375, 165)
+        ..quadraticBezierTo(340, 145, 335, 105)
+        ..close(),
+      land,
+    );
+
+    // Europa
+    canvas.drawPath(
+      Path()
+        ..moveTo(420, 145)
+        ..quadraticBezierTo(450, 115, 490, 122)
+        ..quadraticBezierTo(540, 118, 575, 135)
+        ..quadraticBezierTo(610, 150, 595, 175)
+        ..quadraticBezierTo(580, 205, 535, 215)
+        ..quadraticBezierTo(490, 222, 465, 200)
+        ..quadraticBezierTo(430, 185, 420, 145)
+        ..close(),
+      land,
+    );
+
+    // Africa
+    canvas.drawPath(
+      Path()
+        ..moveTo(468, 268)
+        ..quadraticBezierTo(510, 235, 560, 238)
+        ..quadraticBezierTo(620, 250, 650, 295)
+        ..quadraticBezierTo(645, 335, 615, 365)
+        ..quadraticBezierTo(595, 395, 560, 412)
+        ..quadraticBezierTo(530, 400, 525, 350)
+        ..quadraticBezierTo(515, 310, 480, 300)
+        ..close(),
+      land,
+    );
+
+    canvas.restore();
+  }
+
+  // ---------------------------------------------------------------- orbite
+  void _rings(Canvas canvas) {
     final paint = Paint()
-      ..shader = const LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [
-          Color(0xFFFFE9A8),
-          Color(0xFFD9A441),
-        ],
-      ).createShader(Offset.zero & size);
-
-    canvas.drawPath(path, paint);
-
-    final edge = Paint()
+      ..color = _gold
       ..style = PaintingStyle.stroke
-      ..strokeJoin = StrokeJoin.round
-      ..strokeWidth = 2
-      ..color = const Color(0xFFB88628);
+      ..strokeWidth = 6;
 
-    canvas.drawPath(path, edge);
+    void ellipse(Offset c, double rx, double ry, double angle) {
+      canvas.save();
+      canvas.translate(c.dx, c.dy);
+      canvas.rotate(angle);
+      canvas.drawOval(
+          Rect.fromCenter(center: Offset.zero, width: rx * 2, height: ry * 2),
+          paint);
+      canvas.restore();
+    }
+
+    // sale verso destra
+    ellipse(const Offset(370, 310), 385, 100, -0.52);
+    // scende verso destra
+    ellipse(const Offset(447, 250), 345, 82, 0.69);
+  }
+
+  // ------------------------------------------------------------- passaporto
+  void _passport(Canvas canvas) {
+    const pw = 330.0;
+    const ph = 467.0;
+    const radius = Radius.circular(16);
+
+    canvas.save();
+    canvas.translate(25, 190);
+    canvas.rotate(-0.251);
+
+    final cover = RRect.fromRectAndRadius(const Rect.fromLTWH(0, 0, pw, ph), radius);
+
+    // pagine / spessore sul lato destro
+    canvas.drawRRect(
+      cover.shift(const Offset(12, 4)),
+      Paint()..color = const Color(0xFF0F244D),
+    );
+    canvas.drawRRect(
+      cover.shift(const Offset(7, 2)),
+      Paint()..color = Colors.white,
+    );
+
+    // copertina
+    canvas.drawRRect(
+      cover,
+      Paint()
+        ..shader = ui.Gradient.linear(
+          const Offset(0, 0),
+          const Offset(pw, ph),
+          const [Color(0xFF213F74), Color(0xFF182F5C)],
+        ),
+    );
+
+    // bordo sottile
+    canvas.drawRRect(
+      cover,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2
+        ..color = const Color(0xFF2B4B85),
+    );
+
+    // titolo
+    final tp = TextPainter(
+      textAlign: TextAlign.center,
+      textDirection: TextDirection.ltr,
+      text: TextSpan(
+        text: 'PASSAPORTO\nDELLE STELLE',
+        style: GoogleFonts.inter(
+          fontSize: 31,
+          height: 1.15,
+          fontWeight: FontWeight.w800,
+          color: Colors.white,
+        ),
+      ),
+    )..layout(minWidth: pw);
+    tp.paint(canvas, const Offset(0, 52));
+
+    // emblema globo
+    _emblem(canvas, const Offset(171, 250), 85);
+
+    // chip
+    final chip = RRect.fromRectAndRadius(
+      Rect.fromCenter(center: const Offset(175, 404), width: 62, height: 42),
+      const Radius.circular(9),
+    );
+    canvas.drawRRect(chip, Paint()..color = _gold);
+    canvas.drawCircle(
+      const Offset(175, 404),
+      9,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 4
+        ..color = const Color(0xFF1B2D50),
+    );
+    canvas.drawLine(
+      const Offset(144, 404),
+      const Offset(166, 404),
+      Paint()
+        ..strokeWidth = 4
+        ..color = const Color(0xFF1B2D50),
+    );
+    canvas.drawLine(
+      const Offset(184, 404),
+      const Offset(206, 404),
+      Paint()
+        ..strokeWidth = 4
+        ..color = const Color(0xFF1B2D50),
+    );
+
+    // stelline sulla copertina
+    _sparkle(canvas, const Offset(257, 178), 15, _gold);
+    _sparkle(canvas, const Offset(226, 156), 8, _gold);
+    _sparkle(canvas, const Offset(86, 328), 16, _gold);
+
+    canvas.restore();
+  }
+
+  void _emblem(Canvas canvas, Offset c, double r) {
+    final p = Paint()
+      ..color = _blue
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 6
+      ..strokeCap = StrokeCap.round;
+
+    canvas.drawCircle(c, r, p);
+
+    // meridiano ellittico + asse verticale
+    canvas.drawOval(Rect.fromCenter(center: c, width: r * 0.95, height: r * 2), p);
+    canvas.drawLine(Offset(c.dx, c.dy - r), Offset(c.dx, c.dy + r), p);
+
+    // equatore
+    canvas.drawLine(Offset(c.dx - r, c.dy), Offset(c.dx + r, c.dy), p);
+
+    // paralleli leggermente curvi
+    final dx = r * 0.86;
+    final dy = r * 0.5;
+    canvas.drawPath(
+      Path()
+        ..moveTo(c.dx - dx, c.dy - dy)
+        ..quadraticBezierTo(c.dx, c.dy - dy + 14, c.dx + dx, c.dy - dy),
+      p,
+    );
+    canvas.drawPath(
+      Path()
+        ..moveTo(c.dx - dx, c.dy + dy)
+        ..quadraticBezierTo(c.dx, c.dy + dy + 14, c.dx + dx, c.dy + dy),
+      p,
+    );
+  }
+
+  // ---------------------------------------------------------------- stelle
+  void _outerSparkles(Canvas canvas) {
+    _sparkle(canvas, const Offset(562, 35), 27, _gold);
+    _sparkle(canvas, const Offset(723, 203), 14, _gold);
+    _sparkle(canvas, const Offset(25, 402), 27, _gold);
+    _sparkle(canvas, const Offset(592, 505), 17, _gold);
+    _sparkle(canvas, const Offset(147, 100), 15, _blue);
+  }
+
+  void _sparkle(Canvas canvas, Offset c, double r, Color color) {
+    final path = Path()
+      ..moveTo(c.dx, c.dy - r)
+      ..quadraticBezierTo(c.dx, c.dy, c.dx + r, c.dy)
+      ..quadraticBezierTo(c.dx, c.dy, c.dx, c.dy + r)
+      ..quadraticBezierTo(c.dx, c.dy, c.dx - r, c.dy)
+      ..quadraticBezierTo(c.dx, c.dy, c.dx, c.dy - r)
+      ..close();
+    canvas.drawPath(path, Paint()..color = color);
   }
 
   @override

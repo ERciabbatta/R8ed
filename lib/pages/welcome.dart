@@ -5,9 +5,9 @@ import '../widgets/passport_hero.dart';
 class Welcome extends StatelessWidget {
   const Welcome({super.key});
 
-  static const _bg = Color(0xFF0B1A3A);
-  static const _gold = Color(0xFFE6B84E);
-  static const _muted = Color(0xFFB4BED3);
+  static const _bg = Color(0xFF0B1A3F);
+  static const _gold = Color(0xFFFFBB00);
+  static const _sheet = Color(0xFF12254F);
 
   @override
   Widget build(BuildContext context) {
@@ -18,16 +18,15 @@ class Welcome extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 24),
           child: Column(
             children: [
-              const SizedBox(height: 24),
+              const SizedBox(height: 32),
               _logo(),
-              const SizedBox(height: 8),
+              const SizedBox(height: 10),
               Text(
-                'TALENT MEETS OPPORTUNITY',
-                style: GoogleFonts.montserrat(
-                  fontSize: 9,
-                  fontWeight: FontWeight.w500,
-                  letterSpacing: 3,
-                  color: _muted,
+                'LAVORO ON-CALL SUBITO',
+                style: GoogleFonts.inter(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  color: Colors.white,
                 ),
               ),
               const Expanded(
@@ -35,82 +34,75 @@ class Welcome extends StatelessWidget {
                   child: PassportHero(),
                 ),
               ),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  'Il tuo Passaporto\ndelle Stelle',
-                  textAlign: TextAlign.left,
-                  style: GoogleFonts.montserrat(
-                    fontSize: 28,
-                    height: 1.2,
-                    fontWeight: FontWeight.w700,
-                    color: Colors.white,
+              Text(
+                'Il tuo passaporto\nper il lavoro on-call',
+                textAlign: TextAlign.center,
+                style: GoogleFonts.inter(
+                  fontSize: 30,
+                  height: 1.2,
+                  fontWeight: FontWeight.w800,
+                  color: Colors.white,
+                ),
+              ),
+              Text(
+                'Eventi e ospitalità\nin un click',
+                textAlign: TextAlign.center,
+                style: GoogleFonts.inter(
+                  fontSize: 30,
+                  height: 1.2,
+                  fontWeight: FontWeight.w800,
+                  color: _gold,
+                ),
+              ),
+              const SizedBox(height: 32),
+              SizedBox(
+                width: double.infinity,
+                height: 64,
+                child: ElevatedButton(
+                  onPressed: () => _showRoles(context),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: _gold,
+                    foregroundColor: _bg,
+                    elevation: 0,
+                    shadowColor: Colors.transparent,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                  ),
+                  child: Text(
+                    'Inizia ora',
+                    style: GoogleFonts.inter(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w800,
+                      color: _bg,
+                    ),
                   ),
                 ),
               ),
-              const SizedBox(height: 10),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  'Talenti, opportunità e persone\nche fanno grande l\'ospitalità.',
-                  style: GoogleFonts.montserrat(
-                    fontSize: 14,
-                    height: 1.4,
-                    color: _muted,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 24),
-              _roleButton(
-                context,
-                label: 'Lavoratore',
-                icon: Icons.person_outline_rounded,
-                background: _gold,
-                foreground: _bg,
-                route: '/register_worker',
-              ),
               const SizedBox(height: 12),
-              _roleButton(
-                context,
-                label: 'Datore di lavoro',
-                icon: Icons.apartment_rounded,
-                background: Colors.white,
-                foreground: _bg,
-                route: '/register_employer',
-              ),
-              const SizedBox(height: 12),
-              _roleButton(
-                context,
-                label: 'Cliente',
-                icon: Icons.groups_outlined,
-                background: const Color(0xFF1B2D50),
-                foreground: Colors.white,
-                route: '/register_client',
-              ),
-              const SizedBox(height: 8),
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Text(
                     'Hai già un account?',
-                    style: GoogleFonts.montserrat(
-                      fontSize: 13,
-                      color: _muted,
+                    style: GoogleFonts.inter(
+                      fontSize: 15,
+                      color: Colors.white,
                     ),
                   ),
                   TextButton(
                     onPressed: () => Navigator.pushNamed(context, '/login'),
                     style: TextButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
-                      minimumSize: const Size(0, 40),
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      minimumSize: const Size(0, 44),
                       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     ),
                     child: Text(
                       'Accedi',
-                      style: GoogleFonts.montserrat(
-                        fontSize: 13,
+                      style: GoogleFonts.inter(
+                        fontSize: 15,
                         fontWeight: FontWeight.w700,
-                        color: _gold,
+                        color: Colors.white,
                       ),
                     ),
                   ),
@@ -125,9 +117,10 @@ class Welcome extends StatelessWidget {
   }
 
   Widget _logo() {
-    final base = GoogleFonts.montserrat(
-      fontSize: 52,
+    final base = GoogleFonts.inter(
+      fontSize: 72,
       fontWeight: FontWeight.w800,
+      letterSpacing: -2,
       color: Colors.white,
       height: 1,
     );
@@ -144,8 +137,68 @@ class Welcome extends StatelessWidget {
     );
   }
 
+  /// "Inizia ora" apre la scelta del ruolo, così le tre registrazioni restano raggiungibili.
+  void _showRoles(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: _sheet,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                'Come vuoi iniziare?',
+                style: GoogleFonts.inter(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w800,
+                  color: Colors.white,
+                ),
+              ),
+              const SizedBox(height: 20),
+              _roleButton(
+                context,
+                sheetContext,
+                label: 'Lavoratore',
+                icon: Icons.person_outline_rounded,
+                background: _gold,
+                foreground: _bg,
+                route: '/register_worker',
+              ),
+              const SizedBox(height: 12),
+              _roleButton(
+                context,
+                sheetContext,
+                label: 'Datore di lavoro',
+                icon: Icons.apartment_rounded,
+                background: Colors.white,
+                foreground: _bg,
+                route: '/register_employer',
+              ),
+              const SizedBox(height: 12),
+              _roleButton(
+                context,
+                sheetContext,
+                label: 'Cliente',
+                icon: Icons.groups_outlined,
+                background: const Color(0xFF1B2D50),
+                foreground: Colors.white,
+                route: '/register_client',
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _roleButton(
-      BuildContext context, {
+      BuildContext context,
+      BuildContext sheetContext, {
         required String label,
         required IconData icon,
         required Color background,
@@ -156,7 +209,10 @@ class Welcome extends StatelessWidget {
       width: double.infinity,
       height: 56,
       child: ElevatedButton(
-        onPressed: () => Navigator.pushNamed(context, route),
+        onPressed: () {
+          Navigator.pop(sheetContext);
+          Navigator.pushNamed(context, route);
+        },
         style: ElevatedButton.styleFrom(
           backgroundColor: background,
           foregroundColor: foreground,
@@ -174,18 +230,14 @@ class Welcome extends StatelessWidget {
             Expanded(
               child: Text(
                 label,
-                style: GoogleFonts.montserrat(
+                style: GoogleFonts.inter(
                   fontSize: 15,
                   fontWeight: FontWeight.w600,
                   color: foreground,
                 ),
               ),
             ),
-            Icon(
-              Icons.chevron_right_rounded,
-              size: 24,
-              color: foreground,
-            ),
+            Icon(Icons.chevron_right_rounded, size: 24, color: foreground),
           ],
         ),
       ),
