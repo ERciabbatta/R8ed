@@ -1,67 +1,69 @@
-# SPECIFICHE TECNICHE E FUNZIONALI
-**Progetto:** R8ed
-**Slogan:** Lo standard dell'eccellenza, dove il talento incontra il prestigio.
-**Modello di Business:** Piattaforma B2B/B2C di matching e certificazione meritocratica per il settore della ristorazione, degli eventi e dell'accoglienza.
+# R8ed — Il lavoro a chiamata basato sulla reputazione verificata
 
-## 1. Executive Summary e Visione del Progetto
-R8ed è progettato per scardinare e superare definitivamente il tradizionale curriculum cartaceo, trasformandolo in un "Passaporto delle Stelle" 100% digitale, dinamico e verificabile in tempo reale.
-L'obiettivo strategico è duplice:
-*   **Per i lavoratori:** Costruire una reputazione professionale portabile e inattaccabile, basata esclusivamente sul merito e sulle prestazioni validate sul campo.
-*   **Per i datori di lavoro (Locali, Agenzie, Hotel):** Fornire un accesso immediato all'eccellenza operativa, abbattendo i tempi burocratici di recruiting e offrendo al contempo una vetrina pubblicitaria di prestigio per il proprio brand.
+> **Perché "R8ed"?** Il nome nasce da un gioco di parole con l'inglese **"Rated"** (*valutato / recensito*, pronunciato *R-eight-ed*): riflette l'essenza stessa della piattaforma, dove ogni prestazione lavorativa si traduce in una valutazione reale, verificata sul campo e portabile nel tempo.
 
-La piattaforma è inclusiva ma intrinsecamente meritocratica, accogliendo tutte le figure dell'hospitality, da chi muove i primi passi fino ai professionisti della regia di eventi esclusivi.
+**R8ed** è una piattaforma mobile multipiattaforma progettata per connettere in tempo reale **lavoratori disponibili per incarichi a chiamata / giornalieri** con **datori di lavoro** che hanno necessità operative immediate, introducendo un sistema unico di **reputazione verificata sul campo tramite QR Code**.
 
-## 2. Architettura delle Carriere (Inclusività dal Basso verso l'Alto)
-Per garantire la scalabilità e far coesistere figure professionali diverse senza diluire il posizionamento di fascia alta del brand, l'ecosistema è segmentato in tre livelli operativi:
+---
 
-*   **Livello Entry:**
-    *   *Target:* Aiuto camerieri, runner, baristi junior, studenti o lavoratori occasionali.
-    *   *Modello Economico:* Tariffe base o giornaliere (es. 50€ - 70€ a prestazione).
-    *   *Scopo:* Permettere di fare esperienza sul campo, arrotondare e accumulare le prime recensioni certificate per innescare l'up-skilling.
-*   **Livello Pro:**
-    *   *Target:* Camerieri esperti, chef de rang, barman professionisti, hostess d'accoglienza con standing elevato.
-    *   *Modello Economico:* Tariffe di mercato professionali, calcolate su base oraria o a singolo servizio.
-    *   *Scopo:* Consolidare una solida reputazione digitale e ottenere accesso ai locali e alle strutture più prestigiose della città.
-*   **Livello Elite / Master:**
-    *   *Target:* Wedding Planner, Event Director, Maître d'hotel, Sommelier certificati, Chef a domicilio.
-    *   *Modello Economico:* Tariffe ad alto budget basate sulla complessità progettuale e organizzativa dell'evento (es. 2.500€ - 5.000€ a evento).
-    *   *Scopo:* Gestire la regia di prestazioni incisive, operando in contesti esclusivi e ad alta marginalità.
+## 🎯 Visione e Proposta di Valore (Per Investitori e Partner)
 
-## 3. Funzionalità Core e Modello Operativo
-L'infrastruttura dell'app ruota attorno a tre pilastri funzionali:
+### Il Problema
+Nel settore dei lavori a chiamata, della ristorazione, degli eventi, della logistica e dei servizi su turni giornalieri esistono tre criticità principali:
+1. **Tempi di ingaggio lenti:** trovare personale affidabile all'ultimo minuto richiede telefonate, agenzie costose o passaparola poco scalabili.
+2. **Asimmetria informativa:** i datori di lavoro faticano a valutare l'affidabilità reale di un candidato per un turno singolo; allo stesso modo, i lavoratori onesti non hanno modo di "portare con sé" una reputazione certificata tra un'azienda e l'altra.
+3. **Recensioni scollegate dalla realtà:** sulle piattaforme tradizionali le valutazioni sono spesso generiche, anonime o non legate a una prestazione reale osservata dal vivo.
 
-*   **Profili Multi-Servizio (Service Cards):**
-    Un singolo utente (Lavoratore) può attivare molteplici "Schede Prestazione" all'interno del medesimo account. Ciò significa che un professionista può proporsi come livello *Elite* per la mansione di Wedding Planner (con tariffa a budget) e, parallelamente, come livello *Pro* per la mansione di Cameriere (con tariffa a prestazione). Ogni scheda ha recensioni, tariffe, foto e video (Card Portfolios) rigorosamente isolati e specifici per quel ruolo.
-*   **Vetrina Pubblicitaria e Privacy per i Datori di Lavoro:**
-    Chi ingaggia ha il totale controllo della propria esposizione. Un locale può decidere di operare in completo anonimato per tutelare la privacy aziendale, oppure qualificarsi come "Partner Commerciale". In questo caso, il marchio del locale viene associato pubblicamente ai lavoratori a 5 stelle del suo staff, trasformando il costo del personale in una potente leva di marketing e certificando l'eccellenza del servizio di fronte ai commensali.
-*   **r8ed Match (L'Algoritmo Invertito):**
-    Per eliminare la logica deleteria delle aste al ribasso, i datori di lavoro inseriscono annunci di ricerca (*Jobs*) con un budget fisso e bloccato (es. "Cerco Wedding Planner, budget 3.500€"). L'algoritmo incrocia la richiesta e la propone esclusivamente ai profili che risultano pienamente in target per numero di stelle, livello di competenza e range tariffario compatibile.
+### La Soluzione R8ed
+R8ed trasforma ogni giornata lavorativa in un asset reputazionale misurabile attraverso un ecosistema a **tre attori**:
 
-## 4. Ecosistema di Sicurezza e Validazione Antisofisticazione
-Per garantire che il "Passaporto delle Stelle" sia inattaccabile e privo di recensioni false o di scambio di favori, r8ed implementa rigidi protocolli di validazione:
+* 👷 **Worker (Lavoratore):** crea il proprio profilo professionale e le proprie *Service Card* (competenze e disponibilità), esplora gli incarichi disponibili nelle vicinanze, si candida per lavori giornalieri o a chiamata e costruisce il proprio **Passaporto della Reputazione (Trust Score)**.
+* 🏢 **Employer (Datore di Lavoro):** pubblica offerte di lavoro a chiamata con dettagli operativi e posizione geografica, valuta i candidati, gestisce gli ingaggi (*Engagements*) e comunica direttamente con i lavoratori selezionati.
+* 📱 **Client (Cliente / Osservatore sul campo):** è l'utente finale o l'osservatore diretto che vede all'opera il Worker (o l'Employer) durante il servizio. Scansionando il **QR Code univoco** presente sul profilo dell'utente, può lasciare una **recensione ad personam** legata all'esperienza reale appena vissuta.
 
-*   **Vincolo Economico:** Il diritto di voto da parte di un datore di lavoro si sblocca unicamente a fronte di una transazione economica o di un ingaggio effettivamente registrato e concluso sulla piattaforma.
-*   **Check-in Geoguidato:** L'attivazione e la chiusura della prestazione avvengono sul campo. Il lavoratore e il gestore devono scansionare reciprocamente un QR Code dai rispettivi dispositivi. Questo processo certifica orari, data e la reale presenza fisica sul posto tramite coordinate GPS (Lat/Lon).
-*   **Ponderazione del Voto:** L'algoritmo non valuta tutte le recensioni allo stesso modo. Assegna un peso maggiore (*calculated_weight*) ai voti espressi da datori di lavoro storici con alto "trust score" e segnala automaticamente eventuali pattern sospetti (es. voti ripetitivi tra gli stessi account) isolandoli in un registro dedicato (*Fraud_Logs*).
-*   **Scansione Diretta B2C:** Il sistema prevede recensioni anche da parte dei clienti finali (i commensali). Essi possono valutare la performance del lavoratore scansionando il suo QR Code personale (slegato dall'ingaggio del locale), garantendo un flusso di feedback differenziato tra il B2B e il B2C.
+### Punti di Forza del Modello
+* **Reputazione Portabile e Anti-Frode:** ogni profilo dispone di un QR Code personale per raccogliere feedback diretti sul campo, alimentando un algoritmo proprietario di **Trust Score** calcolato lato server.
+* **Geolocalizzazione e Rapidità:** incrocio rapido tra domanda e offerta su base geografica per coprire turni giornalieri e urgenze operative.
+* **Ecosistema Completo:** chat integrata tra Employer e Worker, notifiche push in tempo reale, sistema di segnalazione abusi e gestione granulare dei consensi privacy.
 
-## 5. Schema Strutturale del Database
-Il modello dati è progettato per garantire la separazione dei ruoli, la tracciabilità delle transazioni e la scalabilità dell'algoritmo di match.
+---
 
-### A. Gestione Utenti e Accessi
-*   **User:** `id`, `email`, `password_hash`, `ruolo` (Lavoratore, Datore, Cliente), `data_creazione`. (Accesso centralizzato).
-*   **Datore:** `id`, `user_id` (FK), `compagnia`, `vat_number`, `indirizzo`, `anonimo` (Boolean), `partner` (Boolean), `trust_score`. Regola l'esposizione commerciale (anonimo vs partner) e la validità del peso del voto.
-*   **Lavoratore:** `id`, `user_id` (FK), `nome`, `cognome`, `qr_code` (String/UUID personale per voti diretti dei clienti), `stelle` (Media globale).
+## 🛠️ Architettura e Stack Tecnologico (Per Sviluppatori)
 
-### B. Gestione Servizi e Portfolio
-*   **Service_Cards:** `id`, `id_lavoratore` (FK), `tipo_lavoro` (es. Maître, Cameriere), `livello` (Entry, Pro, Elite), `tipo_prezzo` (Orario, Prestazione, Budget), `price_value`, `card_stars_avg`, `is_active`.
-*   **Card_Portfolios:** `id`, `service_card_id` (FK), `media_url`, `descrizione`. (Contenuti multimediali specifici per la singola scheda prestazione).
+Il progetto è sviluppato con **Flutter** per il client multipiattaforma e **Firebase** per l'infrastruttura serverless, l'autenticazione, il database e il calcolo della reputazione.
 
-### C. Matching e Ingaggi (r8ed Match)
-*   **Jobs:** `id`, `employer_id` (FK), `title`, `description`, `required_level`, `budget_locked`, `datetime_start`, `status`. (La richiesta di ingaggio con budget già stanziato e non negoziabile al ribasso).
-*   **Job_Matches:** `id`, `job_id` (FK), `service_card_id` (FK), `match_score`, `status` (Proposto, Accettato, Rifiutato). (Le combinazioni ottimali generate dall'algoritmo).
-*   **Engagements:** `id`, `job_match_id` (FK), `check_in_time`, `check_in_lat`, `check_in_lon`, `check_out_time`, `status`. (Tracciato effettivo della prestazione lavorativa sul campo).
+### Tecnologie Principali
+* **Frontend:** Flutter & Dart (target mobile **Android** e **iOS**, con supporto configurato anche per Web e Desktop)
+* **Backend & Database:** Firebase Authentication, Cloud Firestore, Firebase Cloud Functions (Node.js)
+* **Servizi di Localizzazione:** Google Maps & Geolocator
+* **Notifiche:** Firebase Cloud Messaging (FCM)
+* **Sicurezza:** Firestore Security Rules (`firestore.rules`), crittografia applicativa (`crypto_service.dart`) e gestione consensi GDPR (`consent_service.dart`)
+* **CI/CD:** GitHub Actions per build e release automatizzate su Android e iOS
 
-### D. Valutazioni e Integrità
-*   **Reviews:** `id`, `reviewer_user_id` (FK), `service_card_id` (FK), `engagement_id` (FK, Nullable), `score` (1-5), `comment`, `review_type` (Datore, Cliente), `calculated_weight`, `created_at`. (L'`engagement_id` è obbligatorio per i voti dei Datori per rispettare il Vincolo Economico).
-*   **Fraud_Logs:** `id`, `reviewer_id` (FK), `worker_id` (FK), `flag_reason`, `created_at`. (Registro dedicato alla cyber-security e al sistema antisofisticazione per tracciare comportamenti anomali).
+---
+
+## 📂 Struttura del Repository
+
+```text
+R8ed/
+├── .github/workflows/          # Pipeline CI/CD (android-release.yml, ios-release.yml, release-all.yml)
+├── android/                    # Configurazione nativa Android (com.r8ed.app)
+├── ios/                        # Configurazione nativa iOS
+├── functions/                  # Firebase Cloud Functions (Node.js)
+│   ├── index.js                # Trigger ed endpoint serverless
+│   └── trust_score.js          # Motore di calcolo del Trust Score e reputazione
+├── lib/
+│   ├── app_router/             # Gestione della navigazione e delle rotte (app_router.dart)
+│   ├── pages/
+│   │   ├── client/             # Registrazione e flussi dedicati al ruolo Client
+│   │   ├── employer/           # Dashboard, creazione lavori, candidati, ingaggi, chat e profilo aziendale/personale
+│   │   ├── worker/             # Home, lavori disponibili, service cards, candidati, notifiche e profilo
+│   │   └── *.dart              # Login, Welcome, Reset Password, Profile Viewer, Recensioni, Privacy & Termini
+│   ├── services/               # Logica di business (job_service, user_service, crypto_service, consent_service)
+│   ├── widgets/                # Componenti riutilizzabili (my_qr_code_page, passport_hero, push_service, report_button)
+│   ├── firebase_options.dart   # Configurazione multipiattaforma Firebase
+│   └── main.dart                # Entry point dell'applicazione
+├── firestore.rules             # Regole di sicurezza e permessi di lettura/scrittura su Firestore
+├── firebase.json               # Configurazione deploy Firebase (Firestore & Functions)
+├── dart_defines.json           # Variabili d'ambiente a compile-time
+└── pubspec.yaml                # Dipendenze e asset del progetto Flutter
