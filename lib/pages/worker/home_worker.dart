@@ -781,6 +781,9 @@ class _HomeWorkerState extends State<HomeWorker> {
         final unread = ((data['unread_notifications'] as num?) ?? 0) > 0;
 
         return SingleChildScrollView(
+          padding: EdgeInsets.only(
+            bottom: MediaQuery.paddingOf(context).bottom + 100,
+          ),
           child: Column(
             children: [
               _header(name, unread),
@@ -1005,7 +1008,7 @@ class _HomeWorkerState extends State<HomeWorker> {
             Positioned(
               left: 0,
               right: 0,
-              bottom: MediaQuery.paddingOf(context).bottom,
+              bottom: 0,
               child: _bottomNavIOS(),
             ),
         ],
