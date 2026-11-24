@@ -14,11 +14,11 @@ class RegisterClient extends StatefulWidget {
 }
 
 class _RegisterClientState extends State<RegisterClient> {
-  static const _bg = Color(0xFFF4F5F8);
+  static const _bg = Color(0xFFEFF2F9);
   static const _navy = Color(0xFF0B1A3A);
-  static const _gold = Color(0xFFE6B84E);
-  static const _grey = Color(0xFF7A8499);
-  static const _line = Color(0xFFE3E6EE);
+  static const _gold = Color(0xFFFFB800);
+  static const _grey = Color(0xFF6B7385);
+  static const _line = Color(0xFFA3A8BA);
 
   final _scannerController = MobileScannerController();
   final _firstNameController = TextEditingController();
@@ -47,8 +47,8 @@ class _RegisterClientState extends State<RegisterClient> {
         .whereType<String>()
         .firstWhere(
           (value) => value.isNotEmpty,
-          orElse: () => '',
-        );
+      orElse: () => '',
+    );
     if (code.isEmpty || code.contains('/')) return;
 
     _isProcessingScan = true;
@@ -134,170 +134,314 @@ class _RegisterClientState extends State<RegisterClient> {
     _scannerController.start();
   }
 
-  @override
-  Widget build(BuildContext context) {
-    if (kIsWeb) {
-      return const Scaffold(
-        body: Center(
-          child: Text('La scansione QR è disponibile dall’app mobile.'),
-        ),
-      );
-    }
-
-    return Scaffold(
-      backgroundColor: _bg,
-      appBar: AppBar(
-        title: Text(
-          _isFormStep ? 'Registrazione cliente' : 'Scansiona il QR code',
-          style: GoogleFonts.montserrat(
-            fontSize: 16,
-            fontWeight: FontWeight.w700,
-            color: Colors.white,
-          ),
-        ),
-        backgroundColor: _navy,
-        foregroundColor: Colors.white,
-      ),
-      body: SafeArea(
-        child: _isFormStep ? _registrationForm() : _scanner(),
+  Widget _logo() {
+    final base = GoogleFonts.montserrat(
+      fontSize: 44,
+      fontWeight: FontWeight.w800,
+      color: _navy,
+      height: 1,
+    );
+    return RichText(
+      text: TextSpan(
+        style: base,
+        children: [
+          const TextSpan(text: 'R'),
+          TextSpan(text: '8', style: base.copyWith(color: _gold)),
+          const TextSpan(text: 'ed'),
+        ],
       ),
     );
   }
 
-  Widget _scanner() {
-    return Column(
-      children: [
-        Expanded(
-          child: Stack(
-            alignment: Alignment.center,
+  Widget _header() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Align(
+            alignment: Alignment.centerLeft,
+            child: IconButton(
+              onPressed: () => Navigator.pop(context),
+              padding: EdgeInsets.zero,
+              icon: const Icon(
+                Icons.arrow_back_ios_new_rounded,
+                color: _navy,
+                size: 22,
+              ),
+            ),
+          ),
+          _logo(),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (kIsWeb) {
+      return Scaffold(
+        backgroundColor: _bg,
+        body: SafeArea(
+          child: Column(
             children: [
-              MobileScanner(
-                controller: _scannerController,
-                onDetect: _handleScan,
-              ),
-              IgnorePointer(
-                child: Container(
-                  width: 250,
-                  height: 250,
-                  decoration: BoxDecoration(
-                    border: Border.all(color: _gold, width: 3),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                ),
-              ),
-              Positioned(
-                bottom: 24,
-                left: 24,
-                right: 24,
-                child: Text(
-                  'Inquadra il QR code presente sul profilo del professionista',
-                  textAlign: TextAlign.center,
-                  style: GoogleFonts.montserrat(
-                    color: Colors.white,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    shadows: const [
-                      Shadow(color: Colors.black, blurRadius: 6),
-                    ],
+              _header(),
+              Expanded(
+                child: Center(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 24),
+                    child: Text(
+                      'La scansione QR è disponibile dall\'app mobile.',
+                      textAlign: TextAlign.center,
+                      style: GoogleFonts.montserrat(
+                        fontSize: 14,
+                        color: _navy,
+                      ),
+                    ),
                   ),
                 ),
               ),
             ],
           ),
         ),
-        if (_error != null) _errorMessage(),
-        Padding(
-          padding: const EdgeInsets.all(20),
-          child: Text(
-            'Prima scansiona il QR code, poi inserisci i tuoi dati per lasciare una recensione.',
-            textAlign: TextAlign.center,
-            style: GoogleFonts.montserrat(color: _grey, fontSize: 12),
-          ),
+      );
+    }
+
+    return Scaffold(
+      backgroundColor: _bg,
+      body: SafeArea(
+        child: Column(
+          children: [
+            _header(),
+            Expanded(
+              child: _isFormStep ? _registrationForm() : _scanner(),
+            ),
+          ],
         ),
-      ],
+      ),
     );
   }
 
-  Widget _registrationForm() {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Profilo scansionato',
-            style: GoogleFonts.montserrat(
-              fontSize: 14,
-              fontWeight: FontWeight.w700,
-              color: _grey,
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            _targetName ?? 'Profilo',
+  Widget _scanner() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 22, 20, 0),
+          child: Text(
+            'Scansiona il QR code',
             style: GoogleFonts.montserrat(
               fontSize: 22,
               fontWeight: FontWeight.w800,
               color: _navy,
             ),
           ),
-          const SizedBox(height: 24),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 6, 20, 16),
+          child: Text(
+            'Inquadra il QR code presente sul profilo del professionista.',
+            style: GoogleFonts.montserrat(
+              fontSize: 12.5,
+              height: 1.4,
+              color: _grey,
+            ),
+          ),
+        ),
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(22),
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  MobileScanner(
+                    controller: _scannerController,
+                    onDetect: _handleScan,
+                  ),
+                  IgnorePointer(
+                    child: Container(
+                      width: 240,
+                      height: 240,
+                      decoration: BoxDecoration(
+                        border: Border.all(color: _gold, width: 3),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        if (_error != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+            child: _errorMessage(),
+          ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+          child: Center(
+            child: Text(
+              'Prima scansiona il QR code, poi inserisci i tuoi dati per lasciare una recensione.',
+              textAlign: TextAlign.center,
+              style: GoogleFonts.montserrat(color: _grey, fontSize: 12),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _card({required List<Widget> children}) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(18, 18, 18, 20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(22),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x140B1A3A),
+            blurRadius: 18,
+            offset: Offset(0, 5),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Padding(
+                padding: EdgeInsets.only(top: 2, left: 4),
+                child: Icon(Icons.person_rounded, color: _navy, size: 26),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'I tuoi dati',
+                      style: GoogleFonts.montserrat(
+                        fontSize: 19,
+                        fontWeight: FontWeight.w700,
+                        color: _navy,
+                      ),
+                    ),
+                    Text(
+                      'Raccontaci di te.',
+                      style: GoogleFonts.montserrat(
+                        fontSize: 13,
+                        color: _grey,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          ...children,
+        ],
+      ),
+    );
+  }
+
+  Widget _registrationForm() {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(20, 22, 20, 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
           Text(
             'Registrati per lasciare la recensione',
             style: GoogleFonts.montserrat(
-              fontSize: 18,
-              fontWeight: FontWeight.w700,
+              fontSize: 22,
+              fontWeight: FontWeight.w800,
               color: _navy,
             ),
           ),
-          const SizedBox(height: 16),
-          _field(
-            controller: _firstNameController,
-            hint: 'Nome',
-            icon: Icons.person_outline_rounded,
+          const SizedBox(height: 6),
+          Text(
+            'Hai scansionato il profilo di un ${_targetName ?? 'profilo'}.',
+            style: GoogleFonts.montserrat(
+              fontSize: 12.5,
+              height: 1.4,
+              color: _grey,
+            ),
           ),
-          const SizedBox(height: 12),
-          _field(
-            controller: _lastNameController,
-            hint: 'Cognome',
-            icon: Icons.person_outline_rounded,
+          const SizedBox(height: 22),
+          _card(
+            children: [
+              _field(
+                controller: _firstNameController,
+                label: 'Nome',
+                hint: 'Il tuo nome',
+              ),
+              const SizedBox(height: 14),
+              _field(
+                controller: _lastNameController,
+                label: 'Cognome',
+                hint: 'Il tuo cognome',
+              ),
+            ],
           ),
           if (_error != null) ...[
-            const SizedBox(height: 12),
+            const SizedBox(height: 14),
             _errorMessage(),
           ],
-          const SizedBox(height: 24),
+          const SizedBox(height: 20),
           SizedBox(
             width: double.infinity,
-            height: 54,
+            height: 58,
             child: ElevatedButton(
               onPressed: _isRegistering ? null : _register,
               style: ElevatedButton.styleFrom(
                 backgroundColor: _gold,
                 foregroundColor: _navy,
+                disabledBackgroundColor: _gold,
+                elevation: 0,
+                shadowColor: Colors.transparent,
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(16),
                 ),
               ),
               child: _isRegistering
                   ? const SizedBox(
-                      width: 22,
-                      height: 22,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
+                width: 22,
+                height: 22,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2.5,
+                  color: _navy,
+                ),
+              )
                   : Text(
-                      'Continua alla recensione',
-                      style: GoogleFonts.montserrat(
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
+                'Continua alla recensione',
+                style: GoogleFonts.montserrat(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w800,
+                  color: _navy,
+                ),
+              ),
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 16),
           Center(
-            child: TextButton(
-              onPressed: _isRegistering ? null : _restartScan,
-              child: const Text('Scansiona un altro QR code'),
+            child: GestureDetector(
+              onTap: _isRegistering ? null : _restartScan,
+              child: Text(
+                'Scansiona un altro QR code',
+                style: GoogleFonts.montserrat(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  color: _navy,
+                  decoration: TextDecoration.underline,
+                ),
+              ),
             ),
           ),
         ],
@@ -305,42 +449,55 @@ class _RegisterClientState extends State<RegisterClient> {
     );
   }
 
+  OutlineInputBorder _border(Color color, double width) {
+    return OutlineInputBorder(
+      borderRadius: BorderRadius.circular(16),
+      borderSide: BorderSide(color: color, width: width),
+    );
+  }
+
   Widget _field({
     required TextEditingController controller,
+    required String label,
     required String hint,
-    required IconData icon,
   }) {
     return TextField(
       controller: controller,
       textCapitalization: TextCapitalization.words,
+      keyboardType: TextInputType.name,
+      cursorColor: _navy,
+      style: GoogleFonts.montserrat(fontSize: 15, color: _navy),
       decoration: InputDecoration(
+        labelText: label,
+        floatingLabelBehavior: FloatingLabelBehavior.always,
+        labelStyle: GoogleFonts.montserrat(
+          fontSize: 15,
+          fontWeight: FontWeight.w600,
+          color: _navy,
+        ),
+        floatingLabelStyle: GoogleFonts.montserrat(
+          fontSize: 15,
+          fontWeight: FontWeight.w600,
+          color: _navy,
+        ),
         hintText: hint,
-        prefixIcon: Icon(icon, color: _navy),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: _line),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: _navy, width: 1.5),
-        ),
-        filled: true,
-        fillColor: Colors.white,
+        hintStyle: GoogleFonts.montserrat(fontSize: 15, color: _navy),
+        contentPadding:
+        const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+        enabledBorder: _border(_line, 1.5),
+        focusedBorder: _border(_navy, 1.8),
       ),
     );
   }
 
   Widget _errorMessage() {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20),
-      child: Text(
-        _error!,
-        textAlign: TextAlign.center,
-        style: GoogleFonts.montserrat(
-          color: Colors.red.shade700,
-          fontSize: 12,
-          fontWeight: FontWeight.w600,
-        ),
+    return Text(
+      _error!,
+      textAlign: TextAlign.center,
+      style: GoogleFonts.montserrat(
+        color: Colors.red.shade700,
+        fontSize: 12,
+        fontWeight: FontWeight.w600,
       ),
     );
   }

@@ -2,8 +2,6 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:r8ed/pages/employer/employer_ui.dart';
-import 'package:r8ed/pages/employer/profile_layout.dart';
 import 'package:r8ed/widgets/report_button.dart';
 
 class AllReviewsPage extends StatefulWidget {
@@ -25,6 +23,17 @@ class AllReviewsPage extends StatefulWidget {
 }
 
 class _AllReviewsPageState extends State<AllReviewsPage> {
+  static const _bg = Color(0xFFEFF2F9);
+  static const _navy = Color(0xFF0B1A3A);
+  static const _gold = Color(0xFFFFB800);
+  static const _grey = Color(0xFF6B7385);
+  static const _border = Color(0xFF9AA0B5);
+
+  static const _months = [
+    'Gen', 'Feb', 'Mar', 'Apr', 'Mag', 'Giu',
+    'Lug', 'Ago', 'Set', 'Ott', 'Nov', 'Dic',
+  ];
+
   late final Future<List<Map<String, dynamic>>> _reviewsFuture;
 
   @override
@@ -55,98 +64,194 @@ class _AllReviewsPageState extends State<AllReviewsPage> {
     return widget.initialReviews!;
   }
 
+  String _formatDate(dynamic v) {
+    if (v is! Timestamp) return '';
+    final d = v.toDate();
+    final base = '${d.day} ${_months[d.month - 1]}';
+    return d.year == DateTime.now().year ? base : '$base ${d.year}';
+  }
+
+  Widget _stars(double rating, double size) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: List.generate(5, (i) {
+        final value = rating - i;
+        final icon = value >= 0.75
+            ? Icons.star_rounded
+            : value >= 0.25
+            ? Icons.star_half_rounded
+            : Icons.star_outline_rounded;
+        return Icon(icon, color: _gold, size: size);
+      }),
+    );
+  }
+
+  Widget _topBar(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      color: _navy,
+      padding: const EdgeInsets.fromLTRB(8, 4, 8, 12),
+      child: SafeArea(
+        bottom: false,
+        child: Row(
+          children: [
+            IconButton(
+              onPressed: () => Navigator.maybePop(context),
+              icon: const Icon(
+                Icons.arrow_back_rounded,
+                color: Colors.white,
+                size: 28,
+              ),
+            ),
+            Expanded(
+              child: Text(
+                widget.title,
+                textAlign: TextAlign.center,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: GoogleFonts.montserrat(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w800,
+                  color: Colors.white,
+                ),
+              ),
+            ),
+            const SizedBox(width: 48),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _reviewCard(
+      Map<String, dynamic> review, {
+        required bool canReport,
+      }) {
+    final rating =
+        ((review['score'] ?? review['rating']) as num?)?.toDouble() ?? 0;
+    final author = review['author']?.toString() ?? '';
+    final place = review['place']?.toString() ?? '';
+    final date = _formatDate(review['date'] ?? review['created_at']);
+    final by = [author, place, date].where((e) => e.isNotEmpty).join(' · ');
+    final reviewId = review['id'];
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: _border, width: 1.2),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x140B1A3A),
+            blurRadius: 16,
+            offset: Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _stars(rating, 22),
+          const SizedBox(height: 10),
+          Text(
+            '“${review['text'] ?? ''}”',
+            style: GoogleFonts.montserrat(
+              fontSize: 15,
+              fontStyle: FontStyle.italic,
+              height: 1.4,
+              color: _navy,
+            ),
+          ),
+          if (by.isNotEmpty || canReport) ...[
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    by,
+                    style: GoogleFonts.montserrat(fontSize: 13, color: _grey),
+                  ),
+                ),
+                if (canReport)
+                  IconButton(
+                    onPressed: () => showReportSheet(
+                      context,
+                      targetType: 'review',
+                      targetId: reviewId as String,
+                    ),
+                    icon: const Icon(Icons.flag_rounded, size: 22),
+                    style: IconButton.styleFrom(
+                      foregroundColor: Colors.red,
+                      padding: const EdgeInsets.all(6),
+                      minimumSize: Size.zero,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _message(String text) {
+    return Center(
+      child: Text(
+        text,
+        style: GoogleFonts.montserrat(fontSize: 13, color: _grey),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final myUid = FirebaseAuth.instance.currentUser?.uid;
     return Scaffold(
-      backgroundColor: kBg,
-      appBar: AppBar(
-        title: Text(
-          widget.title,
-          style: GoogleFonts.montserrat(
-            fontSize: 16,
-            fontWeight: FontWeight.w700,
-            color: Colors.white,
+      backgroundColor: _bg,
+      body: Column(
+        children: [
+          _topBar(context),
+          Expanded(
+            child: FutureBuilder<List<Map<String, dynamic>>>(
+              future: _reviewsFuture,
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const Center(
+                    child: CircularProgressIndicator(color: _gold),
+                  );
+                }
+                if (snapshot.hasError) {
+                  return _message('Impossibile caricare le recensioni');
+                }
+                final reviews = [...(snapshot.data ?? [])]..sort((a, b) {
+                  final ta = a['created_at'] ?? a['date'];
+                  final tb = b['created_at'] ?? b['date'];
+                  final da = ta is Timestamp ? ta.toDate() : DateTime(2000);
+                  final db = tb is Timestamp ? tb.toDate() : DateTime(2000);
+                  return db.compareTo(da);
+                });
+                if (reviews.isEmpty) {
+                  return _message('Ancora nessuna recensione');
+                }
+                return ListView.separated(
+                  padding: const EdgeInsets.fromLTRB(16, 18, 16, 24),
+                  itemCount: reviews.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: 12),
+                  itemBuilder: (_, index) {
+                    final data = reviews[index];
+                    final isMine = data['reviewer_user_id'] == myUid;
+                    final canReport =
+                        myUid != null && data['id'] is String && !isMine;
+                    return _reviewCard(data, canReport: canReport);
+                  },
+                );
+              },
+            ),
           ),
-        ),
-        backgroundColor: kNavy,
-        foregroundColor: Colors.white,
-      ),
-      body: FutureBuilder<List<Map<String, dynamic>>>(
-        future: _reviewsFuture,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(
-              child: CircularProgressIndicator(color: kGold),
-            );
-          }
-          if (snapshot.hasError) {
-            return Center(
-              child: Text(
-                'Impossibile caricare le recensioni',
-                style: GoogleFonts.montserrat(color: kGrey),
-              ),
-            );
-          }
-          final reviews = [...(snapshot.data ?? [])]..sort((a, b) {
-            final ta = a['created_at'] ?? a['date'];
-            final tb = b['created_at'] ?? b['date'];
-            final da = ta is Timestamp ? ta.toDate() : DateTime(2000);
-            final db = tb is Timestamp ? tb.toDate() : DateTime(2000);
-            return db.compareTo(da);
-          });
-          if (reviews.isEmpty) {
-            return Center(
-              child: Text(
-                'Ancora nessuna recensione',
-                style: GoogleFonts.montserrat(color: kGrey),
-              ),
-            );
-          }
-          return ListView.separated(
-            padding: const EdgeInsets.all(14),
-            itemCount: reviews.length,
-            separatorBuilder: (_, _) => const SizedBox(height: 10),
-            itemBuilder: (_, index) {
-              final data = reviews[index];
-              final reviewId = data['id'];
-              final isMine = data['reviewer_user_id'] == myUid;
-              final canReport =
-                  myUid != null && reviewId is String && !isMine;
-              return ProfileCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    ReviewTile(
-                      review: {
-                        ...data,
-                        'date': data['date'] ?? data['created_at'],
-                      },
-                    ),
-                    if (canReport)
-                      Align(
-                        alignment: Alignment.centerRight,
-                        child: IconButton(
-                          onPressed: () => showReportSheet(
-                            context,
-                            targetType: 'review',
-                            targetId: reviewId,
-                          ),
-                          icon: const Icon(Icons.flag_rounded, size: 24),
-                          style: IconButton.styleFrom(
-                            foregroundColor: Colors.red,
-                            padding: const EdgeInsets.all(8),
-                            minimumSize: Size.zero,
-                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              );
-            },
-          );
-        },
+        ],
       ),
     );
   }

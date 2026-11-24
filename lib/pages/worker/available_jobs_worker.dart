@@ -1,4 +1,3 @@
-
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -10,7 +9,7 @@ import 'package:r8ed/widgets/job_status.dart';
 const _navy = Color(0xFF0B1A3A);
 const _goldSoft = Color(0xFFFBEFD0);
 const _grey = Color(0xFF7A8499);
-const _line = Color(0xFFE3E6EE);
+const _border = Color(0xFF9AA0B5);
 
 const _months = [
   'GEN', 'FEB', 'MAR', 'APR', 'MAG', 'GIU',
@@ -87,8 +86,10 @@ class AvailableJobsCardState extends State<AvailableJobsCard> {
     }
 
     return Geolocator.getCurrentPosition(
-      desiredAccuracy: LocationAccuracy.high,
-      timeLimit: const Duration(seconds: 15),
+      locationSettings: const LocationSettings(
+        accuracy: LocationAccuracy.high,
+        timeLimit: Duration(seconds: 15),
+      ),
     );
   }
 
@@ -317,15 +318,29 @@ class AvailableJobsCardState extends State<AvailableJobsCard> {
         ),
       ),
       child: Container(
-        margin: const EdgeInsets.symmetric(vertical: 5),
-        padding: const EdgeInsets.all(12),
+        margin: const EdgeInsets.only(top: 14),
+        padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: const Color(0xFFF9FAFC),
+          color: Colors.white,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: _line),
+          border: Border.all(color: _border, width: 1.2),
         ),
         child: Row(
           children: [
+            Container(
+              width: 54,
+              height: 54,
+              decoration: const BoxDecoration(
+                color: Color(0xFFDCEBFF),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.work_rounded,
+                color: Color(0xFF4A86D8),
+                size: 26,
+              ),
+            ),
+            const SizedBox(width: 14),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -333,8 +348,8 @@ class AvailableJobsCardState extends State<AvailableJobsCard> {
                   Text(
                     _title(job),
                     style: GoogleFonts.montserrat(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
+                      fontSize: 17,
+                      fontWeight: FontWeight.w800,
                       color: _navy,
                     ),
                   ),
@@ -343,8 +358,9 @@ class AvailableJobsCardState extends State<AvailableJobsCard> {
                     Text(
                       subtitle,
                       style: GoogleFonts.montserrat(
-                        fontSize: 11,
-                        color: _grey,
+                        fontSize: 13.5,
+                        height: 1.35,
+                        color: _navy,
                       ),
                     ),
                   ],
@@ -353,7 +369,7 @@ class AvailableJobsCardState extends State<AvailableJobsCard> {
                     Text(
                       price,
                       style: GoogleFonts.montserrat(
-                        fontSize: 13,
+                        fontSize: 13.5,
                         fontWeight: FontWeight.w800,
                         color: _navy,
                       ),
@@ -362,11 +378,12 @@ class AvailableJobsCardState extends State<AvailableJobsCard> {
                 ],
               ),
             ),
-            if (match != null)
+            if (match != null) ...[
+              const SizedBox(width: 8),
               Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 12,
-                  vertical: 5,
+                  vertical: 7,
                 ),
                 decoration: BoxDecoration(
                   color: _goldSoft,
@@ -375,17 +392,18 @@ class AvailableJobsCardState extends State<AvailableJobsCard> {
                 child: Text(
                   '$match%',
                   style: GoogleFonts.montserrat(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
                     color: _navy,
                   ),
                 ),
               ),
+            ],
             const SizedBox(width: 4),
             const Icon(
               Icons.chevron_right_rounded,
-              color: _grey,
-              size: 20,
+              color: _navy,
+              size: 28,
             ),
           ],
         ),
@@ -399,15 +417,16 @@ class AvailableJobsCardState extends State<AvailableJobsCard> {
         const Icon(
           Icons.work_outline_rounded,
           color: _navy,
-          size: 20,
+          size: 30,
         ),
-        const SizedBox(width: 8),
+        const SizedBox(width: 10),
+        const SizedBox(width: 14),
         Expanded(
           child: Text(
             'Job disponibili',
             style: GoogleFonts.montserrat(
-              fontSize: 15,
-              fontWeight: FontWeight.w700,
+              fontSize: 19,
+              fontWeight: FontWeight.w800,
               color: _navy,
             ),
           ),
@@ -422,7 +441,7 @@ class AvailableJobsCardState extends State<AvailableJobsCard> {
                   'Vedi tutti',
                   style: GoogleFonts.montserrat(
                     fontSize: 12,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w700,
                     color: _navy,
                   ),
                 ),
@@ -435,12 +454,21 @@ class AvailableJobsCardState extends State<AvailableJobsCard> {
             ),
           )
         else
-          Text(
-            '$count',
-            style: GoogleFonts.montserrat(
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-              color: _grey,
+          Container(
+            width: 38,
+            height: 38,
+            alignment: Alignment.center,
+            decoration: const BoxDecoration(
+              color: Color(0xFFE3E6EE),
+              shape: BoxShape.circle,
+            ),
+            child: Text(
+              '$count',
+              style: GoogleFonts.montserrat(
+                fontSize: 15,
+                fontWeight: FontWeight.w800,
+                color: _grey,
+              ),
             ),
           ),
       ],
@@ -485,28 +513,26 @@ class AvailableJobsCardState extends State<AvailableJobsCard> {
 
         return Container(
           width: double.infinity,
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: _border, width: 1.2),
             boxShadow: const [
               BoxShadow(
-                color: Color(0x0F0B1A3A),
-                blurRadius: 20,
-                offset: Offset(0, 6),
+                color: Color(0x140B1A3A),
+                blurRadius: 16,
+                offset: Offset(0, 4),
               ),
             ],
           ),
           child: Column(
             children: [
               _header(all.length),
-              const SizedBox(height: 6),
               if (loading)
                 const Padding(
                   padding: EdgeInsets.symmetric(vertical: 18),
-                  child: Center(
-                    child: CircularProgressIndicator(),
-                  ),
+                  child: Center(child: CircularProgressIndicator()),
                 )
               else if (snap.hasError)
                 _message(errorMessage ?? 'Impossibile caricare i job')
@@ -515,15 +541,7 @@ class AvailableJobsCardState extends State<AvailableJobsCard> {
                     'Nessun job disponibile entro 120 km dalla tua posizione.',
                   )
                 else
-                  Column(
-                    children: [
-                      for (var i = 0; i < shown.length; i++) ...[
-                        _row(shown[i]),
-                        if (i < shown.length - 1)
-                          const Divider(height: 1, color: _line),
-                      ],
-                    ],
-                  ),
+                  ...shown.map(_row),
             ],
           ),
         );

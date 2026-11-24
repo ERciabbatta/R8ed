@@ -3,18 +3,503 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:r8ed/pages/employer/employer_ui.dart';
-import 'package:r8ed/pages/employer/profile_layout.dart';
 import 'package:r8ed/pages/all_reviews.dart';
 import 'package:r8ed/widgets/job_status.dart';
 import 'package:r8ed/widgets/report_button.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-/// Card con il numero di telefono (si tocca per chiamare).
+const _bg = Color(0xFFEFF2F9);
+const _navy = Color(0xFF0B1A3A);
+const _gold = Color(0xFFFFB800);
+const _goldDark = Color(0xFF7A5C00);
+const _goldSoft = Color(0xFFF6E3A8);
+const _grey = Color(0xFF6B7385);
+const _muted = Color(0xFFB4BED3);
+const _border = Color(0xFF9AA0B5);
+const _chip = Color(0xFFE3E6EE);
+const _green = Color(0xFF2E9E6B);
+const _greenSoft = Color(0xFFD8F0E2);
+const _red = Color(0xFFD64545);
+
+const _monthNames = [
+  'Gen', 'Feb', 'Mar', 'Apr', 'Mag', 'Giu',
+  'Lug', 'Ago', 'Set', 'Ott', 'Nov', 'Dic',
+];
+
+String _formatDate(dynamic v) {
+  if (v is! Timestamp) return '';
+  final d = v.toDate();
+  final base = '${d.day} ${_monthNames[d.month - 1]}';
+  return d.year == DateTime.now().year ? base : '$base ${d.year}';
+}
+
+Widget _stars(double rating, double size) {
+  return Row(
+    mainAxisSize: MainAxisSize.min,
+    children: List.generate(5, (i) {
+      final value = rating - i;
+      final icon = value >= 0.75
+          ? Icons.star_rounded
+          : value >= 0.25
+          ? Icons.star_half_rounded
+          : Icons.star_outline_rounded;
+      return Icon(icon, color: _gold, size: size);
+    }),
+  );
+}
+
+Widget _pill(String text, Color bg, Color fg) {
+  return Container(
+    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+    decoration: BoxDecoration(
+      color: bg,
+      borderRadius: BorderRadius.circular(20),
+    ),
+    child: Text(
+      text,
+      style: GoogleFonts.montserrat(
+        fontSize: 13,
+        fontWeight: FontWeight.w600,
+        color: fg,
+      ),
+    ),
+  );
+}
+
+Widget _card({required Widget child}) {
+  return Container(
+    width: double.infinity,
+    padding: const EdgeInsets.all(18),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(20),
+      border: Border.all(color: _border, width: 1.2),
+      boxShadow: const [
+        BoxShadow(
+          color: Color(0x140B1A3A),
+          blurRadius: 16,
+          offset: Offset(0, 4),
+        ),
+      ],
+    ),
+    child: child,
+  );
+}
+
+BoxDecoration _tileDecoration() {
+  return BoxDecoration(
+    color: Colors.white,
+    borderRadius: BorderRadius.circular(14),
+    border: Border.all(color: _border, width: 1.2),
+  );
+}
+
+Widget _sectionHeader(
+    String title, {
+      String? action,
+      VoidCallback? onActionTap,
+    }) {
+  return Row(
+    children: [
+      Expanded(
+        child: Text(
+          title,
+          style: GoogleFonts.montserrat(
+            fontSize: 19,
+            fontWeight: FontWeight.w800,
+            color: _navy,
+          ),
+        ),
+      ),
+      if (action != null)
+        GestureDetector(
+          onTap: onActionTap,
+          child: Text(
+            action,
+            style: GoogleFonts.montserrat(
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+              color: _goldDark,
+            ),
+          ),
+        ),
+    ],
+  );
+}
+
+Widget _emptyText(String text) {
+  return Padding(
+    padding: const EdgeInsets.symmetric(vertical: 14),
+    child: Center(
+      child: Text(
+        text,
+        style: GoogleFonts.montserrat(fontSize: 13, color: _grey),
+      ),
+    ),
+  );
+}
+
+Widget _outlinedAction({
+  required IconData icon,
+  required String label,
+  required VoidCallback onPressed,
+}) {
+  return SizedBox(
+    width: double.infinity,
+    height: 56,
+    child: OutlinedButton.icon(
+      onPressed: onPressed,
+      icon: Icon(icon, color: _navy, size: 22),
+      label: Text(
+        label,
+        style: GoogleFonts.montserrat(
+          fontSize: 16,
+          fontWeight: FontWeight.w800,
+          color: _navy,
+        ),
+      ),
+      style: OutlinedButton.styleFrom(
+        backgroundColor: Colors.white,
+        side: const BorderSide(color: _navy, width: 1.4),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(28),
+        ),
+      ),
+    ),
+  );
+}
+
+Map<String, dynamic> _normalizeReview(Map<String, dynamic> review) {
+  return {
+    'rating': review['score'] ?? review['rating'],
+    'text': firstText(review, ['text', 'comment']),
+    'author': firstText(review, ['author', 'reviewer_name']),
+    'place': firstText(review, ['place']),
+    'date': review['date'] ?? review['created_at'],
+  };
+}
+
+Widget _reviewCard(Map<String, dynamic> raw) {
+  final review = _normalizeReview(raw);
+  final rating = (review['rating'] as num?)?.toDouble() ?? 0;
+  final by = [
+    review['author']?.toString() ?? '',
+    review['place']?.toString() ?? '',
+    _formatDate(review['date']),
+  ].where((e) => e.isNotEmpty).join(' · ');
+  return Container(
+    width: double.infinity,
+    padding: const EdgeInsets.all(14),
+    decoration: _tileDecoration(),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _stars(rating, 20),
+        if ((review['text'] as String).isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Text(
+            '“${review['text']}”',
+            style: GoogleFonts.montserrat(
+              fontSize: 15,
+              fontStyle: FontStyle.italic,
+              height: 1.4,
+              color: _navy,
+            ),
+          ),
+        ],
+        if (by.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Text(
+            by,
+            style: GoogleFonts.montserrat(fontSize: 13, color: _grey),
+          ),
+        ],
+      ],
+    ),
+  );
+}
+
+class _ProfilePage extends StatelessWidget {
+  final String title;
+  final String name;
+  final String? subtitle;
+  final String city;
+  final double? rating;
+  final int reviewsCount;
+  final List<String> tags;
+  final String photoUrl;
+  final List<Widget>? actions;
+  final List<Widget> sections;
+
+  const _ProfilePage({
+    required this.title,
+    required this.name,
+    required this.subtitle,
+    required this.city,
+    required this.rating,
+    required this.reviewsCount,
+    required this.tags,
+    required this.sections,
+    this.photoUrl = '',
+    this.actions,
+  });
+
+  Widget _topBar(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      color: _navy,
+      padding: const EdgeInsets.fromLTRB(8, 4, 8, 12),
+      child: SafeArea(
+        bottom: false,
+        child: Row(
+          children: [
+            IconButton(
+              onPressed: () => Navigator.of(context).maybePop(),
+              icon: const Icon(
+                Icons.chevron_left_rounded,
+                color: Colors.white,
+                size: 34,
+              ),
+            ),
+            Expanded(
+              child: Text(
+                title,
+                textAlign: TextAlign.center,
+                style: GoogleFonts.montserrat(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w800,
+                  color: Colors.white,
+                ),
+              ),
+            ),
+            if (actions != null && actions!.isNotEmpty)
+              ...actions!
+            else
+              const SizedBox(width: 48),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _avatar() {
+    final words =
+    name.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
+    final initials =
+    words.take(2).map((w) => w[0]).join().toUpperCase();
+    final hasPhoto = photoUrl.isNotEmpty;
+    return SizedBox(
+      width: 76,
+      height: 76,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Container(
+            width: 76,
+            height: 76,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: _navy,
+              shape: BoxShape.circle,
+              image: hasPhoto
+                  ? DecorationImage(
+                image: ResizeImage(
+                  NetworkImage(photoUrl),
+                  width: 152,
+                  height: 152,
+                ),
+                fit: BoxFit.cover,
+              )
+                  : null,
+            ),
+            child: hasPhoto
+                ? null
+                : Text(
+              initials.isEmpty ? '?' : initials,
+              style: GoogleFonts.montserrat(
+                fontSize: 30,
+                fontWeight: FontWeight.w800,
+                color: _gold,
+              ),
+            ),
+          ),
+          Positioned(
+            right: -4,
+            bottom: -4,
+            child: Container(
+              width: 28,
+              height: 28,
+              decoration: BoxDecoration(
+                color: _gold,
+                shape: BoxShape.circle,
+                border: Border.all(color: _navy, width: 2),
+              ),
+              child: const Icon(Icons.star_rounded, color: _navy, size: 16),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _identityCard() {
+    final sub = subtitle?.trim() ?? '';
+    return _card(
+      child: Column(
+        children: [
+          Row(
+            children: [
+              _avatar(),
+              const SizedBox(width: 18),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      name,
+                      style: GoogleFonts.montserrat(
+                        fontSize: 24,
+                        fontWeight: FontWeight.w800,
+                        color: _navy,
+                      ),
+                    ),
+                    if (sub.isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        sub,
+                        style: GoogleFonts.montserrat(
+                          fontSize: 15,
+                          color: _navy,
+                        ),
+                      ),
+                    ],
+                    if (city.isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      Row(
+                        children: [
+                          const Icon(
+                            Icons.location_on_outlined,
+                            color: _navy,
+                            size: 16,
+                          ),
+                          const SizedBox(width: 4),
+                          Expanded(
+                            child: Text(
+                              city,
+                              style: GoogleFonts.montserrat(
+                                fontSize: 14,
+                                color: _navy,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(
+                rating == null ? '–' : rating!.toStringAsFixed(1),
+                style: GoogleFonts.montserrat(
+                  fontSize: 40,
+                  fontWeight: FontWeight.w800,
+                  color: _navy,
+                  height: 1.1,
+                ),
+              ),
+              const SizedBox(width: 10),
+              _stars(rating ?? 0, 28),
+            ],
+          ),
+          const SizedBox(height: 2),
+          Text(
+            reviewsCount == 0
+                ? 'Ancora nessuna recensione'
+                : 'Basata su $reviewsCount recensioni',
+            style: GoogleFonts.montserrat(fontSize: 14, color: _grey),
+          ),
+          if (tags.isNotEmpty) ...[
+            const SizedBox(height: 14),
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 8,
+              runSpacing: 8,
+              children: tags
+                  .map(
+                    (tag) => Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: _chip,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    tag,
+                    style: GoogleFonts.montserrat(
+                      fontSize: 14,
+                      color: _navy,
+                    ),
+                  ),
+                ),
+              )
+                  .toList(),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: _bg,
+      body: SingleChildScrollView(
+        child: Column(
+          children: [
+            _topBar(context),
+            Stack(
+              children: [
+                const Positioned(
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  height: 130,
+                  child: ColoredBox(color: _navy),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                  child: Column(
+                    children: [
+                      _identityCard(),
+                      for (final s in sections) ...[
+                        const SizedBox(height: 18),
+                        s,
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _PhoneCard extends StatelessWidget {
   final String phone;
-  final String label;
 
-  const _PhoneCard({required this.phone}) : label = 'Telefono';
+  const _PhoneCard({required this.phone});
 
   Future<void> _call(BuildContext context) async {
     final cleaned = phone.replaceAll(RegExp(r'[^0-9+]'), '');
@@ -35,45 +520,103 @@ class _PhoneCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ProfileCard(
+    return _card(
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
         onTap: () => _call(context),
         child: Row(
           children: [
             Container(
-              width: 38,
-              height: 38,
-              decoration: BoxDecoration(
-                color: kChip,
-                borderRadius: BorderRadius.circular(10),
+              width: 44,
+              height: 44,
+              decoration: const BoxDecoration(
+                color: _chip,
+                shape: BoxShape.circle,
               ),
-              child: const Icon(Icons.phone_outlined, color: kNavy, size: 20),
+              child: const Icon(Icons.phone_rounded, color: _navy, size: 22),
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: 14),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    label,
-                    style: GoogleFonts.montserrat(fontSize: 9, color: kGrey),
+                    'Telefono',
+                    style: GoogleFonts.montserrat(fontSize: 13, color: _grey),
                   ),
                   const SizedBox(height: 2),
                   Text(
                     phone,
                     style: GoogleFonts.montserrat(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      color: kNavy,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                      color: _navy,
                     ),
                   ),
                 ],
               ),
             ),
-            const Icon(Icons.call_outlined, color: kGold, size: 20),
+            Container(
+              width: 36,
+              height: 36,
+              decoration: const BoxDecoration(
+                color: _gold,
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(Icons.call_rounded, color: _navy, size: 20),
+            ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _ReviewsSection extends StatelessWidget {
+  final List<Map<String, dynamic>> reviews;
+  final String targetId;
+  final String targetType;
+  final String pageTitle;
+
+  const _ReviewsSection({
+    required this.reviews,
+    required this.targetId,
+    required this.targetType,
+    required this.pageTitle,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final sorted = newestReviews(reviews);
+    final shown = sorted.take(3).toList();
+    return _card(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _sectionHeader(
+            'Recensioni',
+            action: sorted.isEmpty ? null : 'Vedi tutte',
+            onActionTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => AllReviewsPage(
+                  targetId: targetId,
+                  targetType: targetType,
+                  title: pageTitle,
+                  initialReviews: sorted,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 14),
+          if (shown.isEmpty)
+            _emptyText('Ancora nessuna recensione')
+          else
+            for (var i = 0; i < shown.length; i++) ...[
+              _reviewCard(shown[i]),
+              if (i != shown.length - 1) const SizedBox(height: 10),
+            ],
+        ],
       ),
     );
   }
@@ -105,6 +648,7 @@ class EmployerProfileViewer extends StatelessWidget {
               builder: (context, reviewsSnap) {
                 final jobs = (jobsSnap.data?.docs ?? [])
                     .map((d) => {...d.data(), 'id': d.id})
+                    .where(jobHasAvailableSlots)
                     .toList()
                   ..sort(byNewest);
                 final reviews = newestReviews(
@@ -131,12 +675,13 @@ class EmployerProfileViewer extends StatelessWidget {
                   'telefono',
                 ]);
                 final rating =
-                    (employer['rating_average'] as num?)?.toDouble() ?? computed;
-                final count =
-                    (employer['reviews_count'] as num?)?.toInt() ?? reviews.length;
+                    (employer['rating_average'] as num?)?.toDouble() ??
+                        computed;
+                final count = (employer['reviews_count'] as num?)?.toInt() ??
+                    reviews.length;
                 final isOther =
                     FirebaseAuth.instance.currentUser?.uid != employerId;
-                return ProfileLayout(
+                return _ProfilePage(
                   title: 'Profilo azienda',
                   name: company,
                   actions: isOther
@@ -144,7 +689,7 @@ class EmployerProfileViewer extends StatelessWidget {
                     ReportProfileAction(
                       targetType: 'employer',
                       targetId: employerId,
-                    )
+                    ),
                   ]
                       : null,
                   subtitle: firstText(employer, ['vat_number']).isEmpty
@@ -153,6 +698,7 @@ class EmployerProfileViewer extends StatelessWidget {
                   city: firstText(employer, ['city']),
                   rating: rating,
                   reviewsCount: count,
+                  photoUrl: firstText(employer, ['photo_url', 'logo_url']),
                   tags: [
                     'Trust score ${((employer['trust_score'] as num?) ?? 0).clamp(0, 100).toInt()}/100',
                   ],
@@ -161,7 +707,9 @@ class EmployerProfileViewer extends StatelessWidget {
                     _JobsSection(jobs: jobs),
                     _ReviewsSection(
                       reviews: reviews,
-                      employerId: employerId,
+                      targetId: employerId,
+                      targetType: 'employer',
+                      pageTitle: 'Recensioni azienda',
                     ),
                     if (isOther)
                       LeaveReviewButton(
@@ -182,105 +730,65 @@ class EmployerProfileViewer extends StatelessWidget {
 
 class _JobsSection extends StatelessWidget {
   final List<Map<String, dynamic>> jobs;
+
   const _JobsSection({required this.jobs});
 
   @override
   Widget build(BuildContext context) {
     final shown = jobs.take(6).toList();
-    return ProfileCard(
+    return _card(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const ProfileSectionHeader(title: 'Job pubblicati'),
-          const SizedBox(height: 12),
+          _sectionHeader('Job pubblicati'),
+          const SizedBox(height: 14),
           if (shown.isEmpty)
-            Text('Nessun job pubblicato',
-                style: GoogleFonts.montserrat(fontSize: 12, color: kGrey))
+            _emptyText('Nessun job pubblicato')
           else
-            ...shown.map(
-                  (job) => Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: Row(
-                  children: [
-                    const Icon(Icons.work_outline_rounded, color: kGold),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        firstText(job, ['title', 'role'], 'Job'),
-                        style: GoogleFonts.montserrat(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                          color: kNavy,
-                        ),
-                      ),
-                    ),
-                    pill(
-                      _isActive(job) ? 'Attivo' : 'Passato',
-                      _isActive(job) ? const Color(0xFFDDF3E6) : kIconBg,
-                      _isActive(job) ? kGreen : kGrey,
-                    ),
-                  ],
-                ),
-              ),
-            ),
+            for (var i = 0; i < shown.length; i++) ...[
+              _jobTile(shown[i]),
+              if (i != shown.length - 1) const SizedBox(height: 10),
+            ],
         ],
       ),
     );
   }
 
-  bool _isActive(Map<String, dynamic> job) {
-    return jobHasAvailableSlots(job);
-  }
-}
-
-class _ReviewsSection extends StatelessWidget {
-  final List<Map<String, dynamic>> reviews;
-  final String employerId;
-  const _ReviewsSection({
-    required this.reviews,
-    required this.employerId,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final sorted = newestReviews(reviews);
-    return ProfileCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+  Widget _jobTile(Map<String, dynamic> job) {
+    final active = jobHasAvailableSlots(job);
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: _tileDecoration(),
+      child: Row(
         children: [
-          ProfileSectionHeader(
-            title: 'Recensioni',
-            action: sorted.isEmpty ? null : 'Vedi tutte',
-            onActionTap: () => Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => AllReviewsPage(
-                  targetId: employerId,
-                  targetType: 'employer',
-                  title: 'Recensioni azienda',
-                  initialReviews: sorted,
-                ),
+          Container(
+            width: 40,
+            height: 40,
+            decoration: const BoxDecoration(
+              color: _navy,
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(Icons.work_rounded, color: _gold, size: 20),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              firstText(job, ['title', 'role'], 'Job'),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: GoogleFonts.montserrat(
+                fontSize: 16,
+                fontWeight: FontWeight.w800,
+                color: _navy,
               ),
             ),
           ),
-          const SizedBox(height: 12),
-          if (sorted.isEmpty)
-            Text('Ancora nessuna recensione',
-                style: GoogleFonts.montserrat(fontSize: 12, color: kGrey))
-          else
-            ...sorted.take(3).map((review) => Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: ReviewTile(
-                review: {
-                  'rating': review['score'] ?? review['rating'],
-                  'text': firstText(review, ['text', 'comment']),
-                  'author':
-                  firstText(review, ['author', 'reviewer_name']),
-                  'place': firstText(review, ['place']),
-                  'date': review['date'] ?? review['created_at'],
-                },
-              ),
-            )),
+          const SizedBox(width: 8),
+          _pill(
+            active ? 'Attivo' : 'Passato',
+            active ? _greenSoft : _chip,
+            active ? _navy : _grey,
+          ),
         ],
       ),
     );
@@ -341,15 +849,17 @@ class WorkerProfileViewer extends StatelessWidget {
                     : scores.length;
                 final isOther =
                     FirebaseAuth.instance.currentUser?.uid != workerId;
-                return ProfileLayout(
+                final displayName = name.isEmpty ? 'Worker' : name;
+                final bio = firstText(user, ['bio', 'description']);
+                return _ProfilePage(
                   title: 'Profilo worker',
-                  name: name.isEmpty ? 'Worker' : name,
+                  name: displayName,
                   actions: isOther
                       ? [
                     ReportProfileAction(
                       targetType: 'worker',
                       targetId: workerId,
-                    )
+                    ),
                   ]
                       : null,
                   subtitle: (user['roles'] is List)
@@ -360,30 +870,43 @@ class WorkerProfileViewer extends StatelessWidget {
                   city: firstText(user, ['city']),
                   rating: computed,
                   reviewsCount: count,
+                  photoUrl: firstText(user, ['photo_url']),
                   tags: _strings(user, 'tags'),
                   sections: [
                     if (phone.isNotEmpty) _PhoneCard(phone: phone),
                     _ServiceCardsSection(
                       cards: cards,
-                      workerName: name.isEmpty ? 'Worker' : name,
+                      workerName: displayName,
                     ),
-                    _WorkerReviewsSection(
+                    _ReviewsSection(
                       reviews: shownReviews,
-                      workerId: workerId,
+                      targetId: workerId,
+                      targetType: 'worker',
+                      pageTitle: 'Recensioni worker',
                     ),
+                    if (bio.isNotEmpty)
+                      _card(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _sectionHeader('Chi sono'),
+                            const SizedBox(height: 10),
+                            Text(
+                              bio,
+                              style: GoogleFonts.montserrat(
+                                fontSize: 15,
+                                color: _navy,
+                                height: 1.5,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     if (isOther)
                       LeaveReviewButton(
                         targetId: workerId,
                         targetType: 'worker',
-                        targetName: name.isEmpty ? 'Worker' : name,
-                      ),
-                    if (firstText(user, ['bio', 'description']).isNotEmpty)
-                      ProfileCard(
-                        child: Text(
-                          firstText(user, ['bio', 'description']),
-                          style: GoogleFonts.montserrat(
-                              fontSize: 13, color: kNavy, height: 1.45),
-                        ),
+                        targetName: displayName,
                       ),
                   ],
                 );
@@ -403,7 +926,9 @@ class WorkerProfileViewer extends StatelessWidget {
   }
 
   static List<Map<String, dynamic>> _maps(
-      Map<String, dynamic> data, String key) {
+      Map<String, dynamic> data,
+      String key,
+      ) {
     final raw = data[key];
     return raw is List
         ? raw
@@ -425,12 +950,13 @@ class _ServiceCardsSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ProfileCard(
+    final shown = cards.take(3).toList();
+    return _card(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          ProfileSectionHeader(
-            title: 'Competenze',
+          _sectionHeader(
+            'Competenze',
             action: cards.length > 3 ? 'Vedi tutte' : null,
             onActionTap: cards.length > 3
                 ? () => Navigator.push(
@@ -444,17 +970,14 @@ class _ServiceCardsSection extends StatelessWidget {
             )
                 : null,
           ),
-          const SizedBox(height: 12),
-          if (cards.isEmpty)
-            Text('Nessuna competenza pubblicata',
-                style: GoogleFonts.montserrat(fontSize: 12, color: kGrey))
+          const SizedBox(height: 14),
+          if (shown.isEmpty)
+            _emptyText('Nessuna competenza pubblicata')
           else
-            ...cards.take(3).map(
-                  (card) => Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: _ServiceCardTile(card: card),
-              ),
-            ),
+            for (var i = 0; i < shown.length; i++) ...[
+              _ServiceCardTile(card: shown[i]),
+              if (i != shown.length - 1) const SizedBox(height: 10),
+            ],
         ],
       ),
     );
@@ -473,23 +996,76 @@ class _AllServiceCardsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: kBg,
-      appBar: AppBar(
-        backgroundColor: kNavy,
-        foregroundColor: Colors.white,
-        title: Text(
-          'Schede di $workerName',
-          style: GoogleFonts.montserrat(
-            fontSize: 16,
-            fontWeight: FontWeight.w700,
+      backgroundColor: _navy,
+      body: Column(
+        children: [
+          SafeArea(
+            bottom: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
+              child: Row(
+                children: [
+                  IconButton(
+                    onPressed: () => Navigator.pop(context),
+                    icon: const Icon(
+                      Icons.chevron_left_rounded,
+                      color: _muted,
+                      size: 34,
+                    ),
+                  ),
+                  const Spacer(),
+                ],
+              ),
+            ),
           ),
-        ),
-      ),
-      body: ListView.separated(
-        padding: const EdgeInsets.fromLTRB(14, 18, 14, 28),
-        itemCount: cards.length,
-        separatorBuilder: (_, _) => const SizedBox(height: 12),
-        itemBuilder: (_, index) => _ServiceCardTile(card: cards[index]),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+            child: Column(
+              children: [
+                Text(
+                  'Schede di $workerName',
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.montserrat(
+                    fontSize: 28,
+                    fontWeight: FontWeight.w800,
+                    color: Colors.white,
+                    height: 1.1,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Le sue competenze.',
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.montserrat(fontSize: 14, color: _muted),
+                ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: Container(
+              width: double.infinity,
+              decoration: const BoxDecoration(
+                color: _bg,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
+              ),
+              child: ClipRRect(
+                borderRadius:
+                const BorderRadius.vertical(top: Radius.circular(32)),
+                child: ListView.separated(
+                  padding: const EdgeInsets.fromLTRB(20, 24, 20, 28),
+                  itemCount: cards.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: 16),
+                  itemBuilder: (_, index) => _card(
+                    child: _ServiceCardTile(
+                      card: cards[index],
+                      bordered: false,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -497,26 +1073,18 @@ class _AllServiceCardsPage extends StatelessWidget {
 
 class _ServiceCardTile extends StatelessWidget {
   final Map<String, dynamic> card;
+  final bool bordered;
 
-  const _ServiceCardTile({required this.card});
+  const _ServiceCardTile({required this.card, this.bordered = true});
 
   ({Color bg, Color fg}) _levelColors(String level) {
     switch (level) {
       case 'Pro':
-        return (
-        bg: const Color(0xFFE6E0FF),
-        fg: const Color(0xFF5B3FB5),
-        );
+        return (bg: const Color(0xFF4A4590), fg: Colors.white);
       case 'Elite':
-        return (
-        bg: const Color(0xFFF6E3A8),
-        fg: const Color(0xFF8A6A12),
-        );
+        return (bg: _goldSoft, fg: _goldDark);
       default:
-        return (
-        bg: const Color(0xFFDCEBFF),
-        fg: const Color(0xFF2F5FA8),
-        );
+        return (bg: const Color(0xFFBFD6F7), fg: const Color(0xFF2F5FA8));
     }
   }
 
@@ -528,11 +1096,11 @@ class _ServiceCardTile extends StatelessWidget {
         : amount.toStringAsFixed(2);
     switch (card['rate_type']) {
       case 'Prestazione':
-        return '€ $value / prestazione';
+        return '€ $value/prestazione';
       case 'Budget':
         return '€ $value totale';
       default:
-        return '€ $value / ora';
+        return '€ $value/h';
     }
   }
 
@@ -544,15 +1112,13 @@ class _ServiceCardTile extends StatelessWidget {
     final reviews = (card['reviews_count'] as num?)?.toInt() ?? 0;
     final level = firstText(card, ['level']);
     final photoUrl = firstText(card, ['photo_url']);
-    final levelColors = _levelColors(level);
+    final colors = _levelColors(level);
+    final price = _price();
 
     return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: kBg,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: kLine),
-      ),
+      width: double.infinity,
+      padding: bordered ? const EdgeInsets.all(14) : EdgeInsets.zero,
+      decoration: bordered ? _tileDecoration() : null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -560,69 +1126,101 @@ class _ServiceCardTile extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Container(
-                width: 52,
-                height: 52,
+                width: 64,
+                height: 64,
+                alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: kNavy,
-                  borderRadius: BorderRadius.circular(12),
+                  color: _navy,
+                  borderRadius: BorderRadius.circular(16),
                   image: photoUrl.isEmpty
                       ? null
                       : DecorationImage(
-                    image: NetworkImage(photoUrl),
+                    image: ResizeImage(
+                      NetworkImage(photoUrl),
+                      width: 128,
+                      height: 128,
+                    ),
                     fit: BoxFit.cover,
                   ),
                 ),
                 child: photoUrl.isEmpty
-                    ? const Icon(Icons.verified_outlined, color: kGold)
+                    ? const Icon(
+                  Icons.workspace_premium_rounded,
+                  color: _gold,
+                  size: 32,
+                )
                     : null,
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 14),
               Expanded(
-                child: Text(
-                  firstText(card, ['name', 'title'], 'Competenza'),
-                  style: GoogleFonts.montserrat(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w800,
-                    color: kNavy,
-                  ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      firstText(card, ['name', 'title'], 'Competenza'),
+                      style: GoogleFonts.montserrat(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                        color: _navy,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      children: [
+                        if (level.isNotEmpty)
+                          _pill(level, colors.bg, colors.fg),
+                        if (rating == null) _pill('Nuova', _goldSoft, _goldDark),
+                      ],
+                    ),
+                  ],
                 ),
               ),
-              if (level.isNotEmpty)
-                pill('Livello $level', levelColors.bg, levelColors.fg),
             ],
           ),
-          if (_price().isNotEmpty) ...[
-            const SizedBox(height: 8),
-            Text(
-              _price(),
-              style: GoogleFonts.montserrat(
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-                color: kNavy,
-              ),
-            ),
-          ],
-          if (rating != null) ...[
-            const SizedBox(height: 6),
+          if (price.isNotEmpty || rating != null) ...[
+            const SizedBox(height: 10),
             Row(
               children: [
-                profileStars(rating, 17),
-                const SizedBox(width: 6),
-                Text(
-                  '${rating.toStringAsFixed(1)}${reviews > 0 ? ' ($reviews)' : ''}',
-                  style: GoogleFonts.montserrat(fontSize: 11, color: kGrey),
-                ),
+                if (price.isNotEmpty)
+                  Expanded(
+                    child: Text(
+                      price,
+                      style: GoogleFonts.montserrat(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w800,
+                        color: _navy,
+                      ),
+                    ),
+                  )
+                else
+                  const Spacer(),
+                if (rating != null)
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      _stars(rating, 20),
+                      Text(
+                        '${rating.toStringAsFixed(1)}${reviews > 0 ? ' ($reviews)' : ''}',
+                        style: GoogleFonts.montserrat(
+                          fontSize: 13,
+                          color: _grey,
+                        ),
+                      ),
+                    ],
+                  ),
               ],
             ),
           ],
           if (description.isNotEmpty) ...[
-            const SizedBox(height: 8),
+            const SizedBox(height: 10),
             Text(
               description,
               style: GoogleFonts.montserrat(
-                fontSize: 12,
-                color: kNavy,
-                height: 1.4,
+                fontSize: 14,
+                color: _navy,
+                height: 1.45,
               ),
             ),
           ],
@@ -632,71 +1230,35 @@ class _ServiceCardTile extends StatelessWidget {
               onPressed: () async {
                 final uri = Uri.tryParse(portfolio);
                 if (uri == null ||
-                    !await launchUrl(uri,
-                        mode: LaunchMode.externalApplication)) {
+                    !await launchUrl(
+                      uri,
+                      mode: LaunchMode.externalApplication,
+                    )) {
                   if (context.mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(
-                          content: Text('Link portfolio non disponibile')),
+                        content: Text('Link portfolio non disponibile'),
+                      ),
                     );
                   }
                 }
               },
               icon: const Icon(Icons.open_in_new_rounded, size: 16),
-              label: const Text('Vedi portfolio'),
+              label: Text(
+                'Vedi portfolio',
+                style: GoogleFonts.montserrat(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
               style: TextButton.styleFrom(
-                foregroundColor: kNavy,
+                foregroundColor: _goldDark,
                 padding: EdgeInsets.zero,
                 minimumSize: Size.zero,
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               ),
             ),
           ],
-        ],
-      ),
-    );
-  }
-}
-
-class _WorkerReviewsSection extends StatelessWidget {
-  final List<Map<String, dynamic>> reviews;
-  final String workerId;
-  const _WorkerReviewsSection({
-    required this.reviews,
-    required this.workerId,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final sorted = newestReviews(reviews);
-    return ProfileCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          ProfileSectionHeader(
-            title: 'Recensioni',
-            action: sorted.isEmpty ? null : 'Vedi tutte',
-            onActionTap: () => Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => AllReviewsPage(
-                  targetId: workerId,
-                  targetType: 'worker',
-                  title: 'Recensioni worker',
-                  initialReviews: sorted,
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-          if (sorted.isEmpty)
-            Text('Ancora nessuna recensione',
-                style: GoogleFonts.montserrat(fontSize: 12, color: kGrey))
-          else
-            ...sorted.take(3).map((review) => Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: ReviewTile(review: review),
-            )),
         ],
       ),
     );
@@ -732,7 +1294,16 @@ class _ReviewDialogState extends State<_ReviewDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: Text('Recensisci ${widget.targetName}'),
+      backgroundColor: Colors.white,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      title: Text(
+        'Recensisci ${widget.targetName}',
+        style: GoogleFonts.montserrat(
+          fontSize: 16,
+          fontWeight: FontWeight.w800,
+          color: _navy,
+        ),
+      ),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -741,24 +1312,34 @@ class _ReviewDialogState extends State<_ReviewDialog> {
               mainAxisAlignment: MainAxisAlignment.center,
               children: List.generate(
                 5,
-                    (index) => IconButton(
-                  onPressed: () => setState(() => _score = index + 1),
-                  icon: Icon(
-                    index < _score
-                        ? Icons.star_rounded
-                        : Icons.star_outline_rounded,
-                    color: kGold,
-                    size: 30,
+                    (index) => GestureDetector(
+                  onTap: () => setState(() => _score = index + 1),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 2),
+                    child: Icon(
+                      index < _score
+                          ? Icons.star_rounded
+                          : Icons.star_outline_rounded,
+                      color: _gold,
+                      size: 38,
+                    ),
                   ),
                 ),
               ),
             ),
+            const SizedBox(height: 14),
             TextField(
               controller: _controller,
               maxLength: 300,
               maxLines: 4,
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 hintText: 'Scrivi una recensione',
+                filled: true,
+                fillColor: _chip,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide.none,
+                ),
               ),
             ),
           ],
@@ -767,12 +1348,18 @@ class _ReviewDialogState extends State<_ReviewDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Annulla'),
+          child: Text('Annulla', style: GoogleFonts.montserrat(color: _grey)),
         ),
         TextButton(
           onPressed: () => Navigator.of(context)
               .pop(_ReviewDraft(_score, _controller.text.trim())),
-          child: const Text('Pubblica'),
+          child: Text(
+            'Pubblica',
+            style: GoogleFonts.montserrat(
+              fontWeight: FontWeight.w800,
+              color: _navy,
+            ),
+          ),
         ),
       ],
     );
@@ -845,7 +1432,7 @@ class LeaveReviewButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ProfileOutlinedButton(
+    return _outlinedAction(
       icon: Icons.rate_review_outlined,
       label: 'Lascia una recensione',
       onPressed: () => _openDialog(context),
@@ -853,66 +1440,6 @@ class LeaveReviewButton extends StatelessWidget {
   }
 }
 
-/// Recensioni della PERSONA datore (max 3 + "Vedi tutte").
-class _PersonReviewsSection extends StatelessWidget {
-  final List<Map<String, dynamic>> reviews;
-  final String employerId;
-  const _PersonReviewsSection({
-    required this.reviews,
-    required this.employerId,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final sorted = newestReviews(reviews);
-    return ProfileCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          ProfileSectionHeader(
-            title: 'Recensioni',
-            action: sorted.isEmpty ? null : 'Vedi tutte',
-            onActionTap: () => Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => AllReviewsPage(
-                  targetId: employerId,
-                  targetType: 'employer_person',
-                  title: 'Recensioni datore',
-                  initialReviews: sorted,
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-          if (sorted.isEmpty)
-            Text('Ancora nessuna recensione',
-                style: GoogleFonts.montserrat(fontSize: 12, color: kGrey))
-          else
-            ...sorted.take(3).map((review) => Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: ReviewTile(
-                review: {
-                  'rating': review['score'] ?? review['rating'],
-                  'text': firstText(review, ['text', 'comment']),
-                  'author':
-                  firstText(review, ['author', 'reviewer_name']),
-                  'place': firstText(review, ['place']),
-                  'date': review['date'] ?? review['created_at'],
-                },
-              ),
-            )),
-        ],
-      ),
-    );
-  }
-}
-
-/// Profilo PERSONALE del datore di lavoro (la persona, non l'azienda).
-/// Legge users/{employerId} e, come integrazione, employers/{employerId}.
-/// Mostra: nome e cognome separati, telefono, email, azienda, città,
-/// recensioni (max 3 + "Vedi tutte"), il pulsante per lasciare una recensione
-/// e il tasto rosso per segnalare il profilo.
 class EmployerPersonViewer extends StatelessWidget {
   final String employerId;
 
@@ -973,7 +1500,7 @@ class EmployerPersonViewer extends StatelessWidget {
                 final isOther =
                     FirebaseAuth.instance.currentUser?.uid != employerId;
 
-                return ProfileLayout(
+                return _ProfilePage(
                   title: 'Profilo datore',
                   name: displayName,
                   actions: isOther
@@ -981,48 +1508,72 @@ class EmployerPersonViewer extends StatelessWidget {
                     ReportProfileAction(
                       targetType: 'employer_person',
                       targetId: employerId,
-                    )
+                    ),
                   ]
                       : null,
                   subtitle: company.isEmpty ? 'Datore di lavoro' : company,
                   city: city,
                   rating: rating,
                   reviewsCount: scores.length,
+                  photoUrl: pick(['photo_url']),
                   tags: const [],
                   sections: [
-                    ProfileCard(
+                    _card(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const ProfileSectionHeader(title: 'Informazioni'),
-                          const SizedBox(height: 12),
-                          _personRow(Icons.person_outline_rounded, 'Nome',
-                              firstName),
-                          _personRow(Icons.person_outline_rounded, 'Cognome',
-                              lastName),
-                          _personRow(
-                              Icons.phone_outlined, 'Telefono', phone),
-                          _personRow(Icons.email_outlined, 'Email', email),
+                          _sectionHeader('Informazioni'),
+                          const SizedBox(height: 4),
+                          _infoRow(
+                            Icons.person_rounded,
+                            'Nome',
+                            firstName,
+                          ),
+                          _infoRow(
+                            Icons.person_rounded,
+                            'Cognome',
+                            lastName,
+                          ),
+                          _infoRow(Icons.phone_rounded, 'Telefono', phone),
+                          _infoRow(Icons.email_rounded, 'Email', email),
                           if (company.isNotEmpty)
-                            _personRow(
-                                Icons.business_outlined, 'Azienda', company),
+                            _infoRow(
+                              Icons.business_rounded,
+                              'Azienda',
+                              company,
+                            ),
                           if (city.isNotEmpty)
-                            _personRow(Icons.place_outlined, 'Città', city),
+                            _infoRow(
+                              Icons.location_on_rounded,
+                              'Città',
+                              city,
+                            ),
                         ],
                       ),
                     ),
                     if (bio.isNotEmpty)
-                      ProfileCard(
-                        child: Text(
-                          bio,
-                          style: GoogleFonts.montserrat(
-                              fontSize: 13, color: kNavy, height: 1.45),
+                      _card(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _sectionHeader('Chi sono'),
+                            const SizedBox(height: 10),
+                            Text(
+                              bio,
+                              style: GoogleFonts.montserrat(
+                                fontSize: 15,
+                                color: _navy,
+                                height: 1.5,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                    // Solo recensioni del datore (non quelle dell'azienda)
-                    _PersonReviewsSection(
+                    _ReviewsSection(
                       reviews: reviews,
-                      employerId: employerId,
+                      targetId: employerId,
+                      targetType: 'employer_person',
+                      pageTitle: 'Recensioni datore',
                     ),
                     if (isOther)
                       LeaveReviewButton(
@@ -1040,23 +1591,39 @@ class EmployerPersonViewer extends StatelessWidget {
     );
   }
 
-  Widget _personRow(IconData icon, String label, String value) {
+  Widget _infoRow(IconData icon, String label, String value) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.only(top: 14),
       child: Row(
         children: [
-          Icon(icon, color: kGold, size: 20),
-          const SizedBox(width: 10),
-          Text('$label: ',
-              style: GoogleFonts.montserrat(fontSize: 12, color: kGrey)),
+          Container(
+            width: 36,
+            height: 36,
+            decoration: const BoxDecoration(
+              color: _chip,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(icon, color: _navy, size: 19),
+          ),
+          const SizedBox(width: 12),
           Expanded(
-            child: Text(
-              value.isEmpty ? '—' : value,
-              style: GoogleFonts.montserrat(
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-                color: kNavy,
-              ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: GoogleFonts.montserrat(fontSize: 12, color: _grey),
+                ),
+                const SizedBox(height: 1),
+                Text(
+                  value.isEmpty ? '—' : value,
+                  style: GoogleFonts.montserrat(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                    color: _navy,
+                  ),
+                ),
+              ],
             ),
           ),
         ],

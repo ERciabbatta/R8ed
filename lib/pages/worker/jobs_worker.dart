@@ -14,12 +14,13 @@ class JobsWorker extends StatefulWidget {
 }
 
 class _JobsWorkerState extends State<JobsWorker> {
-  static const _bg = Color(0xFFF4F5F8);
+  static const _bg = Color(0xFFEFF2F9);
   static const _navy = Color(0xFF0B1A3A);
-  static const _gold = Color(0xFFE6B84E);
-  static const _grey = Color(0xFF7A8499);
-  static const _line = Color(0xFFE3E6EE);
+  static const _gold = Color(0xFFFFB800);
+  static const _grey = Color(0xFF6B7385);
+  static const _line = Color(0xFFD5D9E4);
   static const _muted = Color(0xFFB4BED3);
+  static const _border = Color(0xFF9AA0B5);
 
   static const _months = [
     'GEN', 'FEB', 'MAR', 'APR', 'MAG', 'GIU',
@@ -71,15 +72,16 @@ class _JobsWorkerState extends State<JobsWorker> {
   Widget _card({required Widget child}) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: _border, width: 1.2),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x0F0B1A3A),
-            blurRadius: 20,
-            offset: Offset(0, 6),
+            color: Color(0x140B1A3A),
+            blurRadius: 16,
+            offset: Offset(0, 4),
           ),
         ],
       ),
@@ -90,24 +92,34 @@ class _JobsWorkerState extends State<JobsWorker> {
   Widget _cardHeader(IconData icon, String title, int count) {
     return Row(
       children: [
-        Icon(icon, color: _navy, size: 20),
-        const SizedBox(width: 8),
+        Icon(icon, color: _navy, size: 30),
+        const SizedBox(width: 10),
+        const SizedBox(width: 14),
         Expanded(
           child: Text(
             title,
             style: GoogleFonts.montserrat(
-              fontSize: 15,
-              fontWeight: FontWeight.w700,
+              fontSize: 19,
+              fontWeight: FontWeight.w800,
               color: _navy,
             ),
           ),
         ),
-        Text(
-          '$count',
-          style: GoogleFonts.montserrat(
-            fontSize: 12,
-            fontWeight: FontWeight.w700,
-            color: _grey,
+        Container(
+          width: 38,
+          height: 38,
+          alignment: Alignment.center,
+          decoration: const BoxDecoration(
+            color: Color(0xFFE3E6EE),
+            shape: BoxShape.circle,
+          ),
+          child: Text(
+            '$count',
+            style: GoogleFonts.montserrat(
+              fontSize: 15,
+              fontWeight: FontWeight.w800,
+              color: _grey,
+            ),
           ),
         ),
       ],
@@ -120,7 +132,7 @@ class _JobsWorkerState extends State<JobsWorker> {
       child: Center(
         child: Text(
           text,
-          style: GoogleFonts.montserrat(fontSize: 12, color: _grey),
+          style: GoogleFonts.montserrat(fontSize: 13, color: _grey),
         ),
       ),
     );
@@ -146,71 +158,83 @@ class _JobsWorkerState extends State<JobsWorker> {
       borderRadius: BorderRadius.circular(14),
       onTap: job['id'] == null ? null : () => _openJob(job),
       child: Container(
-        margin: const EdgeInsets.symmetric(vertical: 5),
-        padding: const EdgeInsets.all(12),
+        margin: const EdgeInsets.only(top: 14),
+        padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: const Color(0xFFF9FAFC),
+          color: Colors.white,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: _line),
+          border: Border.all(color: _border, width: 1.2),
         ),
         child: Row(
           children: [
-          SizedBox(
-            width: 38,
-            child: Column(
-              children: [
-                Text(
-                  date == null ? '–' : '${date.day}',
-                  style: GoogleFonts.montserrat(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w800,
-                    color: _navy,
-                    height: 1.1,
+            Container(
+              width: 62,
+              height: 62,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: _border, width: 1.2),
+              ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    date == null ? '–' : '${date.day}',
+                    style: GoogleFonts.montserrat(
+                      fontSize: 22,
+                      fontWeight: FontWeight.w800,
+                      color: _navy,
+                      height: 1.1,
+                    ),
                   ),
-                ),
-                Text(
-                  date == null ? '' : _months[date.month - 1],
-                  style: GoogleFonts.montserrat(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w600,
-                    color: _grey,
+                  Text(
+                    date == null ? '' : _months[date.month - 1],
+                    style: GoogleFonts.montserrat(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: _navy,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  job['title']?.toString() ?? '',
-                  style: GoogleFonts.montserrat(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    color: _navy,
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    job['title']?.toString() ?? '',
+                    style: GoogleFonts.montserrat(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w800,
+                      color: _navy,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  place,
-                  style: GoogleFonts.montserrat(fontSize: 11, color: _grey),
-                ),
-              ],
+                  const SizedBox(height: 2),
+                  Text(
+                    place,
+                    style: GoogleFonts.montserrat(
+                      fontSize: 13.5,
+                      height: 1.35,
+                      color: _navy,
+                    ),
+                  ),
+                  if (time.isNotEmpty) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      time,
+                      style: GoogleFonts.montserrat(
+                        fontSize: 13,
+                        color: _navy,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
             ),
-          ),
-          Text(
-            time,
-            style: GoogleFonts.montserrat(
-              fontSize: 11,
-              fontWeight: FontWeight.w500,
-              color: _navy,
-            ),
-          ),
-          const SizedBox(width: 4),
-          const Icon(Icons.chevron_right_rounded, color: _grey, size: 20),
-        ],
+            const SizedBox(width: 6),
+            const Icon(Icons.chevron_right_rounded, color: _navy, size: 28),
+          ],
         ),
       ),
     );
@@ -232,8 +256,12 @@ class _JobsWorkerState extends State<JobsWorker> {
       child: Column(
         children: [
           _cardHeader(
-              Icons.calendar_month_outlined, 'Lavori imminenti', jobs.length),
-          const SizedBox(height: 6),
+            Icons.calendar_month_rounded,
+            'Lavori imminenti',
+            jobs.length,
+          ),
+          const SizedBox(height: 16),
+          const Divider(height: 1, color: _line),
           if (jobs.isEmpty)
             _emptyText('Nessun lavoro in programma')
           else
@@ -252,7 +280,7 @@ class _JobsWorkerState extends State<JobsWorker> {
           SafeArea(
             bottom: false,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 18),
+              padding: const EdgeInsets.fromLTRB(24, 4, 24, 14),
               child: Align(
                 alignment: Alignment.centerLeft,
                 child: Column(
@@ -261,16 +289,19 @@ class _JobsWorkerState extends State<JobsWorker> {
                     Text(
                       'Lavori',
                       style: GoogleFonts.montserrat(
-                        fontSize: 24,
+                        fontSize: 38,
                         fontWeight: FontWeight.w800,
                         color: Colors.white,
+                        height: 1.1,
                       ),
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 2),
                     Text(
                       'Quello che ti aspetta e le nuove opportunità.',
                       style: GoogleFonts.montserrat(
-                          fontSize: 12, color: _muted),
+                        fontSize: 13,
+                        color: _muted,
+                      ),
                     ),
                   ],
                 ),
@@ -296,10 +327,10 @@ class _JobsWorkerState extends State<JobsWorker> {
                     _upcoming(_list(data, 'immediate_jobs'));
                     return ListView(
                       physics: const AlwaysScrollableScrollPhysics(),
-                      padding: const EdgeInsets.fromLTRB(16, 20, 16, 24),
+                      padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
                       children: [
                         _immediateCard(immediate),
-                        const SizedBox(height: 14),
+                        const SizedBox(height: 18),
                         AvailableJobsCard(key: _availableKey),
                       ],
                     );

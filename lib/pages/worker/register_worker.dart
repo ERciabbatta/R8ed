@@ -30,11 +30,11 @@ class _RegisterWorkerState extends State<RegisterWorker> {
   bool _loading = false;
   bool _acceptedTerms = false;
 
-  static const _bg = Color(0xFFF4F5F8);
+  static const _bg = Color(0xFFEFF2F9);
   static const _navy = Color(0xFF0B1A3A);
-  static const _gold = Color(0xFFE6B84E);
-  static const _grey = Color(0xFF7A8499);
-  static const _line = Color(0xFFE3E6EE);
+  static const _gold = Color(0xFFFFB800);
+  static const _grey = Color(0xFF6B7385);
+  static const _line = Color(0xFFA3A8BA);
 
   @override
   void initState() {
@@ -192,15 +192,15 @@ class _RegisterWorkerState extends State<RegisterWorker> {
   }) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.fromLTRB(18, 18, 18, 20),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(22),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x0F0B1A3A),
-            blurRadius: 20,
-            offset: Offset(0, 6),
+            color: Color(0x140B1A3A),
+            blurRadius: 18,
+            offset: Offset(0, 5),
           ),
         ],
       ),
@@ -208,45 +208,76 @@ class _RegisterWorkerState extends State<RegisterWorker> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(icon, color: _navy, size: 22),
-              const SizedBox(width: 10),
-              Text(
-                title,
-                style: GoogleFonts.montserrat(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w700,
-                  color: _navy,
+              Padding(
+                padding: const EdgeInsets.only(top: 2, left: 4),
+                child: Icon(icon, color: _navy, size: 26),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: GoogleFonts.montserrat(
+                        fontSize: 19,
+                        fontWeight: FontWeight.w700,
+                        color: _navy,
+                      ),
+                    ),
+                    if (subtitle != null)
+                      Text(
+                        subtitle,
+                        style: GoogleFonts.montserrat(
+                          fontSize: 13,
+                          color: _grey,
+                        ),
+                      ),
+                  ],
                 ),
               ),
             ],
           ),
-          if (subtitle != null) ...[
-            const SizedBox(height: 4),
-            Padding(
-              padding: const EdgeInsets.only(left: 32),
-              child: Text(
-                subtitle,
-                style: GoogleFonts.montserrat(fontSize: 12, color: _grey),
-              ),
-            ),
-          ],
-          const SizedBox(height: 16),
+          const SizedBox(height: 14),
           ...children,
         ],
       ),
     );
   }
 
+  OutlineInputBorder _border(Color color, double width) {
+    return OutlineInputBorder(
+      borderRadius: BorderRadius.circular(16),
+      borderSide: BorderSide(color: color, width: width),
+    );
+  }
+
   Widget _field({
+    required String label,
     required String hint,
-    required IconData icon,
     required TextEditingController controller,
+    IconData? suffix,
     bool password = false,
     bool readOnly = false,
     VoidCallback? onTap,
     TextInputType? keyboardType,
   }) {
+    Widget? suffixIcon;
+    if (password) {
+      suffixIcon = IconButton(
+        onPressed: () => setState(() => _obscure = !_obscure),
+        icon: Icon(
+          _obscure ? Icons.visibility_off_rounded : Icons.visibility_rounded,
+          color: _navy,
+          size: 24,
+        ),
+      );
+    } else if (suffix != null) {
+      suffixIcon = Icon(suffix, color: _navy, size: 24);
+    }
+
     return TextField(
       controller: controller,
       obscureText: password && _obscure,
@@ -255,32 +286,27 @@ class _RegisterWorkerState extends State<RegisterWorker> {
       showCursor: !readOnly,
       onTap: onTap,
       cursorColor: _navy,
-      style: GoogleFonts.montserrat(fontSize: 14, color: _navy),
+      style: GoogleFonts.montserrat(fontSize: 15, color: _navy),
       decoration: InputDecoration(
+        labelText: label,
+        floatingLabelBehavior: FloatingLabelBehavior.always,
+        labelStyle: GoogleFonts.montserrat(
+          fontSize: 15,
+          fontWeight: FontWeight.w600,
+          color: _navy,
+        ),
+        floatingLabelStyle: GoogleFonts.montserrat(
+          fontSize: 15,
+          fontWeight: FontWeight.w600,
+          color: _navy,
+        ),
         hintText: hint,
-        hintStyle: GoogleFonts.montserrat(fontSize: 14, color: _grey),
-        prefixIcon: Icon(icon, color: _navy, size: 20),
-        suffixIcon: password
-            ? IconButton(
-          onPressed: () => setState(() => _obscure = !_obscure),
-          icon: Icon(
-            _obscure
-                ? Icons.visibility_outlined
-                : Icons.visibility_off_outlined,
-            color: _navy,
-            size: 20,
-          ),
-        )
-            : null,
-        contentPadding: const EdgeInsets.symmetric(vertical: 16),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: _line),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: _navy, width: 1.5),
-        ),
+        hintStyle: GoogleFonts.montserrat(fontSize: 15, color: _navy),
+        suffixIcon: suffixIcon,
+        contentPadding:
+        const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+        enabledBorder: _border(_line, 1.5),
+        focusedBorder: _border(_navy, 1.8),
       ),
     );
   }
@@ -291,11 +317,11 @@ class _RegisterWorkerState extends State<RegisterWorker> {
       isExpanded: true,
       dropdownColor: Colors.white,
       borderRadius: BorderRadius.circular(14),
-      icon: const Icon(Icons.keyboard_arrow_down_rounded, color: _navy),
-      style: GoogleFonts.montserrat(fontSize: 14, color: _navy),
+      icon: const Icon(Icons.keyboard_arrow_down_rounded, color: _grey),
+      style: GoogleFonts.montserrat(fontSize: 15, color: _navy),
       hint: Text(
         _loadingRoles ? 'Caricamento...' : 'Seleziona il tuo ruolo',
-        style: GoogleFonts.montserrat(fontSize: 14, color: _grey),
+        style: GoogleFonts.montserrat(fontSize: 15, color: _navy),
       ),
       items: _roles
           .map(
@@ -303,36 +329,28 @@ class _RegisterWorkerState extends State<RegisterWorker> {
           value: role,
           child: Text(
             role,
-            style: GoogleFonts.montserrat(fontSize: 14, color: _navy),
+            style: GoogleFonts.montserrat(fontSize: 15, color: _navy),
           ),
         ),
       )
           .toList(),
       onChanged: (value) => setState(() => _role = value),
       decoration: InputDecoration(
-        prefixIcon:
-        const Icon(Icons.work_outline_rounded, color: _navy, size: 20),
-        contentPadding: const EdgeInsets.symmetric(vertical: 16),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: _line),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: _navy, width: 1.5),
-        ),
+        contentPadding:
+        const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+        enabledBorder: _border(_line, 1.5),
+        focusedBorder: _border(_navy, 1.8),
       ),
     );
   }
 
   Widget _termsCheckbox() {
     final base = GoogleFonts.montserrat(
-      fontSize: 12,
+      fontSize: 13,
       height: 1.4,
-      color: _grey,
+      color: _navy,
     );
     final link = base.copyWith(
-      color: _navy,
       fontWeight: FontWeight.w700,
       decoration: TextDecoration.underline,
     );
@@ -341,8 +359,8 @@ class _RegisterWorkerState extends State<RegisterWorker> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         SizedBox(
-          width: 24,
-          height: 24,
+          width: 26,
+          height: 26,
           child: Checkbox(
             value: _acceptedTerms,
             onChanged: (value) {
@@ -350,7 +368,7 @@ class _RegisterWorkerState extends State<RegisterWorker> {
             },
             activeColor: _navy,
             checkColor: Colors.white,
-            side: const BorderSide(color: _grey, width: 1.5),
+            side: const BorderSide(color: _grey, width: 1.8),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(5),
             ),
@@ -398,6 +416,7 @@ class _RegisterWorkerState extends State<RegisterWorker> {
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Stack(
                 alignment: Alignment.center,
@@ -408,50 +427,48 @@ class _RegisterWorkerState extends State<RegisterWorker> {
                       onPressed: () => Navigator.pop(context),
                       padding: EdgeInsets.zero,
                       icon: const Icon(
-                        Icons.arrow_back_rounded,
+                        Icons.arrow_back_ios_new_rounded,
                         color: _navy,
-                        size: 24,
+                        size: 22,
                       ),
                     ),
                   ),
                   _logo(),
                 ],
               ),
-              const SizedBox(height: 18),
+              const SizedBox(height: 22),
               Text(
                 'Crea il tuo profilo lavoratore',
-                textAlign: TextAlign.center,
                 style: GoogleFonts.montserrat(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w700,
+                  fontSize: 22,
+                  fontWeight: FontWeight.w800,
                   color: _navy,
                 ),
               ),
               const SizedBox(height: 6),
               Text(
-                'Inizia il tuo percorso nel mondo\ndell\'ospitalità e degli eventi.',
-                textAlign: TextAlign.center,
+                'Inizia il tuo percorso nel mondo dell\'ospitalità e degli eventi.',
                 style: GoogleFonts.montserrat(
-                  fontSize: 12,
+                  fontSize: 12.5,
                   height: 1.4,
                   color: _grey,
                 ),
               ),
               const SizedBox(height: 22),
               _card(
-                icon: Icons.mail_outline_rounded,
+                icon: Icons.mail_rounded,
                 title: 'Account',
                 children: [
                   _field(
-                    hint: 'Email',
-                    icon: Icons.mail_outline_rounded,
+                    label: 'Email',
+                    hint: 'Inserisci la tua email',
                     controller: _emailController,
                     keyboardType: TextInputType.emailAddress,
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 14),
                   _field(
-                    hint: 'Password',
-                    icon: Icons.lock_outline_rounded,
+                    label: 'Password',
+                    hint: 'Inserisci la tua password',
                     controller: _passwordController,
                     password: true,
                   ),
@@ -464,52 +481,54 @@ class _RegisterWorkerState extends State<RegisterWorker> {
                 subtitle: 'Raccontaci di te.',
                 children: [
                   _field(
-                    hint: 'Nome',
-                    icon: Icons.person_outline_rounded,
+                    label: 'Nome',
+                    hint: 'Il tuo nome',
                     controller: _firstNameController,
                     keyboardType: TextInputType.name,
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 14),
                   _field(
-                    hint: 'Cognome',
-                    icon: Icons.person_outline_rounded,
+                    label: 'Cognome',
+                    hint: 'Il tuo cognome',
                     controller: _lastNameController,
                     keyboardType: TextInputType.name,
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 14),
                   _field(
-                    hint: 'Data di nascita',
-                    icon: Icons.calendar_today_outlined,
+                    label: 'Data di nascita',
+                    hint: 'GG/MM/AAAA',
                     controller: _birthController,
+                    suffix: Icons.event_rounded,
                     readOnly: true,
                     onTap: _pickBirthDate,
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 14),
                   _field(
-                    hint: 'Numero di telefono',
-                    icon: Icons.phone_outlined,
+                    label: 'Numero di telefono',
+                    hint: '+39 123 456 7890',
                     controller: _phoneController,
+                    suffix: Icons.phone_rounded,
                     keyboardType: TextInputType.phone,
                   ),
-                  const SizedBox(height: 18),
+                  const SizedBox(height: 16),
                   Text(
                     'Il tuo ruolo principale',
                     style: GoogleFonts.montserrat(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
                       color: _navy,
                     ),
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 8),
                   _roleDropdown(),
                 ],
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 18),
               _termsCheckbox(),
-              const SizedBox(height: 20),
+              const SizedBox(height: 14),
               SizedBox(
                 width: double.infinity,
-                height: 56,
+                height: 58,
                 child: ElevatedButton(
                   onPressed: _loading ? null : _register,
                   style: ElevatedButton.styleFrom(
@@ -534,8 +553,8 @@ class _RegisterWorkerState extends State<RegisterWorker> {
                       : Text(
                     'Crea account',
                     style: GoogleFonts.montserrat(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
+                      fontSize: 17,
+                      fontWeight: FontWeight.w800,
                       color: _navy,
                     ),
                   ),
@@ -547,7 +566,10 @@ class _RegisterWorkerState extends State<RegisterWorker> {
                 children: [
                   Text(
                     'Hai già un account? ',
-                    style: GoogleFonts.montserrat(fontSize: 12, color: _grey),
+                    style: GoogleFonts.montserrat(
+                      fontSize: 14,
+                      color: _grey,
+                    ),
                   ),
                   GestureDetector(
                     onTap: () =>
@@ -555,9 +577,10 @@ class _RegisterWorkerState extends State<RegisterWorker> {
                     child: Text(
                       'Accedi',
                       style: GoogleFonts.montserrat(
-                        fontSize: 12,
+                        fontSize: 14,
                         fontWeight: FontWeight.w700,
                         color: _navy,
+                        decoration: TextDecoration.underline,
                       ),
                     ),
                   ),

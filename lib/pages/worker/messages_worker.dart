@@ -5,12 +5,14 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:r8ed/pages/profile_viewer.dart';
 import 'package:r8ed/services/crypto_service.dart';
 
-const _bg = Color(0xFFF4F5F8);
+const _bg = Color(0xFFEFF2F9);
 const _navy = Color(0xFF0B1A3A);
-const _gold = Color(0xFFE6B84E);
-const _grey = Color(0xFF7A8499);
-const _line = Color(0xFFE3E6EE);
+const _navySoft = Color(0xFF16294F);
+const _gold = Color(0xFFFFB800);
+const _grey = Color(0xFF6B7385);
+const _line = Color(0xFFD5D9E4);
 const _muted = Color(0xFFB4BED3);
+const _border = Color(0xFF9AA0B5);
 
 const _months = [
   'Gen', 'Feb', 'Mar', 'Apr', 'Mag', 'Giu',
@@ -27,17 +29,17 @@ String _formatTime(dynamic v) {
   return '${d.day} ${_months[d.month - 1]}';
 }
 
-Widget _avatar(String name, double size) {
+Widget _avatar(String name, double size, {Color color = _navy}) {
   final initial = name.isEmpty ? '?' : name[0].toUpperCase();
   return Container(
     width: size,
     height: size,
     alignment: Alignment.center,
-    decoration: const BoxDecoration(color: _navy, shape: BoxShape.circle),
+    decoration: BoxDecoration(color: color, shape: BoxShape.circle),
     child: Text(
       initial,
       style: GoogleFonts.montserrat(
-        fontSize: size * 0.4,
+        fontSize: size * 0.45,
         fontWeight: FontWeight.w800,
         color: _gold,
       ),
@@ -45,7 +47,6 @@ Widget _avatar(String name, double size) {
   );
 }
 
-/// Nome della persona (datore) e nome dell'azienda.
 class _EmployerNames {
   final String person;
   final String company;
@@ -62,8 +63,6 @@ String _t(Map<String, dynamic> d, List<String> keys) {
   return '';
 }
 
-/// Nome personale: users/{id} (first_name + last_name), altrimenti employers/{id}.
-/// Nome azienda: employers/{id}.
 Future<_EmployerNames> _loadEmployerNames(
     String employerId,
     String fallbackCompany,
@@ -134,7 +133,7 @@ class _MessagesWorkerState extends State<MessagesWorker> {
         final person = snap.data?.person ?? '';
         final name = person.isNotEmpty ? person : companyName;
         return InkWell(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(14),
           onTap: () => Navigator.push(
             context,
             MaterialPageRoute(
@@ -145,11 +144,17 @@ class _MessagesWorkerState extends State<MessagesWorker> {
               ),
             ),
           ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
+          child: Container(
+            margin: const EdgeInsets.only(top: 14),
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: _border, width: 1.2),
+            ),
             child: Row(
               children: [
-                _avatar(name, 48),
+                _avatar(name, 56),
                 const SizedBox(width: 14),
                 Expanded(
                   child: Column(
@@ -160,8 +165,8 @@ class _MessagesWorkerState extends State<MessagesWorker> {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: GoogleFonts.montserrat(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
+                          fontSize: 17,
+                          fontWeight: FontWeight.w800,
                           color: _navy,
                         ),
                       ),
@@ -171,22 +176,72 @@ class _MessagesWorkerState extends State<MessagesWorker> {
                         peerId: peer,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style:
-                        GoogleFonts.montserrat(fontSize: 12, color: _grey),
+                        style: GoogleFonts.montserrat(
+                          fontSize: 13.5,
+                          color: _navy,
+                        ),
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(width: 8),
-                Text(
-                  _formatTime(c['last_message_at']),
-                  style: GoogleFonts.montserrat(fontSize: 11, color: _grey),
+                const SizedBox(width: 6),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(
+                      _formatTime(c['last_message_at']),
+                      style: GoogleFonts.montserrat(fontSize: 13, color: _grey),
+                    ),
+                    const SizedBox(height: 4),
+                    const Icon(Icons.chevron_right_rounded, color: _navy, size: 28),
+                  ],
                 ),
               ],
             ),
           ),
         );
       },
+    );
+  }
+
+  Widget _listCard(List<Map<String, dynamic>> list) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: _border, width: 1.2),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x140B1A3A),
+            blurRadius: 16,
+            offset: Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.chat_bubble_outline_rounded,
+                  color: _navy, size: 30),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'I tuoi messaggi',
+                  style: GoogleFonts.montserrat(
+                    fontSize: 19,
+                    fontWeight: FontWeight.w800,
+                    color: _navy,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          ...list.map((c) => _item(context, c)),
+        ],
+      ),
     );
   }
 
@@ -199,7 +254,7 @@ class _MessagesWorkerState extends State<MessagesWorker> {
           SafeArea(
             bottom: false,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 18),
+              padding: const EdgeInsets.fromLTRB(24, 4, 24, 16),
               child: Align(
                 alignment: Alignment.centerLeft,
                 child: Column(
@@ -208,16 +263,20 @@ class _MessagesWorkerState extends State<MessagesWorker> {
                     Text(
                       'Messaggi',
                       style: GoogleFonts.montserrat(
-                        fontSize: 24,
+                        fontSize: 38,
                         fontWeight: FontWeight.w800,
                         color: Colors.white,
+                        height: 1.1,
                       ),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       'Rispondi ai datori di lavoro che ti hanno contattato.',
-                      style:
-                      GoogleFonts.montserrat(fontSize: 12, color: _muted),
+                      style: GoogleFonts.montserrat(
+                        fontSize: 13,
+                        height: 1.4,
+                        color: _muted,
+                      ),
                     ),
                   ],
                 ),
@@ -229,7 +288,7 @@ class _MessagesWorkerState extends State<MessagesWorker> {
               width: double.infinity,
               decoration: const BoxDecoration(
                 color: _bg,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+                borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
               ),
               child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
                 stream: _stream,
@@ -246,7 +305,9 @@ class _MessagesWorkerState extends State<MessagesWorker> {
                           'Errore: ${snap.error}',
                           textAlign: TextAlign.center,
                           style: GoogleFonts.montserrat(
-                              fontSize: 12, color: _grey),
+                            fontSize: 12,
+                            color: _grey,
+                          ),
                         ),
                       ),
                     );
@@ -266,17 +327,16 @@ class _MessagesWorkerState extends State<MessagesWorker> {
                       child: Text(
                         'Nessuna conversazione.\nI datori di lavoro potranno scriverti per primi.',
                         textAlign: TextAlign.center,
-                        style:
-                        GoogleFonts.montserrat(fontSize: 13, color: _grey),
+                        style: GoogleFonts.montserrat(
+                          fontSize: 13,
+                          color: _grey,
+                        ),
                       ),
                     );
                   }
-                  return ListView.separated(
-                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-                    itemCount: list.length,
-                    separatorBuilder: (_, _) =>
-                    const Divider(height: 1, color: _line),
-                    itemBuilder: (context, i) => _item(context, list[i]),
+                  return ListView(
+                    padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
+                    children: [_listCard(list)],
                   );
                 },
               ),
@@ -384,7 +444,9 @@ class _ChatPageState extends State<ChatPage> {
                 title: Text(
                   'Profilo del datore',
                   style: GoogleFonts.montserrat(
-                      fontWeight: FontWeight.w600, color: _navy),
+                    fontWeight: FontWeight.w600,
+                    color: _navy,
+                  ),
                 ),
                 trailing:
                 const Icon(Icons.chevron_right_rounded, color: _grey),
@@ -400,7 +462,9 @@ class _ChatPageState extends State<ChatPage> {
                 title: Text(
                   "Profilo dell'azienda",
                   style: GoogleFonts.montserrat(
-                      fontWeight: FontWeight.w600, color: _navy),
+                    fontWeight: FontWeight.w600,
+                    color: _navy,
+                  ),
                 ),
                 trailing:
                 const Icon(Icons.chevron_right_rounded, color: _grey),
@@ -418,45 +482,218 @@ class _ChatPageState extends State<ChatPage> {
     );
   }
 
+  void _showEncryptionInfo() {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      builder: (sheetCtx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(24, 12, 24, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 40,
+                height: 4,
+                margin: const EdgeInsets.only(bottom: 20),
+                decoration: BoxDecoration(
+                  color: _line,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              Container(
+                width: 64,
+                height: 64,
+                decoration: const BoxDecoration(
+                  color: _navy,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(Icons.lock_rounded, color: _gold, size: 30),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                'Chat crittografata end-to-end',
+                textAlign: TextAlign.center,
+                style: GoogleFonts.montserrat(
+                  fontSize: 19,
+                  fontWeight: FontWeight.w800,
+                  color: _navy,
+                ),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                'I messaggi di questa conversazione sono protetti con crittografia end-to-end: solo tu e il tuo interlocutore potete leggerli.',
+                textAlign: TextAlign.center,
+                style: GoogleFonts.montserrat(
+                  fontSize: 13.5,
+                  height: 1.5,
+                  color: _grey,
+                ),
+              ),
+              const SizedBox(height: 20),
+              SizedBox(
+                width: double.infinity,
+                height: 54,
+                child: ElevatedButton(
+                  onPressed: () => Navigator.pop(sheetCtx),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: _gold,
+                    foregroundColor: _navy,
+                    elevation: 0,
+                    shadowColor: Colors.transparent,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                  ),
+                  child: Text(
+                    'Ho capito',
+                    style: GoogleFonts.montserrat(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                      color: _navy,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _bubble(Map<String, dynamic> m, String peer) {
     final mine = m['sender_id'] == _uid;
     return Align(
       alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
       child: Container(
-        margin: const EdgeInsets.symmetric(vertical: 3),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        margin: const EdgeInsets.symmetric(vertical: 8),
         constraints:
         BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.75),
-        decoration: BoxDecoration(
-          color: mine ? _navy : Colors.white,
-          borderRadius: BorderRadius.only(
-            topLeft: const Radius.circular(18),
-            topRight: const Radius.circular(18),
-            bottomLeft: Radius.circular(mine ? 18 : 4),
-            bottomRight: Radius.circular(mine ? 4 : 18),
-          ),
-          border: mine ? null : Border.all(color: _line),
-        ),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.end,
+          crossAxisAlignment:
+          mine ? CrossAxisAlignment.end : CrossAxisAlignment.start,
           children: [
-            DecryptedText(
-              value: m['text']?.toString() ?? '',
-              peerId: peer,
-              style: GoogleFonts.montserrat(
-                fontSize: 13,
-                color: mine ? Colors.white : _navy,
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+              decoration: BoxDecoration(
+                color: mine ? _navy : Colors.white,
+                borderRadius: BorderRadius.only(
+                  topLeft: const Radius.circular(20),
+                  topRight: const Radius.circular(20),
+                  bottomLeft: Radius.circular(mine ? 20 : 4),
+                  bottomRight: Radius.circular(mine ? 4 : 20),
+                ),
+                border: mine ? null : Border.all(color: _line, width: 1.2),
+              ),
+              child: DecryptedText(
+                value: m['text']?.toString() ?? '',
+                peerId: peer,
+                style: GoogleFonts.montserrat(
+                  fontSize: 15,
+                  height: 1.4,
+                  color: mine ? Colors.white : _navy,
+                ),
               ),
             ),
-            const SizedBox(height: 3),
-            Text(
-              _formatTime(m['created_at']),
-              style: GoogleFonts.montserrat(
-                fontSize: 9,
-                color: mine ? _muted : _grey,
-              ),
+            const SizedBox(height: 5),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (mine) ...[
+                  const Icon(Icons.check_rounded, color: _gold, size: 16),
+                  const SizedBox(width: 4),
+                ],
+                Text(
+                  _formatTime(m['created_at']),
+                  style: GoogleFonts.montserrat(fontSize: 12, color: _grey),
+                ),
+              ],
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _chatHeader() {
+    return SafeArea(
+      bottom: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(8, 4, 8, 18),
+        child: FutureBuilder<_EmployerNames>(
+          future: _names,
+          builder: (context, snap) {
+            final person = snap.data?.person ?? '';
+            final title = person.isNotEmpty ? person : widget.employerName;
+            return Stack(
+              children: [
+                Align(
+                  alignment: Alignment.topLeft,
+                  child: IconButton(
+                    onPressed: () => Navigator.pop(context),
+                    icon: const Icon(
+                      Icons.arrow_back_ios_new_rounded,
+                      color: Colors.white,
+                      size: 22,
+                    ),
+                  ),
+                ),
+                Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _avatar(title, 72, color: _navySoft),
+                      const SizedBox(height: 10),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Flexible(
+                            child: GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTap: () async {
+                                final peer = await _peer;
+                                if (peer.isEmpty || !mounted) return;
+                                _openProfileChooser(peer);
+                              },
+                              child: Text(
+                                title,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: GoogleFonts.montserrat(
+                                  fontSize: 22,
+                                  fontWeight: FontWeight.w800,
+                                  color: Colors.white,
+                                  decoration: TextDecoration.underline,
+                                  decorationColor: _gold,
+                                  decorationThickness: 2,
+                                ),
+                              ),
+                            ),
+                          ),
+                          GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: _showEncryptionInfo,
+                            child: const Padding(
+                              padding: EdgeInsets.all(8),
+                              child: Icon(
+                                Icons.lock_rounded,
+                                color: _gold,
+                                size: 18,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            );
+          },
         ),
       ),
     );
@@ -468,63 +705,17 @@ class _ChatPageState extends State<ChatPage> {
       backgroundColor: _navy,
       body: Column(
         children: [
-          SafeArea(
-            bottom: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(8, 4, 16, 14),
-              child: FutureBuilder<_EmployerNames>(
-                future: _names,
-                builder: (context, snap) {
-                  final person = snap.data?.person ?? '';
-                  final title =
-                  person.isNotEmpty ? person : widget.employerName;
-                  return Row(
-                    children: [
-                      IconButton(
-                        onPressed: () => Navigator.pop(context),
-                        icon: const Icon(Icons.chevron_left_rounded,
-                            color: Colors.white, size: 30),
-                      ),
-                      _avatar(title, 36),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: GestureDetector(
-                          behavior: HitTestBehavior.opaque,
-                          onTap: () async {
-                            final peer = await _peer;
-                            if (peer.isEmpty || !mounted) return;
-                            _openProfileChooser(peer);
-                          },
-                          child: Text(
-                            title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: GoogleFonts.montserrat(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w700,
-                              color: Colors.white,
-                              decoration: TextDecoration.underline,
-                              decorationColor: _gold,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  );
-                },
-              ),
-            ),
-          ),
+          _chatHeader(),
           Expanded(
             child: Container(
               width: double.infinity,
               decoration: const BoxDecoration(
                 color: _bg,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+                borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
               ),
               child: ClipRRect(
                 borderRadius:
-                const BorderRadius.vertical(top: Radius.circular(28)),
+                const BorderRadius.vertical(top: Radius.circular(32)),
                 child: FutureBuilder<String>(
                   future: _peer,
                   builder: (context, peerSnap) {
@@ -543,14 +734,16 @@ class _ChatPageState extends State<ChatPage> {
                             child: Text(
                               'Impossibile caricare i messaggi',
                               style: GoogleFonts.montserrat(
-                                  fontSize: 12, color: _grey),
+                                fontSize: 12,
+                                color: _grey,
+                              ),
                             ),
                           );
                         }
                         final docs = snap.data?.docs ?? [];
                         return ListView.builder(
                           reverse: true,
-                          padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                          padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
                           itemCount: docs.length,
                           itemBuilder: (context, i) =>
                               _bubble(docs[i].data(), peer),
@@ -563,11 +756,14 @@ class _ChatPageState extends State<ChatPage> {
             ),
           ),
           Container(
-            color: _bg,
+            decoration: const BoxDecoration(
+              color: _bg,
+              border: Border(top: BorderSide(color: _line, width: 1.2)),
+            ),
             child: SafeArea(
               top: false,
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
                 child: Row(
                   children: [
                     Expanded(
@@ -576,31 +772,51 @@ class _ChatPageState extends State<ChatPage> {
                         minLines: 1,
                         maxLines: 4,
                         textCapitalization: TextCapitalization.sentences,
+                        cursorColor: _navy,
+                        style: GoogleFonts.montserrat(
+                          fontSize: 15,
+                          color: _navy,
+                        ),
                         decoration: InputDecoration(
                           hintText: 'Scrivi un messaggio...',
+                          hintStyle: GoogleFonts.montserrat(
+                            fontSize: 15,
+                            color: _grey,
+                          ),
                           filled: true,
                           fillColor: Colors.white,
                           contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 16, vertical: 12),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(24),
-                            borderSide: BorderSide.none,
+                            horizontal: 20,
+                            vertical: 14,
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(30),
+                            borderSide:
+                            const BorderSide(color: _line, width: 1.2),
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(30),
+                            borderSide:
+                            const BorderSide(color: _navy, width: 1.5),
                           ),
                         ),
                       ),
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 10),
                     GestureDetector(
                       onTap: _send,
                       child: Container(
-                        width: 46,
-                        height: 46,
+                        width: 52,
+                        height: 52,
                         decoration: const BoxDecoration(
                           color: _gold,
                           shape: BoxShape.circle,
                         ),
-                        child: const Icon(Icons.send_rounded,
-                            color: _navy, size: 20),
+                        child: const Icon(
+                          Icons.send_rounded,
+                          color: _navy,
+                          size: 22,
+                        ),
                       ),
                     ),
                   ],

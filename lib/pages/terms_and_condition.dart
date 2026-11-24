@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-const _grey = Color(0xFF6B7280);
-const _dark = Color(0xFF111827);
-const _bg = Color(0xFFF9FAFB);
+const _navy = Color(0xFF0B1A3A);
+const _gold = Color(0xFFFFB800);
+const _grey = Color(0xFF6B7385);
+const _bg = Color(0xFFEFF2F9);
+const _border = Color(0xFF9AA0B5);
 
 enum _Kind { p, sub, bullets, numbered, defs }
 
@@ -296,6 +298,51 @@ const _sections = <_Section>[
   ]),
 ];
 
+Widget _topBar(BuildContext context, String title) {
+  return Container(
+    width: double.infinity,
+    color: _navy,
+    padding: const EdgeInsets.fromLTRB(8, 4, 8, 12),
+    child: SafeArea(
+      bottom: false,
+      child: Row(
+        children: [
+          IconButton(
+            onPressed: () => Navigator.maybePop(context),
+            icon: const Icon(Icons.arrow_back_rounded, color: Colors.white, size: 28),
+          ),
+          Expanded(
+            child: Text(
+              title,
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: GoogleFonts.montserrat(fontSize: 22, fontWeight: FontWeight.w800, color: Colors.white),
+            ),
+          ),
+          const SizedBox(width: 48),
+        ],
+      ),
+    ),
+  );
+}
+
+Widget _card({required Widget child}) {
+  return Container(
+    width: double.infinity,
+    padding: const EdgeInsets.all(18),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(20),
+      border: Border.all(color: _border, width: 1.2),
+      boxShadow: const [
+        BoxShadow(color: Color(0x140B1A3A), blurRadius: 16, offset: Offset(0, 4)),
+      ],
+    ),
+    child: child,
+  );
+}
+
 class TermsAndCondition extends StatelessWidget {
   const TermsAndCondition({super.key});
 
@@ -303,53 +350,71 @@ class TermsAndCondition extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: _bg,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        foregroundColor: _dark,
-        elevation: 0,
-        scrolledUnderElevation: 0.5,
-        title: Text('Dati e consenso', style: GoogleFonts.montserrat(fontWeight: FontWeight.w800, fontSize: 18)),
-      ),
-      body: Align(
-        alignment: Alignment.topCenter,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 720),
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(20, 24, 20, 48),
-            children: [
-              Text('Termini e Condizioni di utilizzo', style: GoogleFonts.montserrat(fontSize: 22, fontWeight: FontWeight.w800, color: _dark)),
-              const SizedBox(height: 4),
-              Text('Piattaforma R8ed', style: GoogleFonts.montserrat(fontSize: 15, fontWeight: FontWeight.w600, color: _dark)),
-              const SizedBox(height: 8),
-              Text('Ultimo aggiornamento: 20 novembre 2026', style: GoogleFonts.montserrat(fontSize: 12, color: _grey)),
-              Text('Versione: 1.0', style: GoogleFonts.montserrat(fontSize: 12, color: _grey)),
-              const SizedBox(height: 28),
-              ..._sections.map(_buildSection),
-              Center(
-                child: Text('Fine del documento.', style: GoogleFonts.montserrat(fontSize: 12, fontWeight: FontWeight.w700, color: _grey)),
+      body: Column(
+        children: [
+          _topBar(context, 'Dati e consenso'),
+          Expanded(
+            child: Align(
+              alignment: Alignment.topCenter,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 720),
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(16, 18, 16, 32),
+                  children: [
+                    _card(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Termini e Condizioni di utilizzo', style: GoogleFonts.montserrat(fontSize: 24, fontWeight: FontWeight.w800, color: _navy)),
+                          const SizedBox(height: 4),
+                          Text('Piattaforma R8ed', style: GoogleFonts.montserrat(fontSize: 15, fontWeight: FontWeight.w600, color: _navy)),
+                          const SizedBox(height: 10),
+                          Text('Ultimo aggiornamento: 20 novembre 2026', style: GoogleFonts.montserrat(fontSize: 13, color: _grey)),
+                          Text('Versione: 1.0', style: GoogleFonts.montserrat(fontSize: 13, color: _grey)),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                    for (final s in _sections) ...[
+                      _buildSection(s),
+                      const SizedBox(height: 18),
+                    ],
+                    Center(
+                      child: Text('Fine del documento.', style: GoogleFonts.montserrat(fontSize: 13, fontWeight: FontWeight.w700, color: _grey)),
+                    ),
+                  ],
+                ),
               ),
-            ],
+            ),
           ),
-        ),
+        ],
       ),
     );
   }
 
   Widget _buildSection(_Section s) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 24),
+    return _card(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(s.title, style: GoogleFonts.montserrat(fontSize: 16, fontWeight: FontWeight.w800, color: _dark)),
-          const SizedBox(height: 10),
+          Text(s.title, style: GoogleFonts.montserrat(fontSize: 19, fontWeight: FontWeight.w800, color: _navy)),
+          const SizedBox(height: 12),
           ...s.blocks.map(_buildBlock),
         ],
       ),
     );
   }
 
-  TextStyle get _body => GoogleFonts.montserrat(fontSize: 13, height: 1.6, color: _grey);
+  TextStyle get _body => GoogleFonts.montserrat(fontSize: 14, height: 1.55, color: _grey);
+
+  Widget _bullet() => Padding(
+    padding: const EdgeInsets.only(top: 8, right: 10),
+    child: Container(
+      width: 6,
+      height: 6,
+      decoration: const BoxDecoration(color: _gold, shape: BoxShape.circle),
+    ),
+  );
 
   Widget _buildBlock(_Block b) {
     switch (b.kind) {
@@ -361,44 +426,46 @@ class TermsAndCondition extends StatelessWidget {
       case _Kind.sub:
         return Padding(
           padding: const EdgeInsets.only(top: 6, bottom: 8),
-          child: Text(b.text, style: GoogleFonts.montserrat(fontSize: 14, fontWeight: FontWeight.w700, color: _dark)),
+          child: Text(b.text, style: GoogleFonts.montserrat(fontSize: 15, fontWeight: FontWeight.w800, color: _navy)),
         );
       case _Kind.bullets:
-        return _list(b.items, (i) => '•');
+        return _list(b.items, null);
       case _Kind.numbered:
         return _list(b.items, (i) => '${i + 1}.');
       case _Kind.defs:
         return Padding(
           padding: const EdgeInsets.only(bottom: 10),
           child: Column(
-            children: b.defs
-                .map((d) => Padding(
-              padding: const EdgeInsets.only(bottom: 6),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  SizedBox(width: 18, child: Text('•', style: _body)),
-                  Expanded(
-                    child: RichText(
-                      text: TextSpan(
-                        style: _body,
-                        children: [
-                          TextSpan(text: '${d.$1}: ', style: _body.copyWith(fontWeight: FontWeight.w700, color: _dark)),
-                          TextSpan(text: d.$2),
-                        ],
+            children: [
+              for (final d in b.defs)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _bullet(),
+                      Expanded(
+                        child: RichText(
+                          text: TextSpan(
+                            style: _body,
+                            children: [
+                              TextSpan(text: '${d.$1}: ', style: _body.copyWith(fontWeight: FontWeight.w800, color: _navy)),
+                              TextSpan(text: d.$2),
+                            ],
+                          ),
+                        ),
                       ),
-                    ),
+                    ],
                   ),
-                ],
-              ),
-            ))
-                .toList(),
+                ),
+            ],
           ),
         );
     }
   }
 
-  Widget _list(List<String> items, String Function(int) marker) {
+  /// [marker] null = pallino oro, altrimenti numerazione.
+  Widget _list(List<String> items, String Function(int)? marker) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Column(
@@ -409,7 +476,15 @@ class TermsAndCondition extends StatelessWidget {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  SizedBox(width: 22, child: Text(marker(i), style: _body)),
+                  marker == null
+                      ? _bullet()
+                      : SizedBox(
+                    width: 26,
+                    child: Text(
+                      marker(i),
+                      style: _body.copyWith(fontWeight: FontWeight.w800, color: _navy),
+                    ),
+                  ),
                   Expanded(child: Text(items[i], style: _body)),
                 ],
               ),

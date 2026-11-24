@@ -19,11 +19,12 @@ class ContactDetailsPage extends StatefulWidget {
 }
 
 class _ContactDetailsPageState extends State<ContactDetailsPage> {
-  static const _bg = Color(0xFFF4F5F8);
+  static const _bg = Color(0xFFEFF2F9);
   static const _navy = Color(0xFF0B1A3A);
-  static const _gold = Color(0xFFE6B84E);
-  static const _grey = Color(0xFF7A8499);
-  static const _line = Color(0xFFE3E6EE);
+  static const _gold = Color(0xFFFFB800);
+  static const _grey = Color(0xFF6B7385);
+  static const _border = Color(0xFF9AA0B5);
+  static const _chip = Color(0xFFE3E6EE);
 
   final _db = FirebaseFirestore.instance;
   final _phoneController = TextEditingController();
@@ -185,7 +186,7 @@ class _ContactDetailsPageState extends State<ContactDetailsPage> {
     return Container(
       width: double.infinity,
       color: _navy,
-      padding: const EdgeInsets.fromLTRB(8, 4, 8, 28),
+      padding: const EdgeInsets.fromLTRB(8, 4, 8, 12),
       child: SafeArea(
         bottom: false,
         child: Row(
@@ -193,18 +194,20 @@ class _ContactDetailsPageState extends State<ContactDetailsPage> {
             IconButton(
               onPressed: () => Navigator.pop(context),
               icon: const Icon(
-                Icons.chevron_left_rounded,
+                Icons.arrow_back_rounded,
                 color: Colors.white,
-                size: 30,
+                size: 28,
               ),
             ),
             Expanded(
               child: Text(
                 'Dati di contatto',
                 textAlign: TextAlign.center,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: GoogleFonts.montserrat(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
+                  fontSize: 22,
+                  fontWeight: FontWeight.w800,
                   color: Colors.white,
                 ),
               ),
@@ -228,11 +231,12 @@ class _ContactDetailsPageState extends State<ContactDetailsPage> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: _border, width: 1.2),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x0F0B1A3A),
-            blurRadius: 20,
-            offset: Offset(0, 6),
+            color: Color(0x140B1A3A),
+            blurRadius: 16,
+            offset: Offset(0, 4),
           ),
         ],
       ),
@@ -241,14 +245,16 @@ class _ContactDetailsPageState extends State<ContactDetailsPage> {
         children: [
           Row(
             children: [
-              Icon(icon, color: _navy, size: 22),
+              Icon(icon, color: _navy, size: 24),
               const SizedBox(width: 10),
-              Text(
-                title,
-                style: GoogleFonts.montserrat(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                  color: _navy,
+              Expanded(
+                child: Text(
+                  title,
+                  style: GoogleFonts.montserrat(
+                    fontSize: 19,
+                    fontWeight: FontWeight.w800,
+                    color: _navy,
+                  ),
                 ),
               ),
             ],
@@ -256,10 +262,10 @@ class _ContactDetailsPageState extends State<ContactDetailsPage> {
           if (subtitle != null) ...[
             const SizedBox(height: 4),
             Padding(
-              padding: const EdgeInsets.only(left: 32),
+              padding: const EdgeInsets.only(left: 34),
               child: Text(
                 subtitle,
-                style: GoogleFonts.montserrat(fontSize: 12, color: _grey),
+                style: GoogleFonts.montserrat(fontSize: 13, color: _grey),
               ),
             ),
           ],
@@ -276,8 +282,8 @@ class _ContactDetailsPageState extends State<ContactDetailsPage> {
       child: Text(
         text,
         style: GoogleFonts.montserrat(
-          fontSize: 11,
-          fontWeight: FontWeight.w600,
+          fontSize: 13,
+          fontWeight: FontWeight.w700,
           color: _grey,
         ),
       ),
@@ -292,6 +298,12 @@ class _ContactDetailsPageState extends State<ContactDetailsPage> {
     TextInputType? keyboardType,
     bool readOnly = false,
   }) {
+    OutlineInputBorder border(Color color, [double width = 1.2]) =>
+        OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: color, width: width),
+        );
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -303,30 +315,23 @@ class _ContactDetailsPageState extends State<ContactDetailsPage> {
           keyboardType: keyboardType,
           cursorColor: _navy,
           style: GoogleFonts.montserrat(
-            fontSize: 14,
+            fontSize: 15,
             color: readOnly ? _grey : _navy,
           ),
           decoration: InputDecoration(
             hintText: hint,
-            hintStyle: GoogleFonts.montserrat(fontSize: 14, color: _grey),
-            prefixIcon: Icon(icon, color: readOnly ? _grey : _navy, size: 20),
+            hintStyle: GoogleFonts.montserrat(fontSize: 15, color: _grey),
+            filled: true,
+            fillColor: readOnly ? _chip : Colors.white,
+            prefixIcon: Icon(icon, color: readOnly ? _grey : _navy, size: 22),
             suffixIcon: readOnly
                 ? const Icon(Icons.lock_outline_rounded,
                 color: _grey, size: 18)
                 : null,
             contentPadding: const EdgeInsets.symmetric(vertical: 16),
-            disabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14),
-              borderSide: const BorderSide(color: _line),
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14),
-              borderSide: const BorderSide(color: _line),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14),
-              borderSide: const BorderSide(color: _navy, width: 1.5),
-            ),
+            disabledBorder: border(_border),
+            enabledBorder: border(_border),
+            focusedBorder: border(_navy, 1.6),
           ),
         ),
       ],
@@ -335,7 +340,7 @@ class _ContactDetailsPageState extends State<ContactDetailsPage> {
 
   Widget _body() {
     if (_loading) {
-      return const Center(child: CircularProgressIndicator());
+      return const Center(child: CircularProgressIndicator(color: _gold));
     }
     if (_loadError != null) {
       return Center(
@@ -344,14 +349,14 @@ class _ContactDetailsPageState extends State<ContactDetailsPage> {
           child: Text(
             _loadError!,
             textAlign: TextAlign.center,
-            style: GoogleFonts.montserrat(fontSize: 12, color: _grey),
+            style: GoogleFonts.montserrat(fontSize: 13, color: _grey),
           ),
         ),
       );
     }
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 20, 16, 28),
+      padding: const EdgeInsets.fromLTRB(16, 18, 16, 24),
       children: [
         _card(
           icon: Icons.person_outline_rounded,
@@ -373,15 +378,15 @@ class _ContactDetailsPageState extends State<ContactDetailsPage> {
               controller: _emailController,
               readOnly: true,
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 8),
             Text(
               'L\'email è legata al tuo accesso e non può essere modificata da qui.',
-              style: GoogleFonts.montserrat(fontSize: 11, color: _grey),
+              style: GoogleFonts.montserrat(fontSize: 12, color: _grey),
             ),
           ],
         ),
         if (_isEmployer) ...[
-          const SizedBox(height: 16),
+          const SizedBox(height: 18),
           _card(
             icon: Icons.apartment_rounded,
             title: 'Contatti azienda',
@@ -400,7 +405,7 @@ class _ContactDetailsPageState extends State<ContactDetailsPage> {
         const SizedBox(height: 22),
         SizedBox(
           width: double.infinity,
-          height: 54,
+          height: 56,
           child: ElevatedButton(
             onPressed: _saving ? null : _save,
             style: ElevatedButton.styleFrom(
@@ -410,7 +415,7 @@ class _ContactDetailsPageState extends State<ContactDetailsPage> {
               elevation: 0,
               shadowColor: Colors.transparent,
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(28),
               ),
             ),
             child: _saving
@@ -425,8 +430,8 @@ class _ContactDetailsPageState extends State<ContactDetailsPage> {
                 : Text(
               'Salva modifiche',
               style: GoogleFonts.montserrat(
-                fontSize: 15,
-                fontWeight: FontWeight.w700,
+                fontSize: 16,
+                fontWeight: FontWeight.w800,
                 color: _navy,
               ),
             ),
@@ -439,27 +444,11 @@ class _ContactDetailsPageState extends State<ContactDetailsPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: _navy,
+      backgroundColor: _bg,
       body: Column(
         children: [
           _header(),
-          Expanded(
-            child: Container(
-              width: double.infinity,
-              decoration: const BoxDecoration(
-                color: _bg,
-                borderRadius: BorderRadius.vertical(
-                  top: Radius.circular(24),
-                ),
-              ),
-              child: ClipRRect(
-                borderRadius: const BorderRadius.vertical(
-                  top: Radius.circular(24),
-                ),
-                child: _body(),
-              ),
-            ),
-          ),
+          Expanded(child: _body()),
         ],
       ),
     );

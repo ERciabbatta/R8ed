@@ -5,7 +5,6 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:r8ed/widgets/authService.dart';
 
 class ResetPassword extends StatefulWidget {
-  /// Email già scritta nella schermata di login (opzionale).
   final String? initialEmail;
 
   const ResetPassword({super.key, this.initialEmail});
@@ -15,11 +14,11 @@ class ResetPassword extends StatefulWidget {
 }
 
 class _ResetPasswordState extends State<ResetPassword> {
-  static const _bg = Color(0xFFF4F5F8);
+  static const _bg = Color(0xFFEFF2F9);
   static const _navy = Color(0xFF0B1A3A);
-  static const _gold = Color(0xFFE6B84E);
-  static const _grey = Color(0xFF7A8499);
-  static const _line = Color(0xFFE3E6EE);
+  static const _gold = Color(0xFFFFB800);
+  static const _grey = Color(0xFF6B7385);
+  static const _line = Color(0xFFA3A8BA);
   static const _cooldownSeconds = 30;
 
   static final _emailRegex = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
@@ -115,6 +114,76 @@ class _ResetPasswordState extends State<ResetPassword> {
     );
   }
 
+  OutlineInputBorder _border(Color color, double width) {
+    return OutlineInputBorder(
+      borderRadius: BorderRadius.circular(16),
+      borderSide: BorderSide(color: color, width: width),
+    );
+  }
+
+  Widget _card({
+    required IconData icon,
+    required String title,
+    String? subtitle,
+    required List<Widget> children,
+  }) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(18, 18, 18, 20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(22),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x140B1A3A),
+            blurRadius: 18,
+            offset: Offset(0, 5),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(top: 2, left: 4),
+                child: Icon(icon, color: _navy, size: 26),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: GoogleFonts.montserrat(
+                        fontSize: 19,
+                        fontWeight: FontWeight.w700,
+                        color: _navy,
+                      ),
+                    ),
+                    if (subtitle != null)
+                      Text(
+                        subtitle,
+                        style: GoogleFonts.montserrat(
+                          fontSize: 13,
+                          color: _grey,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          ...children,
+        ],
+      ),
+    );
+  }
+
   Widget _primaryButton({
     required String label,
     required VoidCallback? onPressed,
@@ -122,7 +191,7 @@ class _ResetPasswordState extends State<ResetPassword> {
   }) {
     return SizedBox(
       width: double.infinity,
-      height: 56,
+      height: 58,
       child: ElevatedButton(
         onPressed: onPressed,
         style: ElevatedButton.styleFrom(
@@ -147,8 +216,8 @@ class _ResetPasswordState extends State<ResetPassword> {
             : Text(
           label,
           style: GoogleFonts.montserrat(
-            fontSize: 15,
-            fontWeight: FontWeight.w700,
+            fontSize: 17,
+            fontWeight: FontWeight.w800,
             color: _navy,
           ),
         ),
@@ -156,107 +225,123 @@ class _ResetPasswordState extends State<ResetPassword> {
     );
   }
 
-  Widget _form() {
-    return Column(
-      key: const ValueKey('form'),
-      children: [
-        Container(
-          width: 72,
-          height: 72,
-          decoration: BoxDecoration(
-            color: _gold.withValues(alpha: 0.18),
-            shape: BoxShape.circle,
-          ),
-          child: const Icon(Icons.lock_reset_rounded, color: _navy, size: 34),
+  Widget _link(String label, VoidCallback? onTap, {bool enabled = true}) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Text(
+        label,
+        style: GoogleFonts.montserrat(
+          fontSize: 14,
+          fontWeight: FontWeight.w700,
+          color: enabled ? _navy : _grey,
+          decoration: TextDecoration.underline,
         ),
-        const SizedBox(height: 24),
+      ),
+    );
+  }
+
+  Widget _title(String title, [String? subtitle]) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
         Text(
-          'Password dimenticata?',
-          textAlign: TextAlign.center,
+          title,
           style: GoogleFonts.montserrat(
-            fontSize: 20,
-            fontWeight: FontWeight.w700,
+            fontSize: 22,
+            fontWeight: FontWeight.w800,
             color: _navy,
           ),
         ),
-        const SizedBox(height: 8),
-        Text(
-          'Inserisci l\'email del tuo account: ti invieremo\nun link per scegliere una nuova password.',
-          textAlign: TextAlign.center,
-          style: GoogleFonts.montserrat(
-            fontSize: 12,
-            height: 1.4,
-            color: _grey,
+        if (subtitle != null) ...[
+          const SizedBox(height: 6),
+          Text(
+            subtitle,
+            style: GoogleFonts.montserrat(
+              fontSize: 12.5,
+              height: 1.4,
+              color: _grey,
+            ),
           ),
-        ),
-        const SizedBox(height: 28),
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(22),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x0F0B1A3A),
-                blurRadius: 20,
-                offset: Offset(0, 6),
+        ],
+      ],
+    );
+  }
+
+  Widget _form() {
+    final hasError = _error != null;
+    return Column(
+      key: const ValueKey('form'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _title('Password dimenticata?'),
+        const SizedBox(height: 22),
+        _card(
+          icon: Icons.lock_reset_rounded,
+          title: 'Recupero password',
+          children: [
+            Text(
+              'Inserisci l\'email del tuo account: ti invieremo un link per scegliere una nuova password.',
+              style: GoogleFonts.montserrat(
+                fontSize: 12.5,
+                height: 1.4,
+                color: _grey,
               ),
-            ],
-          ),
-          child: TextField(
-            controller: _emailController,
-            keyboardType: TextInputType.emailAddress,
-            textInputAction: TextInputAction.done,
-            autofillHints: const [AutofillHints.email],
-            onSubmitted: (_) => _loading ? null : _send(),
-            onChanged: (_) {
-              if (_error != null) setState(() => _error = null);
-            },
-            cursorColor: _navy,
-            style: GoogleFonts.montserrat(fontSize: 14, color: _navy),
-            decoration: InputDecoration(
-              hintText: 'Email',
-              hintStyle: GoogleFonts.montserrat(fontSize: 14, color: _grey),
-              prefixIcon: const Icon(
-                Icons.mail_outline_rounded,
-                color: _navy,
-                size: 20,
-              ),
-              contentPadding: const EdgeInsets.symmetric(vertical: 16),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: BorderSide(
-                  color: _error != null ? Colors.red.shade400 : _line,
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: _emailController,
+              keyboardType: TextInputType.emailAddress,
+              textInputAction: TextInputAction.done,
+              autofillHints: const [AutofillHints.email],
+              onSubmitted: (_) => _loading ? null : _send(),
+              onChanged: (_) {
+                if (_error != null) setState(() => _error = null);
+              },
+              cursorColor: _navy,
+              style: GoogleFonts.montserrat(fontSize: 15, color: _navy),
+              decoration: InputDecoration(
+                labelText: 'Email',
+                floatingLabelBehavior: FloatingLabelBehavior.always,
+                labelStyle: GoogleFonts.montserrat(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  color: _navy,
                 ),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: BorderSide(
-                  color: _error != null ? Colors.red.shade400 : _navy,
-                  width: 1.5,
+                floatingLabelStyle: GoogleFonts.montserrat(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  color: _navy,
+                ),
+                hintText: 'Inserisci la tua email',
+                hintStyle: GoogleFonts.montserrat(fontSize: 15, color: _navy),
+                contentPadding:
+                const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+                enabledBorder: _border(
+                  hasError ? Colors.red.shade400 : _line,
+                  1.5,
+                ),
+                focusedBorder: _border(
+                  hasError ? Colors.red.shade400 : _navy,
+                  1.8,
                 ),
               ),
             ),
-          ),
+          ],
         ),
-        if (_error != null) ...[
+        if (hasError) ...[
           const SizedBox(height: 10),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: Padding(
-              padding: const EdgeInsets.only(left: 6),
-              child: Text(
-                _error!,
-                style: GoogleFonts.montserrat(
-                  fontSize: 12,
-                  color: Colors.red.shade600,
-                ),
+          Padding(
+            padding: const EdgeInsets.only(left: 6),
+            child: Text(
+              _error!,
+              style: GoogleFonts.montserrat(
+                fontSize: 12,
+                color: Colors.red.shade600,
               ),
             ),
           ),
         ],
-        const SizedBox(height: 24),
+        const SizedBox(height: 18),
         _primaryButton(
           label: 'Invia link',
           onPressed: _loading ? null : _send,
@@ -271,74 +356,43 @@ class _ResetPasswordState extends State<ResetPassword> {
     final canResend = _cooldown <= 0 && !_loading;
     return Column(
       key: const ValueKey('sent'),
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Container(
-          width: 72,
-          height: 72,
-          decoration: BoxDecoration(
-            color: _gold.withValues(alpha: 0.18),
-            shape: BoxShape.circle,
-          ),
-          child: const Icon(
-            Icons.mark_email_read_outlined,
-            color: _navy,
-            size: 34,
-          ),
-        ),
-        const SizedBox(height: 24),
-        Text(
+        _title(
           'Controlla la tua email',
-          textAlign: TextAlign.center,
-          style: GoogleFonts.montserrat(
-            fontSize: 20,
-            fontWeight: FontWeight.w700,
-            color: _navy,
-          ),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          'Se esiste un account associato a\n$email\nriceverai a breve un link per reimpostare la password.',
-          textAlign: TextAlign.center,
-          style: GoogleFonts.montserrat(
-            fontSize: 12,
-            height: 1.5,
-            color: _grey,
-          ),
-        ),
-        const SizedBox(height: 8),
-        Text(
           'Non la vedi? Controlla anche la cartella spam.',
-          textAlign: TextAlign.center,
-          style: GoogleFonts.montserrat(fontSize: 11, color: _grey),
         ),
-        const SizedBox(height: 28),
+        const SizedBox(height: 22),
+        _card(
+          icon: Icons.mark_email_read_rounded,
+          title: 'Email inviata',
+          subtitle: 'Link per reimpostare la password.',
+          children: [
+            Text(
+              'Se esiste un account associato a $email riceverai a breve un link per reimpostare la password.',
+              style: GoogleFonts.montserrat(
+                fontSize: 13,
+                height: 1.5,
+                color: _navy,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 18),
         _primaryButton(
           label: 'Torna al login',
           onPressed: () => Navigator.pop(context),
         ),
-        const SizedBox(height: 14),
-        TextButton(
-          onPressed: canResend ? _send : null,
-          child: Text(
+        const SizedBox(height: 16),
+        Center(
+          child: _link(
             canResend ? 'Invia di nuovo' : 'Invia di nuovo tra ${_cooldown}s',
-            style: GoogleFonts.montserrat(
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-              color: canResend ? _navy : _grey,
-            ),
+            canResend ? _send : null,
+            enabled: canResend,
           ),
         ),
-        TextButton(
-          onPressed: _editEmail,
-          child: Text(
-            'Cambia email',
-            style: GoogleFonts.montserrat(
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-              color: _navy,
-            ),
-          ),
-        ),
+        const SizedBox(height: 12),
+        Center(child: _link('Cambia email', _editEmail)),
       ],
     );
   }
@@ -351,6 +405,7 @@ class _ResetPasswordState extends State<ResetPassword> {
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Stack(
                 alignment: Alignment.center,
@@ -361,16 +416,16 @@ class _ResetPasswordState extends State<ResetPassword> {
                       onPressed: () => Navigator.pop(context),
                       padding: EdgeInsets.zero,
                       icon: const Icon(
-                        Icons.arrow_back_rounded,
+                        Icons.arrow_back_ios_new_rounded,
                         color: _navy,
-                        size: 24,
+                        size: 22,
                       ),
                     ),
                   ),
                   _logo(),
                 ],
               ),
-              const SizedBox(height: 40),
+              const SizedBox(height: 22),
               AnimatedSwitcher(
                 duration: const Duration(milliseconds: 250),
                 child: _sent ? _confirmation() : _form(),

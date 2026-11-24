@@ -22,11 +22,11 @@ class _LoginState extends State<Login> {
   bool _obscure = true;
   bool _loading = false;
 
-  static const _bg = Color(0xFFF4F5F8);
+  static const _bg = Color(0xFFEFF2F9);
   static const _navy = Color(0xFF0B1A3A);
-  static const _gold = Color(0xFFE6B84E);
-  static const _grey = Color(0xFF7A8499);
-  static const _line = Color(0xFFE3E6EE);
+  static const _gold = Color(0xFFFFB800);
+  static const _grey = Color(0xFF6B7385);
+  static const _line = Color(0xFFA3A8BA);
 
   @override
   void dispose() {
@@ -121,9 +121,58 @@ class _LoginState extends State<Login> {
     );
   }
 
+  OutlineInputBorder _border(Color color, double width) {
+    return OutlineInputBorder(
+      borderRadius: BorderRadius.circular(16),
+      borderSide: BorderSide(color: color, width: width),
+    );
+  }
+
+  Widget _card({required List<Widget> children}) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(18, 18, 18, 20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(22),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x140B1A3A),
+            blurRadius: 18,
+            offset: Offset(0, 5),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Padding(
+                padding: EdgeInsets.only(left: 4),
+                child: Icon(Icons.mail_rounded, color: _navy, size: 26),
+              ),
+              const SizedBox(width: 12),
+              Text(
+                'Account',
+                style: GoogleFonts.montserrat(
+                  fontSize: 19,
+                  fontWeight: FontWeight.w700,
+                  color: _navy,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          ...children,
+        ],
+      ),
+    );
+  }
+
   Widget _field({
+    required String label,
     required String hint,
-    required IconData icon,
     required TextEditingController controller,
     bool password = false,
     TextInputType? keyboardType,
@@ -133,32 +182,38 @@ class _LoginState extends State<Login> {
       obscureText: password && _obscure,
       keyboardType: keyboardType,
       cursorColor: _navy,
-      style: GoogleFonts.montserrat(fontSize: 14, color: _navy),
+      style: GoogleFonts.montserrat(fontSize: 15, color: _navy),
       decoration: InputDecoration(
+        labelText: label,
+        floatingLabelBehavior: FloatingLabelBehavior.always,
+        labelStyle: GoogleFonts.montserrat(
+          fontSize: 15,
+          fontWeight: FontWeight.w600,
+          color: _navy,
+        ),
+        floatingLabelStyle: GoogleFonts.montserrat(
+          fontSize: 15,
+          fontWeight: FontWeight.w600,
+          color: _navy,
+        ),
         hintText: hint,
-        hintStyle: GoogleFonts.montserrat(fontSize: 14, color: _grey),
-        prefixIcon: Icon(icon, color: _navy, size: 20),
+        hintStyle: GoogleFonts.montserrat(fontSize: 15, color: _navy),
         suffixIcon: password
             ? IconButton(
           onPressed: () => setState(() => _obscure = !_obscure),
           icon: Icon(
             _obscure
-                ? Icons.visibility_outlined
-                : Icons.visibility_off_outlined,
+                ? Icons.visibility_off_rounded
+                : Icons.visibility_rounded,
             color: _navy,
-            size: 20,
+            size: 24,
           ),
         )
             : null,
-        contentPadding: const EdgeInsets.symmetric(vertical: 16),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: _line),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: _navy, width: 1.5),
-        ),
+        contentPadding:
+        const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+        enabledBorder: _border(_line, 1.5),
+        focusedBorder: _border(_navy, 1.8),
       ),
     );
   }
@@ -204,6 +259,7 @@ class _LoginState extends State<Login> {
               child: SingleChildScrollView(
                 padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
                 child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Stack(
                       alignment: Alignment.center,
@@ -214,67 +270,50 @@ class _LoginState extends State<Login> {
                             onPressed: () => Navigator.pop(context),
                             padding: EdgeInsets.zero,
                             icon: const Icon(
-                              Icons.arrow_back_rounded,
+                              Icons.arrow_back_ios_new_rounded,
                               color: _navy,
-                              size: 24,
+                              size: 22,
                             ),
                           ),
                         ),
                         _logo(),
                       ],
                     ),
-                    const SizedBox(height: 28),
+                    const SizedBox(height: 22),
                     Text(
                       'Bentornato',
-                      textAlign: TextAlign.center,
                       style: GoogleFonts.montserrat(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w700,
+                        fontSize: 22,
+                        fontWeight: FontWeight.w800,
                         color: _navy,
                       ),
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 6),
                     Text(
-                      'Accedi per continuare il tuo percorso\ncon R8ed.',
-                      textAlign: TextAlign.center,
+                      'Accedi per continuare il tuo percorso con R8ed.',
                       style: GoogleFonts.montserrat(
-                        fontSize: 12,
+                        fontSize: 12.5,
                         height: 1.4,
                         color: _grey,
                       ),
                     ),
-                    const SizedBox(height: 26),
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(22),
-                        boxShadow: const [
-                          BoxShadow(
-                            color: Color(0x0F0B1A3A),
-                            blurRadius: 20,
-                            offset: Offset(0, 6),
-                          ),
-                        ],
-                      ),
-                      child: Column(
-                        children: [
-                          _field(
-                            hint: 'Email',
-                            icon: Icons.mail_outline_rounded,
-                            controller: _emailController,
-                            keyboardType: TextInputType.emailAddress,
-                          ),
-                          const SizedBox(height: 12),
-                          _field(
-                            hint: 'Password',
-                            icon: Icons.lock_outline_rounded,
-                            controller: _passwordController,
-                            password: true,
-                          ),
-                        ],
-                      ),
+                    const SizedBox(height: 22),
+                    _card(
+                      children: [
+                        _field(
+                          label: 'Email',
+                          hint: 'Inserisci la tua email',
+                          controller: _emailController,
+                          keyboardType: TextInputType.emailAddress,
+                        ),
+                        const SizedBox(height: 14),
+                        _field(
+                          label: 'Password',
+                          hint: 'Inserisci la tua password',
+                          controller: _passwordController,
+                          password: true,
+                        ),
+                      ],
                     ),
                     const SizedBox(height: 16),
                     Align(
@@ -284,17 +323,18 @@ class _LoginState extends State<Login> {
                         child: Text(
                           'Password dimenticata?',
                           style: GoogleFonts.montserrat(
-                            fontSize: 12,
+                            fontSize: 13,
                             fontWeight: FontWeight.w700,
                             color: _navy,
+                            decoration: TextDecoration.underline,
                           ),
                         ),
                       ),
                     ),
-                    const SizedBox(height: 22),
+                    const SizedBox(height: 18),
                     SizedBox(
                       width: double.infinity,
-                      height: 56,
+                      height: 58,
                       child: ElevatedButton(
                         onPressed: _loading ? null : _login,
                         style: ElevatedButton.styleFrom(
@@ -319,19 +359,21 @@ class _LoginState extends State<Login> {
                             : Text(
                           'Accedi',
                           style: GoogleFonts.montserrat(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w700,
+                            fontSize: 17,
+                            fontWeight: FontWeight.w800,
                             color: _navy,
                           ),
                         ),
                       ),
                     ),
-                    const SizedBox(height: 18),
-                    Text(
-                      'Reindirizzamento alla tua home',
-                      style: GoogleFonts.montserrat(
-                        fontSize: 11,
-                        color: _grey,
+                    const SizedBox(height: 16),
+                    Center(
+                      child: Text(
+                        'Reindirizzamento alla tua home',
+                        style: GoogleFonts.montserrat(
+                          fontSize: 12,
+                          color: _grey,
+                        ),
                       ),
                     ),
                   ],
@@ -385,7 +427,7 @@ class _AmbiencePainter extends CustomPainter {
     final radii = [5.0, 3.0, 4.0, 6.0, 2.5];
     for (var i = 0; i < lights.length; i++) {
       final p = Paint()
-        ..color = const Color(0xFFE6B84E).withValues(alpha: 0.35)
+        ..color = const Color(0xFFFFB800).withValues(alpha: 0.35)
         ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3);
       canvas.drawCircle(lights[i], radii[i], p);
     }
@@ -394,8 +436,8 @@ class _AmbiencePainter extends CustomPainter {
     final glow = Paint()
       ..shader = RadialGradient(
         colors: [
-          const Color(0xFFE6B84E).withValues(alpha: 0.45),
-          const Color(0xFFE6B84E).withValues(alpha: 0),
+          const Color(0xFFFFB800).withValues(alpha: 0.45),
+          const Color(0xFFFFB800).withValues(alpha: 0),
         ],
       ).createShader(Rect.fromCircle(center: lamp, radius: 80));
     canvas.drawCircle(lamp, 80, glow);
@@ -429,7 +471,7 @@ class _AmbiencePainter extends CustomPainter {
         ..shader = const LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color(0xFFFFF2C4), Color(0xFFE6B84E)],
+          colors: [Color(0xFFFFF2C4), Color(0xFFFFB800)],
         ).createShader(shade.getBounds()),
     );
 
