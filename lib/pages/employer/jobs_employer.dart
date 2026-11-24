@@ -10,11 +10,9 @@ import 'package:r8ed/pages/employer/employer_ui.dart';
 import 'package:r8ed/pages/employer/job_detail_employer.dart';
 import 'package:r8ed/widgets/job_status.dart';
 
-const _kBg = Color(0xFFEFF2F9);
 const _kNavy = Color(0xFF0B1A3A);
 const _kGold = Color(0xFFFFB800);
 const _kGrey = Color(0xFF6B7385);
-const _kLine = Color(0xFFD5D9E4);
 const _kBorder = Color(0xFF9AA0B5);
 const _kTabsBg = Color(0xFFE3E6EE);
 
@@ -252,7 +250,7 @@ class _JobsEmployerState extends State<JobsEmployer> {
         cacheWidth: 124,
         cacheHeight: 124,
         fit: BoxFit.cover,
-        errorBuilder: (_, __, ___) => placeholder,
+        errorBuilder: (_, _, _) => placeholder,
       ),
     );
   }
@@ -456,7 +454,7 @@ class _JobsEmployerState extends State<JobsEmployer> {
           ),
           Positioned(
             right: 20,
-            bottom: 20,
+            bottom: 20 + kBottomNavHeight + MediaQuery.of(context).padding.bottom,
             child: _fab(),
           ),
         ],
