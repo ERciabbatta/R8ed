@@ -3,12 +3,13 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:r8ed/pages/employer/candidates.dart';
-import 'package:r8ed/pages/employer/employer_jobs.dart';
+import 'package:r8ed/pages/employer/jobs_employer.dart';
 import 'package:r8ed/pages/employer/employer_ui.dart';
 import 'package:r8ed/pages/employer/messages_employer.dart';
 import 'package:r8ed/pages/employer/profile_employer.dart';
 import 'package:r8ed/widgets/push_service.dart';
 import 'package:r8ed/widgets/job_status.dart';
+import 'package:liquid_glass_ios_widgets/liquid_glass_ios_widgets.dart';
 
 class HomeEmployer extends StatefulWidget {
   const HomeEmployer({super.key});
@@ -18,6 +19,16 @@ class HomeEmployer extends StatefulWidget {
 }
 
 class _HomeEmployerState extends State<HomeEmployer> {
+  // Stessa palette di HomeWorker
+  static const _bg = Color(0xFFEFF2F9);
+  static const _navy = Color(0xFF0B1A3A);
+  static const _gold = Color(0xFFFFB800);
+  static const _goldDark = Color(0xFF7A5C00);
+  static const _goldSoft = Color(0xFFFBE7A8);
+  static const _grey = Color(0xFF4A5368);
+  static const _border = Color(0xFF9AA0B5);
+  static const _muted = Color(0xFFB4BED3);
+
   int _tab = 0;
 
   late final String _uid;
@@ -26,8 +37,6 @@ class _HomeEmployerState extends State<HomeEmployer> {
   late final Stream<QuerySnapshot<Map<String, dynamic>>> _jobsS;
   late final Stream<QuerySnapshot<Map<String, dynamic>>> _proposalsS;
   late final Stream<QuerySnapshot<Map<String, dynamic>>> _activityS;
-
-  static const _gold = Color(0xFFE6B84E);
 
   @override
   void initState() {
@@ -66,15 +75,6 @@ class _HomeEmployerState extends State<HomeEmployer> {
         s != 'closed';
   }
 
-  String _initials(Map<String, dynamic> data) {
-    final first = (data['first_name'] as String?)?.trim() ?? '';
-    final last = (data['last_name'] as String?)?.trim() ?? '';
-    final a = first.isEmpty ? '' : first[0];
-    final b = last.isEmpty ? '' : last[0];
-    final value = '$a$b'.toUpperCase();
-    return value.isEmpty ? '?' : value;
-  }
-
   Widget _qs(
       Stream<QuerySnapshot<Map<String, dynamic>>> stream,
       Widget Function(List<Map<String, dynamic>>? docs) builder,
@@ -95,6 +95,8 @@ class _HomeEmployerState extends State<HomeEmployer> {
     Navigator.pushNamed(context, '/employer/activity');
   }
 
+  // ───────────────────────── Trust sheet ─────────────────────────
+
   void _showTrustSheet(num? score) {
     final value = (score ?? 0).toDouble();
     showModalBottomSheet(
@@ -113,14 +115,14 @@ class _HomeEmployerState extends State<HomeEmployer> {
               Row(
                 children: [
                   const Icon(Icons.verified_user_rounded,
-                      color: kGold, size: 28),
+                      color: _gold, size: 30),
                   const SizedBox(width: 10),
                   Text(
                     'Trust score',
                     style: GoogleFonts.montserrat(
-                      fontSize: 18,
+                      fontSize: 19,
                       fontWeight: FontWeight.w800,
-                      color: kNavy,
+                      color: _navy,
                     ),
                   ),
                 ],
@@ -132,9 +134,9 @@ class _HomeEmployerState extends State<HomeEmployer> {
                   Text(
                     score == null ? '–' : '${score.toInt()}',
                     style: GoogleFonts.montserrat(
-                      fontSize: 40,
+                      fontSize: 42,
                       fontWeight: FontWeight.w800,
-                      color: kNavy,
+                      color: _navy,
                       height: 1,
                     ),
                   ),
@@ -143,8 +145,7 @@ class _HomeEmployerState extends State<HomeEmployer> {
                     padding: const EdgeInsets.only(bottom: 4),
                     child: Text(
                       '/ 100',
-                      style:
-                      GoogleFonts.montserrat(fontSize: 14, color: kGrey),
+                      style: GoogleFonts.montserrat(fontSize: 14, color: _grey),
                     ),
                   ),
                 ],
@@ -155,8 +156,8 @@ class _HomeEmployerState extends State<HomeEmployer> {
                 child: LinearProgressIndicator(
                   value: (value / 100).clamp(0.0, 1.0),
                   minHeight: 10,
-                  backgroundColor: kIconBg,
-                  color: kGold,
+                  backgroundColor: _goldSoft,
+                  color: _gold,
                 ),
               ),
               const SizedBox(height: 16),
@@ -166,7 +167,7 @@ class _HomeEmployerState extends State<HomeEmployer> {
                     : 'Indica quanto è affidabile la tua azienda su R8ed. Il punteggio viene assegnato e aggiornato dalla piattaforma: non puoi modificarlo manualmente.',
                 style: GoogleFonts.montserrat(
                   fontSize: 13,
-                  color: kGrey,
+                  color: _grey,
                   height: 1.4,
                 ),
               ),
@@ -177,9 +178,11 @@ class _HomeEmployerState extends State<HomeEmployer> {
     );
   }
 
+  // ───────────────────────── Header ─────────────────────────
+
   Widget _logo() {
     final base = GoogleFonts.montserrat(
-      fontSize: 26,
+      fontSize: 38,
       fontWeight: FontWeight.w800,
       color: Colors.white,
       height: 1,
@@ -196,12 +199,11 @@ class _HomeEmployerState extends State<HomeEmployer> {
     );
   }
 
-  Widget _header(Map<String, dynamic> data) {
-    final name = (data['first_name'] as String?)?.trim() ?? '';
+  Widget _header(String name) {
     return Container(
       width: double.infinity,
-      color: kNavy,
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 70),
+      color: _navy,
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 80),
       child: SafeArea(
         bottom: false,
         child: Column(
@@ -211,56 +213,114 @@ class _HomeEmployerState extends State<HomeEmployer> {
               children: [
                 _logo(),
                 const Spacer(),
-                Text(
-                  'Area Datore',
-                  style: GoogleFonts.montserrat(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w500,
-                    color: Colors.white,
-                  ),
-                ),
-                const SizedBox(width: 10),
-                GestureDetector(
-                  onTap: () => setState(() => _tab = 4),
-                  child: Container(
-                    width: 34,
-                    height: 34,
-                    alignment: Alignment.center,
-                    decoration: const BoxDecoration(
-                      color: kGold,
-                      shape: BoxShape.circle,
-                    ),
-                    child: Text(
-                      _initials(data),
-                      style: GoogleFonts.montserrat(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w800,
-                        color: kNavy,
-                      ),
-                    ),
-                  ),
-                ),
               ],
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 14),
             Text(
-              name.isEmpty ? 'Ciao,' : 'Ciao $name,',
+              name.isEmpty ? 'Ciao!' : 'Ciao $name!',
               style: GoogleFonts.montserrat(
-                fontSize: 22,
-                fontWeight: FontWeight.w700,
+                fontSize: 28,
+                fontWeight: FontWeight.w800,
                 color: Colors.white,
               ),
             ),
             const SizedBox(height: 4),
             Text(
-              'ecco la situazione della tua azienda oggi.',
-              style: GoogleFonts.montserrat(fontSize: 12, color: kMuted),
+              'Ecco la situazione della tua azienda oggi.',
+              style: GoogleFonts.montserrat(
+                fontSize: 13,
+                color: _muted,
+              ),
             ),
           ],
         ),
       ),
     );
   }
+
+  // ───────────────────────── Building blocks ─────────────────────────
+
+  Widget _card({required Widget child, EdgeInsets? padding}) {
+    return Container(
+      width: double.infinity,
+      padding: padding ?? const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: _border, width: 1.2),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x140B1A3A),
+            blurRadius: 16,
+            offset: Offset(0, 4),
+          ),
+        ],
+      ),
+      child: child,
+    );
+  }
+
+  Widget _sectionHeader({
+    required IconData icon,
+    required String title,
+    String? action,
+    VoidCallback? onAction,
+  }) {
+    return Row(
+      children: [
+        Icon(icon, color: _navy, size: 30),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            title,
+            style: GoogleFonts.montserrat(
+              fontSize: 19,
+              fontWeight: FontWeight.w800,
+              color: _navy,
+            ),
+          ),
+        ),
+        if (action != null)
+          GestureDetector(
+            onTap: onAction,
+            behavior: HitTestBehavior.opaque,
+            child: Text(
+              action,
+              style: GoogleFonts.montserrat(
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+                color: _goldDark,
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _emptyText(String text) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 18),
+      child: Center(
+        child: Text(
+          text,
+          style: GoogleFonts.montserrat(
+            fontSize: 13,
+            color: _grey,
+          ),
+        ),
+      ),
+    );
+  }
+
+  BoxDecoration _rowDecoration() {
+    return BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(14),
+      border: Border.all(color: _border, width: 1.2),
+    );
+  }
+
+  // ───────────────────────── Stats ─────────────────────────
 
   Widget _statCard({
     required IconData icon,
@@ -276,26 +336,29 @@ class _HomeEmployerState extends State<HomeEmployer> {
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
             color: Colors.white,
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: _border, width: 1.2),
             boxShadow: const [
               BoxShadow(
-                color: Color(0x14000000),
-                blurRadius: 20,
-                offset: Offset(0, 6),
+                color: Color(0x140B1A3A),
+                blurRadius: 16,
+                offset: Offset(0, 4),
               ),
             ],
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(icon, color: kGold, size: 30),
+              Icon(icon, color: _gold, size: 30),
               const SizedBox(height: 12),
               Text(
                 label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: GoogleFonts.montserrat(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w500,
-                  color: kNavy,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: _navy,
                 ),
               ),
               const SizedBox(height: 4),
@@ -305,9 +368,9 @@ class _HomeEmployerState extends State<HomeEmployer> {
                   Text(
                     value == null ? '–' : '${value.toInt()}',
                     style: GoogleFonts.montserrat(
-                      fontSize: 28,
+                      fontSize: 30,
                       fontWeight: FontWeight.w800,
-                      color: kNavy,
+                      color: _navy,
                       height: 1.1,
                     ),
                   ),
@@ -315,8 +378,8 @@ class _HomeEmployerState extends State<HomeEmployer> {
                     info
                         ? Icons.info_outline_rounded
                         : Icons.chevron_right_rounded,
-                    color: kNavy,
-                    size: info ? 20 : 22,
+                    color: _navy,
+                    size: info ? 22 : 28,
                   ),
                 ],
               ),
@@ -338,14 +401,14 @@ class _HomeEmployerState extends State<HomeEmployer> {
         Row(
           children: [
             _statCard(
-              icon: Icons.work_rounded,
+              icon: Icons.work_outline_rounded,
               label: 'Job aperti',
               value: openJobs,
               onTap: () => setState(() => _tab = 1),
             ),
             const SizedBox(width: 14),
             _statCard(
-              icon: Icons.groups_rounded,
+              icon: Icons.groups_outlined,
               label: 'Candidati proposti',
               value: proposed,
               onTap: () => setState(() => _tab = 2),
@@ -356,14 +419,14 @@ class _HomeEmployerState extends State<HomeEmployer> {
         Row(
           children: [
             _statCard(
-              icon: Icons.handshake_rounded,
+              icon: Icons.handshake_outlined,
               label: 'Ingaggi in corso',
               value: active,
               onTap: _openEngagements,
             ),
             const SizedBox(width: 14),
             _statCard(
-              icon: Icons.verified_user_rounded,
+              icon: Icons.verified_user_outlined,
               label: 'Trust score',
               value: trust,
               info: true,
@@ -375,92 +438,70 @@ class _HomeEmployerState extends State<HomeEmployer> {
     );
   }
 
-  Widget _activity(List<Map<String, dynamic>> items) {
+  // ───────────────────────── Attività recenti ─────────────────────────
+
+  Widget _activityCard(List<Map<String, dynamic>> items) {
     final sorted = [...items]..sort(byNewest);
     final shown = sorted.take(6).toList();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                'Attività recenti',
-                style: GoogleFonts.montserrat(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                  color: kNavy,
+
+    return _card(
+      child: Column(
+        children: [
+          _sectionHeader(
+            icon: Icons.notifications_none_rounded,
+            title: 'Attività recenti',
+            action: 'Vedi tutte',
+            onAction: _openActivity,
+          ),
+          if (shown.isEmpty)
+            _emptyText('Nessuna attività recente')
+          else
+            ...shown.map(
+                  (item) => Container(
+                margin: const EdgeInsets.only(top: 14),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 4,
                 ),
-              ),
-            ),
-            GestureDetector(
-              onTap: _openActivity,
-              behavior: HitTestBehavior.opaque,
-              child: Row(
-                children: [
-                  Text(
-                    'Vedi tutte',
-                    style: GoogleFonts.montserrat(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: kNavy,
-                    ),
-                  ),
-                  const Icon(Icons.chevron_right_rounded,
-                      color: kNavy, size: 18),
-                ],
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 6),
-        if (shown.isEmpty)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 24),
-            child: Center(
-              child: Text(
-                'Nessuna attività recente',
-                style: GoogleFonts.montserrat(fontSize: 12, color: kGrey),
-              ),
-            ),
-          )
-        else
-          ...shown.expand(
-                (item) => [
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 10),
+                decoration: _rowDecoration(),
                 child: activityRow(item),
               ),
-              if (item != shown.last) const Divider(height: 1, color: kLine),
-            ],
-          ),
-      ],
+            ),
+        ],
+      ),
     );
   }
+
+  // ───────────────────────── Home tab ─────────────────────────
 
   Widget _homeTab() {
     return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
       stream: _userS,
       builder: (context, userSnap) {
         final user = userSnap.data?.data() ?? <String, dynamic>{};
+        final name = (user['first_name'] as String?)?.trim() ?? '';
+
         return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
           stream: _employerS,
           builder: (context, empSnap) {
             final trust =
                 (empSnap.data?.data()?['trust_score'] as num?)?.clamp(0, 100) ??
                     0;
+
             return _qs(_jobsS, (jobs) {
               return _qs(_proposalsS, (proposals) {
                 return _qs(_activityS, (activity) {
                   return SingleChildScrollView(
+                    padding: EdgeInsets.only(
+                      bottom: MediaQuery.paddingOf(context).bottom + 100,
+                    ),
                     child: Column(
                       children: [
-                        _header(user),
+                        _header(name),
                         Transform.translate(
-                          offset: const Offset(0, -50),
+                          offset: const Offset(0, -56),
                           child: Padding(
-                            padding:
-                            const EdgeInsets.symmetric(horizontal: 16),
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
                             child: Column(
                               children: [
                                 _stats(
@@ -470,7 +511,7 @@ class _HomeEmployerState extends State<HomeEmployer> {
                                   trust: trust,
                                 ),
                                 const SizedBox(height: 22),
-                                _activity(activity ?? []),
+                                _activityCard(activity ?? []),
                               ],
                             ),
                           ),
@@ -487,8 +528,11 @@ class _HomeEmployerState extends State<HomeEmployer> {
     );
   }
 
+  // ───────────────────────── Bottom nav ─────────────────────────
+
   Widget _navItem(int index, IconData icon, String label) {
     final selected = _tab == index;
+
     return Expanded(
       child: GestureDetector(
         onTap: () => setState(() => _tab = index),
@@ -498,7 +542,7 @@ class _HomeEmployerState extends State<HomeEmployer> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon, size: 24, color: selected ? kGold : kGrey),
+              Icon(icon, size: 24, color: selected ? _gold : _muted),
               const SizedBox(height: 4),
               FittedBox(
                 fit: BoxFit.scaleDown,
@@ -507,7 +551,7 @@ class _HomeEmployerState extends State<HomeEmployer> {
                   style: GoogleFonts.montserrat(
                     fontSize: 10,
                     fontWeight: FontWeight.w600,
-                    color: selected ? kGold : kGrey,
+                    color: selected ? _gold : _muted,
                   ),
                 ),
               ),
@@ -521,8 +565,10 @@ class _HomeEmployerState extends State<HomeEmployer> {
   Widget _bottomNav() {
     return Container(
       decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(top: BorderSide(color: kLine)),
+        color: _navy,
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(22),
+        ),
       ),
       child: SafeArea(
         top: false,
@@ -539,21 +585,72 @@ class _HomeEmployerState extends State<HomeEmployer> {
     );
   }
 
+  Widget _bottomNavIOS() {
+    return LiquidGlassTabBar(
+      currentIndex: _tab,
+      onTap: (index) {
+        setState(() {
+          _tab = index;
+        });
+      },
+      items: const [
+        LiquidGlassTabItem(
+          label: 'Home',
+          systemImage: 'house',
+          selectedSystemImage: 'house.fill',
+        ),
+        LiquidGlassTabItem(
+          label: 'I miei Job',
+          systemImage: 'briefcase',
+          selectedSystemImage: 'briefcase.fill',
+        ),
+        LiquidGlassTabItem(
+          label: 'Candidati',
+          systemImage: 'person.3',
+          selectedSystemImage: 'person.3.fill',
+        ),
+        LiquidGlassTabItem(
+          label: 'Messaggi',
+          systemImage: 'bubble.left.and.bubble.right',
+        ),
+        LiquidGlassTabItem(
+          label: 'Profilo',
+          systemImage: 'person.crop.circle',
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final isIOS = Theme.of(context).platform == TargetPlatform.iOS;
+
     return Scaffold(
-      backgroundColor: kBg,
-      body: IndexedStack(
-        index: _tab,
+      backgroundColor: _bg,
+      body: Stack(
         children: [
-          _homeTab(),
-          const JobsEmployer(),
-          const CandidatesEmployer(),
-          const MessagesEmployer(),
-          const ProfileEmployer(),
+          Positioned.fill(
+            child: IndexedStack(
+              index: _tab,
+              children: [
+                _homeTab(),
+                const JobsEmployer(),
+                const CandidatesEmployer(),
+                const MessagesEmployer(),
+                const ProfileEmployer(),
+              ],
+            ),
+          ),
+          if (isIOS)
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: _bottomNavIOS(),
+            ),
         ],
       ),
-      bottomNavigationBar: _bottomNav(),
+      bottomNavigationBar: isIOS ? null : _bottomNav(),
     );
   }
 }

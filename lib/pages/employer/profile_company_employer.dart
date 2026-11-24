@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:r8ed/pages/employer/employer_ui.dart';
 import 'package:r8ed/pages/employer/engagements.dart';
-import 'package:r8ed/pages/employer/employer_jobs.dart';
+import 'package:r8ed/pages/employer/jobs_employer.dart';
 import 'package:r8ed/pages/employer/profile_layout.dart';
 import 'package:r8ed/pages/all_reviews.dart';
 import 'package:r8ed/widgets/job_status.dart';
@@ -39,34 +39,46 @@ class _ProfileCompanyEmployerState extends State<ProfileCompanyEmployer> {
   Map<String, dynamic> _review(Map<String, dynamic> r) =>
       normalizeReview(r);
 
+  Widget _emptyText(String text) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 14),
+      child: Center(
+        child: Text(
+          text,
+          style: GoogleFonts.montserrat(fontSize: 13, color: kGrey),
+        ),
+      ),
+    );
+  }
+
   Widget _contactSection(String phone) {
     return ProfileCard(
       child: Row(
         children: [
           Container(
-            width: 38,
-            height: 38,
-            decoration: BoxDecoration(
+            width: 44,
+            height: 44,
+            decoration: const BoxDecoration(
               color: kChip,
-              borderRadius: BorderRadius.circular(10),
+              shape: BoxShape.circle,
             ),
-            child: const Icon(Icons.phone_outlined, color: kNavy, size: 20),
+            child: const Icon(Icons.phone_outlined, color: kNavy, size: 22),
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: 14),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   'Telefono',
-                  style: GoogleFonts.montserrat(fontSize: 9, color: kGrey),
+                  style: GoogleFonts.montserrat(fontSize: 13, color: kGrey),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   phone,
                   style: GoogleFonts.montserrat(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
+                    fontSize: 17,
+                    fontWeight: FontWeight.w800,
                     color: kNavy,
                   ),
                 ),
@@ -87,77 +99,59 @@ class _ProfileCompanyEmployerState extends State<ProfileCompanyEmployer> {
     ].where((e) => e.isNotEmpty && e != title).join(' · ');
     return Expanded(
       child: Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: kLine),
-        ),
+        padding: const EdgeInsets.all(14),
+        decoration: profileTileDecoration(),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                Container(
-                  width: 38,
-                  height: 38,
-                  decoration: BoxDecoration(
-                    color: kChip,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: const Icon(Icons.work_outline_rounded,
-                      color: kNavy, size: 20),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.montserrat(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: kNavy,
-                          height: 1.2,
-                        ),
-                      ),
-                      if (detail.isNotEmpty)
-                        Text(
-                          detail,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style:
-                          GoogleFonts.montserrat(fontSize: 9, color: kGrey),
-                        ),
-                    ],
-                  ),
-                ),
-              ],
+            Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: GoogleFonts.montserrat(
+                fontSize: 17,
+                fontWeight: FontWeight.w800,
+                color: kNavy,
+              ),
             ),
+            if (detail.isNotEmpty) ...[
+              const SizedBox(height: 2),
+              Text(
+                detail,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: GoogleFonts.montserrat(fontSize: 14, color: kNavy),
+              ),
+            ],
             const SizedBox(height: 10),
-            Row(
-              children: [
-                Text(
-                  open ? 'Aperto' : 'Chiuso',
-                  style: GoogleFonts.montserrat(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    color: open ? kGreen : kGrey,
+            Container(
+              padding:
+              const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              decoration: BoxDecoration(
+                color: open ? kGreenSoft : kChip,
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 8,
+                    height: 8,
+                    decoration: BoxDecoration(
+                      color: open ? kGreen : kGrey,
+                      shape: BoxShape.circle,
+                    ),
                   ),
-                ),
-                const Spacer(),
-                Container(
-                  width: 6,
-                  height: 6,
-                  decoration: BoxDecoration(
-                    color: open ? kGreen : kGrey,
-                    shape: BoxShape.circle,
+                  const SizedBox(width: 6),
+                  Text(
+                    open ? 'Aperto' : 'Chiuso',
+                    style: GoogleFonts.montserrat(
+                      fontSize: 14,
+                      color: open ? kNavy : kGrey,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ],
         ),
@@ -173,14 +167,14 @@ class _ProfileCompanyEmployerState extends State<ProfileCompanyEmployer> {
         Row(
           children: [
             _jobCard(shown[i]),
-            const SizedBox(width: 10),
+            const SizedBox(width: 12),
             i + 1 < shown.length
                 ? _jobCard(shown[i + 1])
                 : const Expanded(child: SizedBox()),
           ],
         ),
       );
-      if (i + 2 < shown.length) rows.add(const SizedBox(height: 10));
+      if (i + 2 < shown.length) rows.add(const SizedBox(height: 12));
     }
     return ProfileCard(
       child: Column(
@@ -195,19 +189,8 @@ class _ProfileCompanyEmployerState extends State<ProfileCompanyEmployer> {
                   builder: (_) => const JobsEmployer(showBack: true)),
             ),
           ),
-          const SizedBox(height: 12),
-          if (shown.isEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 14),
-              child: Center(
-                child: Text(
-                  'Nessun job pubblicato',
-                  style: GoogleFonts.montserrat(fontSize: 12, color: kGrey),
-                ),
-              ),
-            )
-          else
-            ...rows,
+          const SizedBox(height: 14),
+          if (shown.isEmpty) _emptyText('Nessun job pubblicato') else ...rows,
         ],
       ),
     );
@@ -239,17 +222,9 @@ class _ProfileCompanyEmployerState extends State<ProfileCompanyEmployer> {
               ),
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 14),
           if (shown.isEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 14),
-              child: Center(
-                child: Text(
-                  'Ancora nessuna recensione',
-                  style: GoogleFonts.montserrat(fontSize: 12, color: kGrey),
-                ),
-              ),
-            )
+            _emptyText('Ancora nessuna recensione')
           else
             ...shown.expand((r) => [
               ReviewTile(review: r),

@@ -23,6 +23,7 @@ class ProfileWorker extends StatelessWidget {
   static const _chip = Color(0xFFE3E6EE);
   static const _green = Color(0xFF2E9E6B);
   static const _greenSoft = Color(0xFFD8F0E2);
+  static const double kBottomNavHeight = 90;
 
   static const _months = [
     'Gen', 'Feb', 'Mar', 'Apr', 'Mag', 'Giu',
@@ -79,20 +80,21 @@ class ProfileWorker extends StatelessWidget {
     return Container(
       width: double.infinity,
       color: _navy,
-      padding: const EdgeInsets.fromLTRB(8, 4, 8, 12),
+      padding: const EdgeInsets.fromLTRB(24, 4, 8, 16),
       child: SafeArea(
         bottom: false,
         child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            const SizedBox(width: 48),
             Expanded(
               child: Text(
                 'Passaporto delle Stelle',
-                textAlign: TextAlign.center,
+                textAlign: TextAlign.left,
                 style: GoogleFonts.montserrat(
-                  fontSize: 22,
+                  fontSize: 38,
                   fontWeight: FontWeight.w800,
                   color: Colors.white,
+                  height: 1.1,
                 ),
               ),
             ),
@@ -863,7 +865,12 @@ class ProfileWorker extends StatelessWidget {
                           child: ColoredBox(color: _navy),
                         ),
                         Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                          padding: EdgeInsets.fromLTRB(
+                            16,
+                            0,
+                            16,
+                            24 + kBottomNavHeight + MediaQuery.of(context).padding.bottom,
+                          ),
                           child: Column(
                             children: [
                               _identityCard(

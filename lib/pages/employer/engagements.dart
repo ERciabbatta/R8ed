@@ -51,7 +51,7 @@ class _EngagementsEmployerState extends State<EngagementsEmployer> {
       builder: (context, name) => ItemCard(
         child: Row(
           children: [
-            initialsAvatar(name, 44),
+            initialsAvatar(name, 52),
             const SizedBox(width: 14),
             Expanded(
               child: Column(
@@ -59,9 +59,11 @@ class _EngagementsEmployerState extends State<EngagementsEmployer> {
                 children: [
                   Text(
                     name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: GoogleFonts.montserrat(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
+                      fontSize: 17,
+                      fontWeight: FontWeight.w800,
                       color: kNavy,
                     ),
                   ),
@@ -69,8 +71,11 @@ class _EngagementsEmployerState extends State<EngagementsEmployer> {
                     const SizedBox(height: 2),
                     Text(
                       subtitle,
-                      style:
-                      GoogleFonts.montserrat(fontSize: 11, color: kGrey),
+                      style: GoogleFonts.montserrat(
+                        fontSize: 13,
+                        height: 1.35,
+                        color: kGrey,
+                      ),
                     ),
                   ],
                 ],

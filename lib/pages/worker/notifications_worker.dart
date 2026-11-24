@@ -19,6 +19,7 @@ class _NotificationsWorkerState extends State<NotificationsWorker> {
   static const _checkAll = Color(0xFF7FA6D9);
   static const _muted = Color(0xFFB4BED3);
   static const _border = Color(0xFF9AA0B5);
+  static const double kBottomNavHeight = 90;
 
   static const _months = [
     'Gen', 'Feb', 'Mar', 'Apr', 'Mag', 'Giu',
@@ -400,11 +401,11 @@ class _NotificationsWorkerState extends State<NotificationsWorker> {
                         : shown.isEmpty
                         ? _empty()
                         : ListView(
-                      padding: const EdgeInsets.fromLTRB(
+                      padding: EdgeInsets.fromLTRB(
                         20,
                         24,
                         20,
-                        24,
+                        24 + kBottomNavHeight + MediaQuery.of(context).padding.bottom,
                       ),
                       children: [_listCard(shown)],
                     ),

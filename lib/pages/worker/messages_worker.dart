@@ -13,6 +13,7 @@ const _grey = Color(0xFF6B7385);
 const _line = Color(0xFFD5D9E4);
 const _muted = Color(0xFFB4BED3);
 const _border = Color(0xFF9AA0B5);
+const double kBottomNavHeight = 90;
 
 const _months = [
   'Gen', 'Feb', 'Mar', 'Apr', 'Mag', 'Giu',
@@ -145,7 +146,7 @@ class _MessagesWorkerState extends State<MessagesWorker> {
             ),
           ),
           child: Container(
-            margin: const EdgeInsets.only(top: 14),
+            margin: const EdgeInsets.only(bottom: 14), // era only(top: 14)
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
               color: Colors.white,
@@ -201,47 +202,6 @@ class _MessagesWorkerState extends State<MessagesWorker> {
           ),
         );
       },
-    );
-  }
-
-  Widget _listCard(List<Map<String, dynamic>> list) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: _border, width: 1.2),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x140B1A3A),
-            blurRadius: 16,
-            offset: Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              const Icon(Icons.chat_bubble_outline_rounded,
-                  color: _navy, size: 30),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  'I tuoi messaggi',
-                  style: GoogleFonts.montserrat(
-                    fontSize: 19,
-                    fontWeight: FontWeight.w800,
-                    color: _navy,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          ...list.map((c) => _item(context, c)),
-        ],
-      ),
     );
   }
 
@@ -336,7 +296,7 @@ class _MessagesWorkerState extends State<MessagesWorker> {
                   }
                   return ListView(
                     padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
-                    children: [_listCard(list)],
+                    children: list.map((c) => _item(context, c)).toList(),
                   );
                 },
               ),
@@ -743,7 +703,12 @@ class _ChatPageState extends State<ChatPage> {
                         final docs = snap.data?.docs ?? [];
                         return ListView.builder(
                           reverse: true,
-                          padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
+                          padding: EdgeInsets.fromLTRB(
+                            20,
+                            24,
+                            20,
+                            24 + kBottomNavHeight + MediaQuery.of(context).padding.bottom,
+                          ),
                           itemCount: docs.length,
                           itemBuilder: (context, i) =>
                               _bubble(docs[i].data(), peer),

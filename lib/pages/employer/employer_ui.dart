@@ -2,14 +2,20 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-const kBg = Color(0xFFF4F5F8);
+// Palette allineata a HomeWorker
+const kBg = Color(0xFFEFF2F9);
 const kNavy = Color(0xFF0B1A3A);
-const kGold = Color(0xFFE6B84E);
-const kGrey = Color(0xFF7A8499);
-const kLine = Color(0xFFE3E6EE);
+const kGold = Color(0xFFFFB800);
+const kGoldDark = Color(0xFF7A5C00);
+const kGoldSoft = Color(0xFFFBE7A8);
+const kGrey = Color(0xFF4A5368);
+const kLine = Color(0xFFD5D9E4);
+const kBorder = Color(0xFF9AA0B5);
 const kMuted = Color(0xFFB4BED3);
-const kIconBg = Color(0xFFEAEEF7);
+const kIconBg = Color(0xFFE6E9F2);
 const kGreen = Color(0xFF2E9E6B);
+const double kBottomNavHeight = 90;
+
 
 const _months = [
   'Gen', 'Feb', 'Mar', 'Apr', 'Mag', 'Giu',
@@ -108,62 +114,74 @@ Widget pill(String text, Color bg, Color fg) {
 IconData activityIcon(String? type) {
   switch (type) {
     case 'candidates':
-      return Icons.person_rounded;
+      return Icons.person_outline_rounded;
     case 'hired':
-      return Icons.description_rounded;
+      return Icons.description_outlined;
     case 'application':
-      return Icons.layers_rounded;
+      return Icons.layers_outlined;
     case 'review':
-      return Icons.star_rounded;
+      return Icons.star_outline_rounded;
     default:
-      return Icons.notifications_rounded;
+      return Icons.notifications_none_rounded;
   }
 }
 
 Widget activityRow(Map<String, dynamic> item) {
   final type = item['type'] as String?;
   final subtitle = item['body'] ?? item['subtitle'];
-  return Row(
-    children: [
-      Container(
-        width: 40,
-        height: 40,
-        decoration: const BoxDecoration(
-          color: kIconBg,
-          shape: BoxShape.circle,
+  return Padding(
+    padding: const EdgeInsets.symmetric(vertical: 10),
+    child: Row(
+      children: [
+        Container(
+          width: 44,
+          height: 44,
+          decoration: const BoxDecoration(
+            color: kIconBg,
+            shape: BoxShape.circle,
+          ),
+          child: Icon(
+            activityIcon(type),
+            color: kGold,
+            size: 24,
+          ),
         ),
-        child: Icon(
-          activityIcon(type),
-          color: type == 'review' || type == 'application' ? kGold : kNavy,
-          size: 20,
-        ),
-      ),
-      const SizedBox(width: 14),
-      Expanded(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              item['title']?.toString() ?? '',
-              style: GoogleFonts.montserrat(
-                fontSize: 14,
-                fontWeight: FontWeight.w700,
-                color: kNavy,
+        const SizedBox(width: 14),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                item['title']?.toString() ?? '',
+                style: GoogleFonts.montserrat(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w800,
+                  color: kNavy,
+                ),
               ),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              subtitle?.toString() ?? '',
-              style: GoogleFonts.montserrat(fontSize: 12, color: kGrey),
-            ),
-          ],
+              const SizedBox(height: 2),
+              Text(
+                subtitle?.toString() ?? '',
+                style: GoogleFonts.montserrat(
+                  fontSize: 13,
+                  height: 1.35,
+                  color: kGrey,
+                ),
+              ),
+            ],
+          ),
         ),
-      ),
-      Text(
-        ago(item['created_at']),
-        style: GoogleFonts.montserrat(fontSize: 11, color: kGrey),
-      ),
-    ],
+        const SizedBox(width: 8),
+        Text(
+          ago(item['created_at']),
+          style: GoogleFonts.montserrat(
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+            color: kGrey,
+          ),
+        ),
+      ],
+    ),
   );
 }
 
@@ -192,39 +210,70 @@ class PageShell extends StatelessWidget {
           SafeArea(
             bottom: false,
             child: Padding(
-              padding: EdgeInsets.fromLTRB(showBack ? 8 : 20, 8, 8, 18),
-              child: Row(
+              padding: const EdgeInsets.fromLTRB(20, 8, 12, 22),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   if (showBack)
-                    IconButton(
-                      onPressed: () => Navigator.pop(context),
-                      icon: const Icon(Icons.chevron_left_rounded,
-                          color: Colors.white, size: 30),
-                    ),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          title,
-                          style: GoogleFonts.montserrat(
-                            fontSize: 22,
-                            fontWeight: FontWeight.w800,
-                            color: Colors.white,
-                          ),
+                    GestureDetector(
+                      onTap: () => Navigator.maybePop(context),
+                      behavior: HitTestBehavior.opaque,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 6),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.arrow_back_ios_new_rounded,
+                              color: kGold,
+                              size: 18,
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              'Indietro',
+                              style: GoogleFonts.montserrat(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                                color: kGold,
+                              ),
+                            ),
+                          ],
                         ),
-                        if (subtitle != null) ...[
-                          const SizedBox(height: 4),
-                          Text(
-                            subtitle!,
-                            style: GoogleFonts.montserrat(
-                                fontSize: 12, color: kMuted),
-                          ),
-                        ],
-                      ],
+                      ),
                     ),
+                  if (showBack) const SizedBox(height: 6),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              title,
+                              style: GoogleFonts.montserrat(
+                                fontSize: 38,
+                                fontWeight: FontWeight.w800,
+                                color: Colors.white,
+                                height: 1.1,
+                              ),
+                            ),
+                            if (subtitle != null) ...[
+                              const SizedBox(height: 4),
+                              Text(
+                                subtitle!,
+                                style: GoogleFonts.montserrat(
+                                  fontSize: 13,
+                                  color: kMuted,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                      ...actions,
+                    ],
                   ),
-                  ...actions,
                 ],
               ),
             ),
@@ -256,16 +305,17 @@ class ItemCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(14),
+      margin: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: kBorder, width: 1.2),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x0F0B1A3A),
-            blurRadius: 20,
-            offset: Offset(0, 6),
+            color: Color(0x140B1A3A),
+            blurRadius: 16,
+            offset: Offset(0, 4),
           ),
         ],
       ),
@@ -302,16 +352,19 @@ class FilterChips extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 16),
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: on ? kNavy : Colors.white,
+                color: on ? kGold : Colors.white,
                 borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: on ? kNavy : kLine),
+                border: Border.all(
+                  color: on ? kGold : kBorder,
+                  width: 1.2,
+                ),
               ),
               child: Text(
                 o,
                 style: GoogleFonts.montserrat(
                   fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: on ? Colors.white : kNavy,
+                  fontWeight: on ? FontWeight.w800 : FontWeight.w600,
+                  color: kNavy,
                 ),
               ),
             ),
@@ -351,13 +404,15 @@ class QueryList extends StatelessWidget {
               child: Text(
                 'Errore: ${snap.error}',
                 textAlign: TextAlign.center,
-                style: GoogleFonts.montserrat(fontSize: 12, color: kGrey),
+                style: GoogleFonts.montserrat(fontSize: 13, color: kGrey),
               ),
             ),
           );
         }
         if (!snap.hasData) {
-          return const Center(child: CircularProgressIndicator());
+          return const Center(
+            child: CircularProgressIndicator(color: kGold),
+          );
         }
         var items = snap.data!.docs
             .map((d) => {...d.data(), 'id': d.id})
@@ -377,7 +432,12 @@ class QueryList extends StatelessWidget {
           );
         }
         return ListView.builder(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+          padding: EdgeInsets.fromLTRB(
+            16,
+            8,
+            16,
+            24 + kBottomNavHeight + MediaQuery.of(context).padding.bottom,
+          ),
           itemCount: items.length,
           itemBuilder: (context, i) => itemBuilder(context, items[i]),
         );
@@ -459,7 +519,7 @@ class InfoRow extends StatelessWidget {
           const SizedBox(width: 12),
           Text(
             label,
-            style: GoogleFonts.montserrat(fontSize: 12, color: kGrey),
+            style: GoogleFonts.montserrat(fontSize: 13, color: kGrey),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -468,7 +528,7 @@ class InfoRow extends StatelessWidget {
               textAlign: TextAlign.right,
               overflow: TextOverflow.ellipsis,
               style: GoogleFonts.montserrat(
-                fontSize: 13,
+                fontSize: 13.5,
                 fontWeight: FontWeight.w700,
                 color: kNavy,
               ),

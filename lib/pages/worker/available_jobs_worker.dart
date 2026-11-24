@@ -99,7 +99,13 @@ class AvailableJobsCardState extends State<AvailableJobsCard> {
     dynamic latitude;
     dynamic longitude;
 
-    for (final key in ['location', 'coordinates', 'geo', 'position']) {
+    for (final key in [
+      'location_data',
+      'location',
+      'coordinates',
+      'geo',
+      'position',
+    ]) {
       final value = job[key];
 
       if (value is GeoPoint) {
@@ -200,7 +206,14 @@ class AvailableJobsCardState extends State<AvailableJobsCard> {
           .map(_norm)
           .where((role) => role.isNotEmpty)
           .toSet()
-          : <String>{_norm(job['role'] ?? job['title'])};
+          : <String>{};
+
+      if (roles.isEmpty) {
+        final fallbackRole = _norm(job['role'] ?? job['title']);
+        if (fallbackRole.isNotEmpty) {
+          roles.add(fallbackRole);
+        }
+      }
 
       int? match;
 
@@ -217,9 +230,13 @@ class AvailableJobsCardState extends State<AvailableJobsCard> {
                     (c) => _norm(c['level']) == jobLevel,
               );
 
-          match = sameLevel ? 100 : 70;
+          if (!sameLevel) continue;
+
+          match = 100;
         }
       }
+
+      if (match == null) continue;
 
       result.add({
         ...job,

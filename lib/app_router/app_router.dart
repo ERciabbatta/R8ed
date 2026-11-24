@@ -4,7 +4,7 @@ import 'package:r8ed/pages/client/register_client.dart';
 import 'package:r8ed/pages/employer/activity.dart';
 import 'package:r8ed/pages/employer/candidates.dart';
 import 'package:r8ed/pages/employer/create_jobs.dart';
-import 'package:r8ed/pages/employer/employer_jobs.dart';
+import 'package:r8ed/pages/employer/jobs_employer.dart';
 import 'package:r8ed/pages/employer/engagements.dart';
 import 'package:r8ed/pages/employer/home_employer.dart';
 import 'package:r8ed/pages/employer/messages_employer.dart';

@@ -20,6 +20,16 @@ class JobDetailEmployer extends StatefulWidget {
 }
 
 class _JobDetailEmployerState extends State<JobDetailEmployer> {
+  // Stessa palette di HomeWorker
+  static const _bg = Color(0xFFEFF2F9);
+  static const _navy = Color(0xFF0B1A3A);
+  static const _gold = Color(0xFFFFB800);
+  static const _goldDark = Color(0xFF7A5C00);
+  static const _goldSoft = Color(0xFFFBE7A8);
+  static const _grey = Color(0xFF4A5368);
+  static const _border = Color(0xFF9AA0B5);
+  static const _muted = Color(0xFFB4BED3);
+
   final _db = FirebaseFirestore.instance;
 
   late final DocumentReference<Map<String, dynamic>> _jobRef =
@@ -80,16 +90,37 @@ class _JobDetailEmployerState extends State<JobDetailEmployer> {
     final r = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: Text(title),
-        content: Text(text),
+        title: Text(
+          title,
+          style: GoogleFonts.montserrat(
+            fontWeight: FontWeight.w800,
+            color: _navy,
+          ),
+        ),
+        content: Text(
+          text,
+          style: GoogleFonts.montserrat(fontSize: 14, color: _grey),
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(c, false),
-            child: const Text('Indietro'),
+            child: Text(
+              'Indietro',
+              style: GoogleFonts.montserrat(
+                fontWeight: FontWeight.w700,
+                color: _grey,
+              ),
+            ),
           ),
           TextButton(
             onPressed: () => Navigator.pop(c, true),
-            child: Text(action),
+            child: Text(
+              action,
+              style: GoogleFonts.montserrat(
+                fontWeight: FontWeight.w800,
+                color: _goldDark,
+              ),
+            ),
           ),
         ],
       ),
@@ -163,7 +194,7 @@ class _JobDetailEmployerState extends State<JobDetailEmployer> {
         final updatedAssigned = [...currentAssigned, workerId];
         tx.update(_jobRef, {
           'status':
-              updatedAssigned.length >= currentCapacity ? 'matched' : 'open',
+          updatedAssigned.length >= currentCapacity ? 'matched' : 'open',
           'assigned_worker_ids': updatedAssigned,
           'assigned_worker_id': updatedAssigned.first,
           'assigned_at': FieldValue.serverTimestamp(),
@@ -262,12 +293,119 @@ class _JobDetailEmployerState extends State<JobDetailEmployer> {
     );
   }
 
+  // ───────────────────────── Building blocks ─────────────────────────
+
+  Widget _card({required Widget child, EdgeInsets? padding}) {
+    return Container(
+      width: double.infinity,
+      padding: padding ?? const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: _border, width: 1.2),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x140B1A3A),
+            blurRadius: 16,
+            offset: Offset(0, 4),
+          ),
+        ],
+      ),
+      child: child,
+    );
+  }
+
+  BoxDecoration _rowDecoration() {
+    return BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(14),
+      border: Border.all(color: _border, width: 1.2),
+    );
+  }
+
+  Widget _sectionHeader({
+    required IconData icon,
+    required String title,
+    String? trailing,
+  }) {
+    return Row(
+      children: [
+        Icon(icon, color: _navy, size: 30),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            title,
+            style: GoogleFonts.montserrat(
+              fontSize: 19,
+              fontWeight: FontWeight.w800,
+              color: _navy,
+            ),
+          ),
+        ),
+        if (trailing != null)
+          Text(
+            trailing,
+            style: GoogleFonts.montserrat(
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+              color: _goldDark,
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _emptyText(String text) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 18),
+      child: Center(
+        child: Text(
+          text,
+          style: GoogleFonts.montserrat(fontSize: 13, color: _grey),
+        ),
+      ),
+    );
+  }
+
+  Widget _infoRow(IconData icon, String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, color: _gold, size: 22),
+          const SizedBox(width: 12),
+          SizedBox(
+            width: 92,
+            child: Text(
+              label,
+              style: GoogleFonts.montserrat(
+                fontSize: 13,
+                color: _grey,
+              ),
+            ),
+          ),
+          Expanded(
+            child: Text(
+              value,
+              style: GoogleFonts.montserrat(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w700,
+                color: _navy,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _statePill(String state) {
     switch (state) {
       case 'matched':
         return pill('Assegnato', const Color(0xFFDDE8FA), const Color(0xFF2F5FB3));
       case 'completed':
-        return pill('Completato', kIconBg, kGrey);
+        return pill('Completato', _goldSoft, _goldDark);
       case 'cancelled':
         return pill('Annullato', const Color(0xFFFBE0E0), _kRed);
       default:
@@ -275,7 +413,87 @@ class _JobDetailEmployerState extends State<JobDetailEmployer> {
     }
   }
 
-  Widget _header(Map<String, dynamic> job, String state) {
+  // ───────────────────────── Header ─────────────────────────
+
+  Widget _header() {
+    return Container(
+      width: double.infinity,
+      color: _navy,
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 70),
+      child: SafeArea(
+        bottom: false,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            GestureDetector(
+              onTap: () => Navigator.of(context).maybePop(),
+              behavior: HitTestBehavior.opaque,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.arrow_back_ios_new_rounded,
+                      color: _gold,
+                      size: 18,
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      'Indietro',
+                      style: GoogleFonts.montserrat(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: _gold,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              'Dettaglio Job',
+              style: GoogleFonts.montserrat(
+                fontSize: 28,
+                fontWeight: FontWeight.w800,
+                color: Colors.white,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'Candidature, assegnazione e chat con i worker.',
+              style: GoogleFonts.montserrat(fontSize: 13, color: _muted),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _page(Widget child) {
+    return SingleChildScrollView(
+      padding: EdgeInsets.only(
+        bottom: MediaQuery.paddingOf(context).bottom + 24,
+      ),
+      child: Column(
+        children: [
+          _header(),
+          Transform.translate(
+            offset: const Offset(0, -56),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: child,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ───────────────────────── Job card ─────────────────────────
+
+  Widget _jobCard(Map<String, dynamic> job, String state) {
     final city = firstText(job, ['city']);
     final date = formatDate(job['date']);
     final start = job['start']?.toString() ?? '';
@@ -286,7 +504,7 @@ class _JobDetailEmployerState extends State<JobDetailEmployer> {
     final desc = firstText(job, ['description']);
     final assigned = firstText(job, ['assigned_worker_id']);
 
-    return ItemCard(
+    return _card(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -296,9 +514,9 @@ class _JobDetailEmployerState extends State<JobDetailEmployer> {
                 child: Text(
                   firstText(job, ['title', 'role'], 'Job'),
                   style: GoogleFonts.montserrat(
-                    fontSize: 17,
+                    fontSize: 19,
                     fontWeight: FontWeight.w800,
-                    color: kNavy,
+                    color: _navy,
                   ),
                 ),
               ),
@@ -311,43 +529,48 @@ class _JobDetailEmployerState extends State<JobDetailEmployer> {
             Text(
               desc,
               style: GoogleFonts.montserrat(
-                fontSize: 12,
-                color: kGrey,
+                fontSize: 13.5,
+                color: _grey,
                 height: 1.45,
               ),
             ),
           ],
-          const SizedBox(height: 6),
-          const Divider(color: kLine),
-          if (level.isNotEmpty)
-            InfoRow(icon: Icons.workspace_premium_rounded, label: 'Livello', value: level),
-          if (price.isNotEmpty)
-            InfoRow(icon: Icons.payments_rounded, label: 'Compenso', value: price),
-          if (date.isNotEmpty)
-            InfoRow(icon: Icons.calendar_today_rounded, label: 'Data', value: date),
-          if (time.isNotEmpty)
-            InfoRow(icon: Icons.schedule_rounded, label: 'Orario', value: time),
-          if (city.isNotEmpty)
-            InfoRow(icon: Icons.location_on_rounded, label: 'Città', value: city),
-          if (assigned.isNotEmpty)
-            WorkerName(
-              workerId: assigned,
-              fallback: 'Worker',
-              builder: (context, name) => InfoRow(
-                icon: Icons.person_rounded,
-                label: 'Assegnato a',
-                value: name,
-              ),
+          const SizedBox(height: 14),
+          Container(
+            padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
+            decoration: _rowDecoration(),
+            child: Column(
+              children: [
+                if (level.isNotEmpty)
+                  _infoRow(Icons.workspace_premium_outlined, 'Livello', level),
+                if (price.isNotEmpty)
+                  _infoRow(Icons.payments_outlined, 'Compenso', price),
+                if (date.isNotEmpty)
+                  _infoRow(Icons.calendar_today_outlined, 'Data', date),
+                if (time.isNotEmpty)
+                  _infoRow(Icons.schedule_rounded, 'Orario', time),
+                if (city.isNotEmpty)
+                  _infoRow(Icons.location_on_outlined, 'Città', city),
+                if (assigned.isNotEmpty)
+                  WorkerName(
+                    workerId: assigned,
+                    fallback: 'Worker',
+                    builder: (context, name) =>
+                        _infoRow(Icons.person_outline_rounded, 'Assegnato a', name),
+                  ),
+              ],
             ),
+          ),
         ],
       ),
     );
   }
 
-  Widget _applicant(
+  // ───────────────────────── Candidature ─────────────────────────
+
+  Widget _applicantRow(
       Map<String, dynamic> p,
       Map<String, dynamic> job,
-      String jobState,
       List<Map<String, dynamic>> all,
       ) {
     final workerId = _workerOf(p);
@@ -355,100 +578,104 @@ class _JobDetailEmployerState extends State<JobDetailEmployer> {
     final note = firstText(p, ['message', 'note']);
     final canAssign = jobHasAvailableSlots(job) && st == 'pending';
     final match = (p['match'] as num?)?.toInt() ?? 0;
-    final matchDisplay = match > 0 ? '$match%' : 'N/D';
 
     return WorkerName(
       workerId: workerId,
       fallback: firstText(p, ['worker_name', 'name'], 'Worker'),
-      builder: (context, name) => ItemCard(
+      builder: (context, name) => Container(
+        margin: const EdgeInsets.only(top: 14),
+        padding: const EdgeInsets.all(14),
+        decoration: _rowDecoration(),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
-                initialsAvatar(name, 44),
+                initialsAvatar(name, 46),
                 const SizedBox(width: 12),
                 Expanded(
                   child: GestureDetector(
                     onTap: workerId.isEmpty
                         ? null
                         : () => Navigator.of(context).push(
-                              MaterialPageRoute(
-                                builder: (_) =>
-                                    WorkerProfileViewer(workerId: workerId),
-                              ),
-                            ),
+                      MaterialPageRoute(
+                        builder: (_) =>
+                            WorkerProfileViewer(workerId: workerId),
+                      ),
+                    ),
                     child: Text(
                       name,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: GoogleFonts.montserrat(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                        color: kNavy,
-                        decoration: workerId.isEmpty
-                            ? TextDecoration.none
-                            : TextDecoration.underline,
-                        decorationColor: kGold,
+                        fontSize: 17,
+                        fontWeight: FontWeight.w800,
+                        color: _navy,
                       ),
                     ),
                   ),
                 ),
-                const SizedBox(width: 8),
-                st == 'accepted'
-                    ? pill('Assegnato', const Color(0xFFDDF3E6), kGreen)
-                    : st == 'rejected'
-                    ? pill('Non accolta', kIconBg, kGrey)
-                    : pill('In attesa', const Color(0xFFFBEBC8), const Color(0xFFB7791F)),
+                if (match > 0) ...[
+                  const SizedBox(width: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 8,
+                    ),
+                    decoration: BoxDecoration(
+                      color: _goldSoft,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      '$match%',
+                      style: GoogleFonts.montserrat(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
+                        color: _navy,
+                      ),
+                    ),
+                  ),
+                ],
               ],
             ),
+            const SizedBox(height: 10),
+            st == 'accepted'
+                ? pill('Assegnato', const Color(0xFFDDF3E6), kGreen)
+                : st == 'rejected'
+                ? pill('Non accolta', const Color(0xFFE6E9F2), _grey)
+                : pill('In attesa', const Color(0xFFFBEBC8), _goldDark),
             if (note.isNotEmpty) ...[
               const SizedBox(height: 10),
               Text(
                 note,
                 style: GoogleFonts.montserrat(
-                  fontSize: 12,
-                  color: kGrey,
+                  fontSize: 13.5,
+                  color: _navy,
                   height: 1.4,
                 ),
               ),
             ],
-            if (match >= 0) ...[
-              const SizedBox(height: 6),
-              pill(
-                matchDisplay,
-                match >= 70
-                    ? const Color(0xFFDDF3E6)
-                    : match >= 40
-                        ? const Color(0xFFFBEBC8)
-                        : kIconBg,
-                match >= 70
-                    ? kGreen
-                    : match >= 40
-                        ? const Color(0xFFB7791F)
-                        : kGrey,
-              ),
-            ],
-            const SizedBox(height: 12),
+            const SizedBox(height: 14),
             Row(
               children: [
                 Expanded(
                   child: OutlinedButton.icon(
-                    onPressed: workerId.isEmpty ? null : () => _openChat(workerId, name),
+                    onPressed:
+                    workerId.isEmpty ? null : () => _openChat(workerId, name),
                     icon: const Icon(Icons.chat_bubble_outline_rounded, size: 18),
                     label: Text(
                       'Chat',
                       style: GoogleFonts.montserrat(
-                        fontSize: 13,
+                        fontSize: 14,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: kNavy,
-                      side: const BorderSide(color: kLine),
+                      foregroundColor: _navy,
+                      side: const BorderSide(color: _border, width: 1.2),
                       padding: const EdgeInsets.symmetric(vertical: 12),
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(14),
                       ),
                     ),
                   ),
@@ -462,17 +689,17 @@ class _JobDetailEmployerState extends State<JobDetailEmployer> {
                       label: Text(
                         'Assegna',
                         style: GoogleFonts.montserrat(
-                          fontSize: 13,
+                          fontSize: 14,
                           fontWeight: FontWeight.w800,
                         ),
                       ),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: kGold,
-                        foregroundColor: kNavy,
+                        backgroundColor: _gold,
+                        foregroundColor: _navy,
                         elevation: 0,
                         padding: const EdgeInsets.symmetric(vertical: 12),
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(14),
                         ),
                       ),
                     ),
@@ -491,20 +718,17 @@ class _JobDetailEmployerState extends State<JobDetailEmployer> {
       stream: _propStream,
       builder: (context, snap) {
         if (snap.hasError) {
-          return Padding(
-            padding: const EdgeInsets.all(16),
-            child: Text(
-              'Errore: ${snap.error}',
-              style: GoogleFonts.montserrat(fontSize: 12, color: kGrey),
+          return _card(child: _emptyText('Errore: ${snap.error}'));
+        }
+        if (!snap.hasData) {
+          return _card(
+            child: const Padding(
+              padding: EdgeInsets.all(12),
+              child: Center(child: CircularProgressIndicator(color: _gold)),
             ),
           );
         }
-        if (!snap.hasData) {
-          return const Padding(
-            padding: EdgeInsets.all(24),
-            child: Center(child: CircularProgressIndicator()),
-          );
-        }
+
         final all = snap.data!.docs.map((d) => {...d.data(), 'id': d.id}).toList()
           ..sort((a, b) {
             final aa = _propState(a) == 'accepted' ? 0 : 1;
@@ -514,98 +738,94 @@ class _JobDetailEmployerState extends State<JobDetailEmployer> {
           });
 
         return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(4, 8, 4, 12),
-              child: Text(
-                'Candidature (${all.length})',
-                style: GoogleFonts.montserrat(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w800,
-                  color: kNavy,
-                ),
+            _card(
+              child: Column(
+                children: [
+                  _sectionHeader(
+                    icon: Icons.groups_outlined,
+                    title: 'Candidature',
+                    trailing: '${all.length}',
+                  ),
+                  if (all.isEmpty)
+                    _emptyText('Nessun worker si è ancora candidato.')
+                  else
+                    for (final p in all) _applicantRow(p, job, all),
+                ],
               ),
             ),
-            if (all.isEmpty)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(4, 8, 4, 16),
-                child: Text(
-                  'Nessun worker si è ancora candidato.',
-                  style: GoogleFonts.montserrat(fontSize: 13, color: kGrey),
-                ),
-              )
-            else
-              for (final p in all) _applicant(p, job, jobState, all),
-            if (jobState == 'open' || jobState == 'matched')
-              Padding(
-                padding: const EdgeInsets.only(top: 4),
-                child: SizedBox(
-                  width: double.infinity,
-                  height: 50,
-                  child: OutlinedButton.icon(
-                    onPressed: _busy ? null : () => _cancel(job, all),
-                    icon: const Icon(Icons.cancel_outlined, size: 20),
-                    label: Text(
-                      'Annulla job',
-                      style: GoogleFonts.montserrat(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w800,
-                      ),
+            if (jobState == 'open' || jobState == 'matched') ...[
+              const SizedBox(height: 18),
+              SizedBox(
+                width: double.infinity,
+                height: 52,
+                child: OutlinedButton.icon(
+                  onPressed: _busy ? null : () => _cancel(job, all),
+                  icon: const Icon(Icons.cancel_outlined, size: 20),
+                  label: Text(
+                    'Annulla job',
+                    style: GoogleFonts.montserrat(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w800,
                     ),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: _kRed,
-                      side: const BorderSide(color: _kRed),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: _kRed,
+                    backgroundColor: Colors.white,
+                    side: const BorderSide(color: _kRed, width: 1.2),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
                     ),
                   ),
                 ),
               ),
+            ],
           ],
         );
       },
     );
   }
 
+  // ───────────────────────── Build ─────────────────────────
+
   @override
   Widget build(BuildContext context) {
-    return PageShell(
-      showBack: true,
-      title: 'Dettaglio Job',
-      subtitle: 'Candidature, assegnazione e chat con i worker.',
-      child: StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+    return Scaffold(
+      backgroundColor: _bg,
+      body: StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
         stream: _jobStream,
         builder: (context, snap) {
           if (snap.hasError) {
-            return Center(
-              child: Text(
-                'Errore: ${snap.error}',
-                style: GoogleFonts.montserrat(fontSize: 12, color: kGrey),
-              ),
-            );
+            return _page(_card(child: _emptyText('Errore: ${snap.error}')));
           }
           if (!snap.hasData) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          if (!snap.data!.exists) {
-            return Center(
-              child: Text(
-                'Job non trovato.',
-                style: GoogleFonts.montserrat(fontSize: 13, color: kGrey),
+            return _page(
+              _card(
+                child: const Padding(
+                  padding: EdgeInsets.all(12),
+                  child: Center(
+                    child: CircularProgressIndicator(color: _gold),
+                  ),
+                ),
               ),
             );
           }
+          if (!snap.data!.exists) {
+            return _page(_card(child: _emptyText('Job non trovato.')));
+          }
+
           final job = {...snap.data!.data()!, 'id': snap.data!.id};
           unawaited(syncJobStatus(_jobRef, job));
           final state = _jobState(job);
-          return ListView(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
-            children: [
-              _header(job, state),
-              _applicants(job, state),
-            ],
+
+          return _page(
+            Column(
+              children: [
+                _jobCard(job, state),
+                const SizedBox(height: 18),
+                _applicants(job, state),
+              ],
+            ),
           );
         },
       ),

@@ -39,12 +39,13 @@ class _ProfileEmployerState extends State<ProfileEmployer> {
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
             color: Colors.white,
-            borderRadius: BorderRadius.circular(24),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: kBorder, width: 1.2),
             boxShadow: const [
               BoxShadow(
-                color: Color(0x14000000),
-                blurRadius: 20,
-                offset: Offset(0, 6),
+                color: Color(0x140B1A3A),
+                blurRadius: 16,
+                offset: Offset(0, 4),
               ),
             ],
           ),
@@ -68,10 +69,10 @@ class _ProfileEmployerState extends State<ProfileEmployer> {
                 maxLines: 2,
                 textAlign: TextAlign.center,
                 overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.montserrat(fontSize: 13, color: kGrey),
+                style: GoogleFonts.montserrat(fontSize: 13.5, color: kGrey),
               ),
               const SizedBox(height: 12),
-              const Icon(Icons.chevron_right_rounded, color: kGold, size: 30),
+              const Icon(Icons.chevron_right_rounded, color: kNavy, size: 30),
             ],
           ),
         ),
@@ -84,13 +85,13 @@ class _ProfileEmployerState extends State<ProfileEmployer> {
       width: 88,
       height: 88,
       decoration: const BoxDecoration(color: kIconBg, shape: BoxShape.circle),
-      child: Icon(icon, color: kNavy, size: 44),
+      child: Icon(icon, color: kGold, size: 44),
     );
   }
 
   Widget _settingsButton() {
     return IconButton(
-      icon: const Icon(Icons.settings_rounded, color: Colors.white),
+      icon: const Icon(Icons.settings_outlined, color: Colors.white, size: 28),
       onPressed: () => Navigator.push(
         context,
         MaterialPageRoute(builder: (_) => const SettingsEmployer()),
@@ -115,8 +116,7 @@ class _ProfileEmployerState extends State<ProfileEmployer> {
               final person =
               '${firstText(user, ['first_name'])} ${firstText(user, ['last_name'])}'
                   .trim();
-              final company =
-              firstText(
+              final company = firstText(
                   emp, ['company_name', 'business_name', 'company', 'name']);
               return Padding(
                 padding: const EdgeInsets.fromLTRB(16, 20, 16, 12),

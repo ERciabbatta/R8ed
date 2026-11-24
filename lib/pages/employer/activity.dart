@@ -14,7 +14,8 @@ class ActivityEmployer extends StatelessWidget {
         isEqualTo: FirebaseAuth.instance.currentUser?.uid ?? '')
         .snapshots();
     return PageShell(
-      title: 'Attività recenti',
+      title: 'Attività',
+      subtitle: 'Le ultime novità sulla tua azienda.',
       showBack: true,
       child: QueryList(
         stream: stream,

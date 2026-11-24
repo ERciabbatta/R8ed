@@ -17,31 +17,31 @@ class _CandidatesEmployerState extends State<CandidatesEmployer> {
   String _selected = 'Tutti';
 
   late final Stream<QuerySnapshot<Map<String, dynamic>>> _matchesStream =
-      FirebaseFirestore.instance
-          .collection('job_matches')
-          .where(
-            'employer_id',
-            isEqualTo: FirebaseAuth.instance.currentUser?.uid ?? '',
-          )
-          .snapshots();
+  FirebaseFirestore.instance
+      .collection('job_matches')
+      .where(
+    'employer_id',
+    isEqualTo: FirebaseAuth.instance.currentUser?.uid ?? '',
+  )
+      .snapshots();
 
   late final Stream<QuerySnapshot<Map<String, dynamic>>> _jobsStream =
-      FirebaseFirestore.instance
-          .collection('jobs')
-          .where(
-            'employer_id',
-            isEqualTo: FirebaseAuth.instance.currentUser?.uid ?? '',
-          )
-          .snapshots();
+  FirebaseFirestore.instance
+      .collection('jobs')
+      .where(
+    'employer_id',
+    isEqualTo: FirebaseAuth.instance.currentUser?.uid ?? '',
+  )
+      .snapshots();
 
   late final Stream<QuerySnapshot<Map<String, dynamic>>> _proposalsStream =
-      FirebaseFirestore.instance
-          .collection('proposals')
-          .where(
-            'employer_id',
-            isEqualTo: FirebaseAuth.instance.currentUser?.uid ?? '',
-          )
-          .snapshots();
+  FirebaseFirestore.instance
+      .collection('proposals')
+      .where(
+    'employer_id',
+    isEqualTo: FirebaseAuth.instance.currentUser?.uid ?? '',
+  )
+      .snapshots();
 
   String _jobState(Map<String, dynamic> job) {
     final state = jobStatus(job);
@@ -49,9 +49,9 @@ class _CandidatesEmployerState extends State<CandidatesEmployer> {
   }
 
   String _candidateState(
-    Map<String, dynamic> candidate,
-    Map<String, dynamic> jobsById,
-  ) {
+      Map<String, dynamic> candidate,
+      Map<String, dynamic> jobsById,
+      ) {
     final proposalStatus = norm(candidate['status']);
     if (proposalStatus == 'pending' ||
         proposalStatus == 'in attesa' ||
@@ -71,17 +71,37 @@ class _CandidatesEmployerState extends State<CandidatesEmployer> {
     final amount = job['amount'] is num ? (job['amount'] as num) : null;
     if (amount == null) return '';
     final type = norm(job['pay_type']);
-    if (type == 'hourly') return 'Compenso lavoratore: € ${amount.toStringAsFixed(2)}/ora';
+    if (type == 'hourly') {
+      return 'Compenso lavoratore: € ${amount.toStringAsFixed(2)}/ora';
+    }
     if (type == 'performance') {
       return 'Compenso lavoratore: € ${amount.toStringAsFixed(2)} a prestazione';
     }
     return 'Compenso lavoratore: € ${amount.toStringAsFixed(2)}';
   }
 
+  Widget _matchChip(int match) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+      decoration: BoxDecoration(
+        color: kGoldSoft,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Text(
+        '$match%',
+        style: GoogleFonts.montserrat(
+          fontSize: 15,
+          fontWeight: FontWeight.w800,
+          color: kNavy,
+        ),
+      ),
+    );
+  }
+
   Widget _item(
-    Map<String, dynamic> candidate,
-    Map<String, dynamic> jobsById,
-  ) {
+      Map<String, dynamic> candidate,
+      Map<String, dynamic> jobsById,
+      ) {
     final workerId = candidate['worker_id']?.toString() ?? '';
     final match = (candidate['match'] as num?)?.toInt();
     final job = jobsById[candidate['job_id']?.toString()] ?? {};
@@ -96,17 +116,18 @@ class _CandidatesEmployerState extends State<CandidatesEmployer> {
       workerId: workerId,
       fallback: firstText(candidate, ['worker_name'], 'Candidato'),
       builder: (context, name) => GestureDetector(
+        behavior: HitTestBehavior.opaque,
         onTap: workerId.isEmpty
             ? null
             : () => Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => WorkerProfileViewer(workerId: workerId),
-                  ),
-                ),
+          MaterialPageRoute(
+            builder: (_) => WorkerProfileViewer(workerId: workerId),
+          ),
+        ),
         child: ItemCard(
           child: Row(
             children: [
-              initialsAvatar(name, 44),
+              initialsAvatar(name, 52),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(
@@ -114,14 +135,12 @@ class _CandidatesEmployerState extends State<CandidatesEmployer> {
                   children: [
                     Text(
                       name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: GoogleFonts.montserrat(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
+                        fontSize: 17,
+                        fontWeight: FontWeight.w800,
                         color: kNavy,
-                        decoration: workerId.isEmpty
-                            ? TextDecoration.none
-                            : TextDecoration.underline,
-                        decorationColor: kGold,
                       ),
                     ),
                     if (title.isNotEmpty) ...[
@@ -129,7 +148,9 @@ class _CandidatesEmployerState extends State<CandidatesEmployer> {
                       Text(
                         'Per: $title',
                         style: GoogleFonts.montserrat(
-                            fontSize: 11, color: kGrey),
+                          fontSize: 13,
+                          color: kGrey,
+                        ),
                       ),
                     ],
                     if (compensation.isNotEmpty) ...[
@@ -137,7 +158,7 @@ class _CandidatesEmployerState extends State<CandidatesEmployer> {
                       Text(
                         compensation,
                         style: GoogleFonts.montserrat(
-                          fontSize: 11,
+                          fontSize: 12.5,
                           fontWeight: FontWeight.w700,
                           color: kNavy,
                         ),
@@ -146,6 +167,7 @@ class _CandidatesEmployerState extends State<CandidatesEmployer> {
                   ],
                 ),
               ),
+              const SizedBox(width: 8),
               Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
@@ -153,22 +175,22 @@ class _CandidatesEmployerState extends State<CandidatesEmployer> {
                     state == 'attivo'
                         ? 'Attivo'
                         : state == 'in attesa'
-                            ? 'In attesa'
-                            : 'Passato',
+                        ? 'In attesa'
+                        : 'Passato',
                     state == 'attivo'
                         ? const Color(0xFFDDF3E6)
                         : state == 'in attesa'
-                            ? const Color(0xFFFBEBC8)
-                            : kIconBg,
+                        ? const Color(0xFFFBEBC8)
+                        : kIconBg,
                     state == 'attivo'
                         ? kGreen
                         : state == 'in attesa'
-                            ? const Color(0xFFB7791F)
-                            : kGrey,
+                        ? kGoldDark
+                        : kGrey,
                   ),
                   if (match != null) ...[
-                    const SizedBox(height: 6),
-                    pill('$match%', const Color(0xFFFBEFD0), kNavy),
+                    const SizedBox(height: 8),
+                    _matchChip(match),
                   ],
                 ],
               ),
@@ -200,14 +222,16 @@ class _CandidatesEmployerState extends State<CandidatesEmployer> {
                       child: Text(
                         'Errore nel caricamento dei candidati',
                         style:
-                            GoogleFonts.montserrat(fontSize: 12, color: kGrey),
+                        GoogleFonts.montserrat(fontSize: 13, color: kGrey),
                       ),
                     );
                   }
                   if (!matchesSnap.hasData ||
                       !proposalsSnap.hasData ||
                       !jobsSnap.hasData) {
-                    return const Center(child: CircularProgressIndicator());
+                    return const Center(
+                      child: CircularProgressIndicator(color: kGold),
+                    );
                   }
                   final jobsById = <String, Map<String, dynamic>>{
                     for (final d in jobsSnap.data!.docs) d.id: d.data(),
@@ -232,18 +256,18 @@ class _CandidatesEmployerState extends State<CandidatesEmployer> {
                   final selected = _selected == 'Tutti'
                       ? candidates
                       : candidates
-                          .where(
-                            (c) =>
-                                _candidateState(c, jobsById) ==
-                                (_selected == 'Attivi'
-                                    ? 'attivo'
-                                    : _selected == 'In attesa'
-                                        ? 'in attesa'
-                                        : 'passato'),
-                          )
-                          .toList();
+                      .where(
+                        (c) =>
+                    _candidateState(c, jobsById) ==
+                        (_selected == 'Attivi'
+                            ? 'attivo'
+                            : _selected == 'In attesa'
+                            ? 'in attesa'
+                            : 'passato'),
+                  )
+                      .toList();
                   selected.sort(
-                    (a, b) => ((b['match'] as num?) ?? 0)
+                        (a, b) => ((b['match'] as num?) ?? 0)
                         .compareTo((a['match'] as num?) ?? 0),
                   );
                   return Column(
@@ -261,20 +285,20 @@ class _CandidatesEmployerState extends State<CandidatesEmployer> {
                       Expanded(
                         child: selected.isEmpty
                             ? Center(
-                                child: Text(
-                                  'Nessun candidato in questo stato.',
-                                  textAlign: TextAlign.center,
-                                  style: GoogleFonts.montserrat(
-                                      fontSize: 13, color: kGrey),
-                                ),
-                              )
+                          child: Text(
+                            'Nessun candidato in questo stato.',
+                            textAlign: TextAlign.center,
+                            style: GoogleFonts.montserrat(
+                                fontSize: 13, color: kGrey),
+                          ),
+                        )
                             : ListView.builder(
-                                padding:
-                                    const EdgeInsets.fromLTRB(16, 8, 16, 24),
-                                itemCount: selected.length,
-                                itemBuilder: (context, i) =>
-                                    _item(selected[i], jobsById),
-                              ),
+                          padding:
+                          const EdgeInsets.fromLTRB(16, 8, 16, 100),
+                          itemCount: selected.length,
+                          itemBuilder: (context, i) =>
+                              _item(selected[i], jobsById),
+                        ),
                       ),
                     ],
                   );

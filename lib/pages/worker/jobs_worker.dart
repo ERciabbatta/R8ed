@@ -21,6 +21,7 @@ class _JobsWorkerState extends State<JobsWorker> {
   static const _line = Color(0xFFD5D9E4);
   static const _muted = Color(0xFFB4BED3);
   static const _border = Color(0xFF9AA0B5);
+  static const double kBottomNavHeight = 90;
 
   static const _months = [
     'GEN', 'FEB', 'MAR', 'APR', 'MAG', 'GIU',
@@ -327,7 +328,12 @@ class _JobsWorkerState extends State<JobsWorker> {
                     _upcoming(_list(data, 'immediate_jobs'));
                     return ListView(
                       physics: const AlwaysScrollableScrollPhysics(),
-                      padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
+                      padding: EdgeInsets.fromLTRB(
+                        20,
+                        24,
+                        20,
+                        24 + kBottomNavHeight + MediaQuery.of(context).padding.bottom,
+                      ),
                       children: [
                         _immediateCard(immediate),
                         const SizedBox(height: 18),
