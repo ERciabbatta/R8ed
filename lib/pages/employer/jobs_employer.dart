@@ -454,7 +454,7 @@ class _JobsEmployerState extends State<JobsEmployer> {
           ),
           Positioned(
             right: 20,
-            bottom: 20 + kBottomNavHeight + MediaQuery.of(context).padding.bottom,
+            bottom: kBottomNavHeight + MediaQuery.of(context).padding.bottom,
             child: _fab(),
           ),
         ],

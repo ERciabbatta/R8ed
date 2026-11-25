@@ -119,7 +119,7 @@ class _ProfileEmployerState extends State<ProfileEmployer> {
               final company = firstText(
                   emp, ['company_name', 'business_name', 'company', 'name']);
               return Padding(
-                padding: const EdgeInsets.fromLTRB(16, 20, 16, 12),
+                padding: const EdgeInsets.fromLTRB(16, 20, 16, kBottomNavHeight),
                 child: Column(
                   children: [
                     _choice(
