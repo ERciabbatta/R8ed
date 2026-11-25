@@ -7,6 +7,7 @@ import 'package:r8ed/pages/employer/profile_company_employer.dart';
 import 'package:r8ed/pages/employer/profile_person_employer.dart';
 import 'package:r8ed/pages/employer/settings_employer.dart';
 import 'package:r8ed/widgets/logout_widget.dart';
+import 'package:liquid_glass_ios_widgets/liquid_glass_ios_widgets.dart';
 
 class ProfileEmployer extends StatefulWidget {
   const ProfileEmployer({super.key});
@@ -90,13 +91,38 @@ class _ProfileEmployerState extends State<ProfileEmployer> {
   }
 
   Widget _settingsButton() {
-    return IconButton(
-      icon: const Icon(Icons.settings_outlined, color: Colors.white, size: 28),
-      onPressed: () => Navigator.push(
-        context,
-        MaterialPageRoute(builder: (_) => const SettingsEmployer()),
-      ),
-    );
+    if (Theme.of(context).platform == TargetPlatform.iOS) {
+      return LiquidGlassButton.icon(
+        systemImage: 'gearshape',
+        style: LiquidGlassButtonStyle.glass,
+        foregroundColor: Colors.white,
+        iconSize: 28,
+        onPressed: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => const SettingsEmployer(),
+            ),
+          );
+        },
+      );
+    } else {
+      return IconButton(
+        onPressed: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => const SettingsEmployer(),
+            ),
+          );
+        },
+        icon: const Icon(
+          Icons.settings_outlined,
+          color: Colors.white,
+          size: 28,
+        ),
+      );
+    }
   }
 
   @override

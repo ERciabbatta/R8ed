@@ -8,6 +8,7 @@ import 'package:r8ed/pages/worker/create_service_card.dart';
 import 'package:r8ed/pages/worker/my_service_cards.dart';
 import 'package:r8ed/pages/all_reviews.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:liquid_glass_ios_widgets/liquid_glass_ios_widgets.dart';
 
 class ProfileWorker extends StatelessWidget {
   const ProfileWorker({super.key});
@@ -91,26 +92,44 @@ class ProfileWorker extends StatelessWidget {
                 'Passaporto delle Stelle',
                 textAlign: TextAlign.left,
                 style: GoogleFonts.montserrat(
-                  fontSize: 38,
+                  fontSize: 34,
                   fontWeight: FontWeight.w800,
                   color: Colors.white,
                   height: 1.1,
                 ),
               ),
             ),
-            IconButton(
-              onPressed: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const SettingsWorker()),
-                );
-              },
-              icon: const Icon(
-                Icons.settings_outlined,
-                color: Colors.white,
-                size: 28,
+            if (Theme.of(context).platform == TargetPlatform.iOS)
+              LiquidGlassButton.icon(
+                systemImage: 'gearshape',
+                style: LiquidGlassButtonStyle.glass,
+                foregroundColor: Colors.white,
+                iconSize: 28,
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const SettingsWorker(),
+                    ),
+                  );
+                },
+              )
+            else
+              IconButton(
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const SettingsWorker(),
+                    ),
+                  );
+                },
+                icon: const Icon(
+                  Icons.settings_outlined,
+                  color: Colors.white,
+                  size: 28,
+                ),
               ),
-            ),
           ],
         ),
       ),

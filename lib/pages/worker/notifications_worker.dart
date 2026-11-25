@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:liquid_glass_ios_widgets/liquid_glass_ios_widgets.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 class NotificationsWorker extends StatefulWidget {
@@ -348,15 +349,27 @@ class _NotificationsWorkerState extends State<NotificationsWorker> {
                           ],
                         ),
                       ),
-                      IconButton(
-                        tooltip: 'Segna tutte come lette',
-                        onPressed: _markAllRead,
-                        icon: const Icon(
-                          Icons.done_all_rounded,
-                          color: _checkAll,
-                          size: 26,
+                      if (Theme.of(context).platform == TargetPlatform.iOS)
+                        Tooltip(
+                          message: 'Segna tutte come lette',
+                          child: LiquidGlassButton.icon(
+                            systemImage: 'checkmark',
+                            style: LiquidGlassButtonStyle.glass,
+                            foregroundColor: _checkAll,
+                            iconSize: 26,
+                            onPressed: _markAllRead,
+                          ),
+                        )
+                      else
+                        IconButton(
+                          tooltip: 'Segna tutte come lette',
+                          onPressed: _markAllRead,
+                          icon: const Icon(
+                            Icons.done_all_rounded,
+                            color: _checkAll,
+                            size: 26,
+                          ),
                         ),
-                      ),
                     ],
                   ),
                 ),

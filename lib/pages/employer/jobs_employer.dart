@@ -1,4 +1,3 @@
-
 import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -9,6 +8,7 @@ import 'package:r8ed/pages/employer/create_jobs.dart';
 import 'package:r8ed/pages/employer/employer_ui.dart';
 import 'package:r8ed/pages/employer/job_detail_employer.dart';
 import 'package:r8ed/widgets/job_status.dart';
+import 'package:liquid_glass_ios_widgets/liquid_glass_ios_widgets.dart';
 
 const _kNavy = Color(0xFF0B1A3A);
 const _kGold = Color(0xFFFFB800);
@@ -393,6 +393,17 @@ class _JobsEmployerState extends State<JobsEmployer> {
   }
 
   Widget _fab() {
+    if (Theme.of(context).platform == TargetPlatform.iOS) {
+      return LiquidGlassButton(
+        label: 'Nuovo Job',
+        systemImage: 'plus',
+        style: LiquidGlassButtonStyle.prominent,
+        tint: _kGold,
+        foregroundColor: _kNavy,
+        onPressed: _openCreate,
+      );
+    }
+
     return Material(
       color: _kGold,
       elevation: 5,
