@@ -6,6 +6,7 @@ import 'package:r8ed/pages/contacts_details.dart';
 import 'package:r8ed/pages/privacy_policy.dart';
 import 'package:r8ed/pages/reset_password.dart';
 import 'package:r8ed/pages/terms_and_condition.dart';
+import 'package:r8ed/pages/worker/job_history_worker.dart';
 import '../../widgets/logout_widget.dart';
 import '../../widgets/my_qr_code_page.dart';
 
@@ -328,6 +329,16 @@ class SettingsWorker extends StatelessWidget {
                         icon: Icons.description_rounded,
                         label: 'Documenti',
                       ),
+                      _row(
+                        icon: Icons.history,
+                        label: 'Storico lavori',
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const JobHistoryPage(),
+                          ),
+                        ),
+                      )
                     ]),
                     _sectionTitle('Sicurezza e password'),
                     _group([
