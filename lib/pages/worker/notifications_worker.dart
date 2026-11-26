@@ -17,7 +17,7 @@ class _NotificationsWorkerState extends State<NotificationsWorker> {
   static const _navyLight = Color(0xFF1B2A4F);
   static const _grey = Color(0xFF6B7385);
   static const _red = Color(0xFFD64545);
-  static const _checkAll = Color(0xFF7FA6D9);
+  static const _checkAll = Color(0xFF6C9AD4);
   static const _muted = Color(0xFFB4BED3);
   static const _border = Color(0xFF9AA0B5);
   static const double kBottomNavHeight = 90;
