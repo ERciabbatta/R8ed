@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:r8ed/pages/profile_viewer.dart';
 import 'package:r8ed/services/crypto_service.dart';
+import 'package:r8ed/widgets/paginated_firestore_list.dart';
 
 const _bg = Color(0xFFEFF2F9);
 const _navy = Color(0xFF0B1A3A);
@@ -73,20 +74,15 @@ Future<_EmployerNames> _loadEmployerNames(
   if (cached != null) return cached;
   try {
     final db = FirebaseFirestore.instance;
-    final results = await Future.wait([
-      db.collection('users').doc(employerId).get(),
-      db.collection('employers').doc(employerId).get(),
-    ]);
-    final user = results[0].data() ?? <String, dynamic>{};
-    final employer = results[1].data() ?? <String, dynamic>{};
+    final employerSnap = await db.collection('employers').doc(employerId).get();
+    final employer = employerSnap.data() ?? <String, dynamic>{};
 
     String personFrom(Map<String, dynamic> d) {
       final full = '${_t(d, ['first_name'])} ${_t(d, ['last_name'])}'.trim();
       return full.isNotEmpty ? full : _t(d, ['owner_name', 'full_name']);
     }
 
-    var person = personFrom(user);
-    if (person.isEmpty) person = personFrom(employer);
+    final person = personFrom(employer);
 
     var company =
     _t(employer, ['company_name', 'business_name', 'company', 'name']);
@@ -107,13 +103,10 @@ class MessagesWorker extends StatefulWidget {
 
 class _MessagesWorkerState extends State<MessagesWorker> {
   late final String _uid = FirebaseAuth.instance.currentUser?.uid ?? '';
-  late final Stream<QuerySnapshot<Map<String, dynamic>>>? _stream =
-  _uid.isEmpty
-      ? null
-      : FirebaseFirestore.instance
+  late final Query<Map<String, dynamic>> _query = FirebaseFirestore.instance
       .collection('conversations')
       .where('participants', arrayContains: _uid)
-      .snapshots();
+      .orderBy('last_message_at', descending: true);
 
   @override
   void initState() {
@@ -250,55 +243,15 @@ class _MessagesWorkerState extends State<MessagesWorker> {
                 color: _bg,
                 borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
               ),
-              child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-                stream: _stream,
-                builder: (context, snap) {
-                  if (snap.connectionState == ConnectionState.waiting &&
-                      !snap.hasData) {
-                    return const Center(child: CircularProgressIndicator());
-                  }
-                  if (snap.hasError) {
-                    return Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(24),
-                        child: Text(
-                          'Errore: ${snap.error}',
-                          textAlign: TextAlign.center,
-                          style: GoogleFonts.montserrat(
-                            fontSize: 12,
-                            color: _grey,
-                          ),
-                        ),
-                      ),
-                    );
-                  }
-                  final list = (snap.data?.docs ?? [])
-                      .map((d) => {...d.data(), 'id': d.id})
-                      .toList()
-                    ..sort((a, b) {
-                      final ta = a['last_message_at'];
-                      final tb = b['last_message_at'];
-                      if (ta is! Timestamp) return -1;
-                      if (tb is! Timestamp) return 1;
-                      return tb.compareTo(ta);
-                    });
-                  if (list.isEmpty) {
-                    return Center(
-                      child: Text(
-                        'Nessuna conversazione.\nI datori di lavoro potranno scriverti per primi.',
-                        textAlign: TextAlign.center,
-                        style: GoogleFonts.montserrat(
-                          fontSize: 13,
-                          color: _grey,
-                        ),
-                      ),
-                    );
-                  }
-                  return ListView(
-                    padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
-                    children: list.map((c) => _item(context, c)).toList(),
-                  );
-                },
+              child: PaginatedFirestoreList(
+                query: _query,
+                emptyText:
+                    'Nessuna conversazione.\nI datori di lavoro potranno scriverti per primi.',
+                padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
+                progressColor: _gold,
+                errorColor: _grey,
+                itemBuilder: (context, conversation) =>
+                    _item(context, conversation),
               ),
             ),
           ),
@@ -683,37 +636,20 @@ class _ChatPageState extends State<ChatPage> {
                     if (peer == null) {
                       return const Center(child: CircularProgressIndicator());
                     }
-                    return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-                      stream: _convRef
-                          .collection('messages')
-                          .orderBy('created_at', descending: true)
-                          .snapshots(),
-                      builder: (context, snap) {
-                        if (snap.hasError) {
-                          return Center(
-                            child: Text(
-                              'Impossibile caricare i messaggi',
-                              style: GoogleFonts.montserrat(
-                                fontSize: 12,
-                                color: _grey,
-                              ),
-                            ),
-                          );
-                        }
-                        final docs = snap.data?.docs ?? [];
-                        return ListView.builder(
-                          reverse: true,
-                          padding: EdgeInsets.fromLTRB(
-                            20,
-                            24,
-                            20,
-                            24 + kBottomNavHeight + MediaQuery.of(context).padding.bottom,
-                          ),
-                          itemCount: docs.length,
-                          itemBuilder: (context, i) =>
-                              _bubble(docs[i].data(), peer),
-                        );
-                      },
+                    return LivePaginatedMessageList(
+                      query: _convRef.collection('messages').orderBy(
+                        'created_at',
+                        descending: true,
+                      ),
+                      emptyText: 'Nessun messaggio. Scrivi per iniziare.',
+                      padding: EdgeInsets.fromLTRB(
+                        20,
+                        24,
+                        20,
+                        24 + kBottomNavHeight + MediaQuery.of(context).padding.bottom,
+                      ),
+                      progressColor: _gold,
+                      itemBuilder: (context, message) => _bubble(message, peer),
                     );
                   },
                 ),

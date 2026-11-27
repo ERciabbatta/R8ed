@@ -6,6 +6,8 @@
     "shell": "firebase functions:shell",
     "start": "npm run shell",
     "deploy": "firebase deploy --only functions",
+    "migrate:private-profiles": "node migrate_private_profiles.js",
+    "rebuild:summary-stats": "node rebuild_summary_stats.js",
     "logs": "firebase functions:log"
   },
   "engines": {

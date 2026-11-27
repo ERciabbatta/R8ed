@@ -44,6 +44,47 @@ Il progetto è sviluppato con **Flutter** per il client multipiattaforma e **Fir
 
 ## 📂 Struttura del Repository
 
+### Migrazione dei profili privati
+
+Prima di distribuire le nuove regole Firestore, migra i profili già presenti con le credenziali Firebase Admin configurate. Puoi prima controllare quanti documenti saranno elaborati:
+
+```bash
+cd functions
+npm run migrate:private-profiles -- --dry-run
+```
+
+Poi esegui la migrazione:
+
+```bash
+npm run migrate:private-profiles
+```
+
+La migrazione sposta i dati personali in documenti leggibili solo dal proprietario e prepara i dati pubblici dei profili. Eseguila prima del deploy delle regole, così le schermate dei profili possono continuare a leggere i documenti pubblici già aggiornati.
+
+### Riepiloghi per dashboard, recensioni e notifiche
+
+Le dashboard, i profili e il Trust Score leggono documenti di riepilogo aggiornati dalle Cloud Functions. Il ricalcolo del Trust Score usa riepiloghi delle recensioni ponderate e degli ingaggi completati o annullati, senza rileggere ogni volta lo storico completo. Prima di distribuire la nuova versione dell'app, pubblica funzioni, regole e indici:
+
+Completa prima la migrazione dei profili privati descritta sopra, se non l'hai già eseguita.
+
+```bash
+firebase deploy --only functions,firestore:rules,firestore:indexes
+```
+
+Poi, dalla cartella `functions`, controlla la ricostruzione dei riepiloghi senza scrivere dati:
+
+```bash
+npm run rebuild:summary-stats
+```
+
+Quando il riepilogo è corretto, inizializza i contatori e le statistiche esistenti:
+
+```bash
+npm run rebuild:summary-stats -- --apply
+```
+
+Esegui l'inizializzazione dopo il deploy delle nuove funzioni e prima di distribuire la nuova versione mobile. Durante la ricostruzione evita modifiche a lavori, candidature, recensioni, ingaggi e notifiche: il programma sostituisce i riepiloghi interni con i dati letti in quel momento. Ricostruisce `dashboard_stats`, `review_stats`, `engagement_stats`, `notification_stats` e `summary_stat_sources`, poi ricalcola il Trust Score dei datori di lavoro. Se hai indici Firestore creati manualmente, aggiungili a `firestore.indexes.json` prima di pubblicarli.
+
 ```text
 R8ed/
 ├── .github/workflows/          # Pipeline CI/CD (android-release.yml, ios-release.yml, release-all.yml)

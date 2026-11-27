@@ -34,34 +34,60 @@ class _AllReviewsPageState extends State<AllReviewsPage> {
     'Lug', 'Ago', 'Set', 'Ott', 'Nov', 'Dic',
   ];
 
-  late final Future<List<Map<String, dynamic>>> _reviewsFuture;
+  late final Query<Map<String, dynamic>> _reviewsQuery;
+  final List<Map<String, dynamic>> _reviews = [];
+  DocumentSnapshot<Map<String, dynamic>>? _cursor;
+  bool _hasMore = true;
+  bool _loading = false;
+  String? _error;
 
   @override
   void initState() {
     super.initState();
-    _reviewsFuture = _reviews();
-  }
-
-  Future<List<Map<String, dynamic>>> _reviews() async {
-    final String field;
-    switch (widget.targetType) {
-      case 'employer':
-        field = 'employer_id';
-        break;
-      case 'employer_person':
-        field = 'employer_person_id';
-        break;
-      default:
-        field = 'worker_id';
-    }
-    final snapshot = await FirebaseFirestore.instance
+    final field = switch (widget.targetType) {
+      'employer' => 'employer_id',
+      'employer_person' => 'employer_person_id',
+      _ => 'worker_id',
+    };
+    _reviewsQuery = FirebaseFirestore.instance
         .collection('reviews')
         .where(field, isEqualTo: widget.targetId)
-        .get();
-    final fresh =
-    snapshot.docs.map((doc) => {...doc.data(), 'id': doc.id}).toList();
-    if (fresh.isNotEmpty || widget.initialReviews == null) return fresh;
-    return widget.initialReviews!;
+        .orderBy('created_at', descending: true);
+    _loadMore();
+  }
+
+  Future<void> _loadMore() async {
+    if (_loading || !_hasMore) return;
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      var query = _reviewsQuery.limit(20);
+      if (_cursor != null) query = query.startAfterDocument(_cursor!);
+      final snapshot = await query.get();
+      if (!mounted) return;
+      final fresh = snapshot.docs
+          .map((doc) => {...doc.data(), 'id': doc.id})
+          .toList();
+      setState(() {
+        if (_reviews.isEmpty && fresh.isEmpty && widget.initialReviews != null) {
+          _reviews.addAll(widget.initialReviews!);
+          _hasMore = false;
+        } else {
+          _reviews.addAll(fresh);
+          _cursor = snapshot.docs.isEmpty ? _cursor : snapshot.docs.last;
+          _hasMore = snapshot.docs.length == 20;
+        }
+        _loading = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _error = error.toString();
+        _loading = false;
+      });
+    }
   }
 
   String _formatDate(dynamic v) {
@@ -215,41 +241,54 @@ class _AllReviewsPageState extends State<AllReviewsPage> {
         children: [
           _topBar(context),
           Expanded(
-            child: FutureBuilder<List<Map<String, dynamic>>>(
-              future: _reviewsFuture,
-              builder: (context, snapshot) {
-                if (snapshot.connectionState == ConnectionState.waiting) {
-                  return const Center(
-                    child: CircularProgressIndicator(color: _gold),
-                  );
-                }
-                if (snapshot.hasError) {
-                  return _message('Impossibile caricare le recensioni');
-                }
-                final reviews = [...(snapshot.data ?? [])]..sort((a, b) {
-                  final ta = a['created_at'] ?? a['date'];
-                  final tb = b['created_at'] ?? b['date'];
-                  final da = ta is Timestamp ? ta.toDate() : DateTime(2000);
-                  final db = tb is Timestamp ? tb.toDate() : DateTime(2000);
-                  return db.compareTo(da);
-                });
-                if (reviews.isEmpty) {
-                  return _message('Ancora nessuna recensione');
-                }
-                return ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(16, 18, 16, 24),
-                  itemCount: reviews.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 12),
-                  itemBuilder: (_, index) {
-                    final data = reviews[index];
-                    final isMine = data['reviewer_user_id'] == myUid;
-                    final canReport =
-                        myUid != null && data['id'] is String && !isMine;
-                    return _reviewCard(data, canReport: canReport);
-                  },
-                );
-              },
-            ),
+            child: _loading && _reviews.isEmpty
+                ? const Center(child: CircularProgressIndicator(color: _gold))
+                : _error != null && _reviews.isEmpty
+                    ? Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          _message('Impossibile caricare le recensioni'),
+                          TextButton.icon(
+                            onPressed: _loadMore,
+                            icon: const Icon(Icons.refresh_rounded),
+                            label: const Text('Riprova'),
+                          ),
+                        ],
+                      )
+                    : _reviews.isEmpty
+                        ? _message('Ancora nessuna recensione')
+                        : ListView.separated(
+                            padding: const EdgeInsets.fromLTRB(16, 18, 16, 24),
+                            itemCount: _reviews.length + (_hasMore || _loading ? 1 : 0),
+                            separatorBuilder: (_, _) =>
+                                const SizedBox(height: 12),
+                            itemBuilder: (_, index) {
+                              if (index == _reviews.length) {
+                                return Center(
+                                  child: TextButton.icon(
+                                    onPressed: _loading ? null : _loadMore,
+                                    icon: _loading
+                                        ? const SizedBox(
+                                            width: 18,
+                                            height: 18,
+                                            child: CircularProgressIndicator(
+                                              strokeWidth: 2,
+                                            ),
+                                          )
+                                        : const Icon(Icons.expand_more_rounded),
+                                    label: const Text('Carica precedenti'),
+                                  ),
+                                );
+                              }
+                              final data = _reviews[index];
+                              final isMine =
+                                  data['reviewer_user_id'] == myUid;
+                              final canReport = myUid != null &&
+                                  data['id'] is String &&
+                                  !isMine;
+                              return _reviewCard(data, canReport: canReport);
+                            },
+                          ),
           ),
         ],
       ),

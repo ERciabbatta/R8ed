@@ -73,7 +73,10 @@ class _ContactDetailsPageState extends State<ContactDetailsPage> {
 
     try {
       final userSnap = await _db.collection('users').doc(user.uid).get();
+      final privateSnap =
+          await _db.collection('private_users').doc(user.uid).get();
       final userData = userSnap.data() ?? <String, dynamic>{};
+      final privateData = privateSnap.data() ?? <String, dynamic>{};
       final isEmployer = userData['role'] == 'employer';
 
       var companyPhone = '';
@@ -89,12 +92,12 @@ class _ContactDetailsPageState extends State<ContactDetailsPage> {
       if (!mounted) return;
       setState(() {
         _isEmployer = isEmployer;
-        _email = _first(userData, ['email']).isNotEmpty
-            ? _first(userData, ['email'])
+        _email = _first(privateData, ['email']).isNotEmpty
+            ? _first(privateData, ['email'])
             : (user.email ?? '');
         _emailController.text = _email;
         _phoneController.text =
-            _first(userData, ['phone', 'phone_number', 'telefono']);
+            _first(privateData, ['phone', 'phone_number', 'telefono']);
         _companyPhoneController.text = companyPhone;
         _loading = false;
       });
@@ -152,7 +155,7 @@ class _ContactDetailsPageState extends State<ContactDetailsPage> {
     try {
       final batch = _db.batch();
       batch.set(
-        _db.collection('users').doc(user.uid),
+        _db.collection('private_users').doc(user.uid),
         {'phone': phone},
         SetOptions(merge: true),
       );

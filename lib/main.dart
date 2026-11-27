@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:r8ed/pages/worker/home_worker.dart';
@@ -37,17 +39,61 @@ class MyApp extends StatelessWidget {
 class AuthGate extends StatelessWidget {
   const AuthGate({super.key});
 
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<User?>(
+      stream: FirebaseAuth.instance.authStateChanges(),
+      builder: (context, authSnapshot) {
+        if (authSnapshot.connectionState == ConnectionState.waiting) {
+          return const _AuthLoadingScreen();
+        }
+        final user = authSnapshot.data;
+        if (user == null) {
+          UserService.clearCache();
+          return const Welcome();
+        }
+
+        return _AuthDestination(
+          key: ValueKey(user.uid),
+          user: user,
+        );
+      },
+    );
+  }
+}
+
+class _AuthDestination extends StatefulWidget {
+  final User user;
+
+  const _AuthDestination({super.key, required this.user});
+
+  @override
+  State<_AuthDestination> createState() => _AuthDestinationState();
+}
+
+class _AuthDestinationState extends State<_AuthDestination> {
+  late final Future<Widget> _destinationFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _destinationFuture = _destination(widget.user);
+  }
+
   Future<Widget> _destination(User user) async {
-    final data = await UserService.getUserData();
+    final data = await UserService.getUserData(userId: user.uid);
+    if (FirebaseAuth.instance.currentUser?.uid != user.uid) {
+      return const Welcome();
+    }
     if (data == null) return const Welcome();
 
     final role = data['role']?.toString();
     if (role == 'worker') {
-      PushService.init();
+      unawaited(PushService.init());
       return const HomeWorker();
     }
     if (role == 'employer') {
-      PushService.init();
+      unawaited(PushService.init());
       return const HomeEmployer();
     }
 
@@ -58,28 +104,14 @@ class AuthGate extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return StreamBuilder<User?>(
-      stream: FirebaseAuth.instance.authStateChanges(),
-      builder: (context, authSnapshot) {
-        if (authSnapshot.connectionState == ConnectionState.waiting) {
+    return FutureBuilder<Widget>(
+      future: _destinationFuture,
+      builder: (context, destinationSnapshot) {
+        if (destinationSnapshot.connectionState == ConnectionState.waiting) {
           return const _AuthLoadingScreen();
         }
-        final user = authSnapshot.data;
-        if (user == null) return const Welcome();
-
-        return FutureBuilder<Widget>(
-          future: _destination(user),
-          builder: (context, destinationSnapshot) {
-            if (destinationSnapshot.connectionState ==
-                ConnectionState.waiting) {
-              return const _AuthLoadingScreen();
-            }
-            if (destinationSnapshot.hasError) {
-              return const Welcome();
-            }
-            return destinationSnapshot.data ?? const Welcome();
-          },
-        );
+        if (destinationSnapshot.hasError) return const Welcome();
+        return destinationSnapshot.data ?? const Welcome();
       },
     );
   }

@@ -5,6 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:r8ed/pages/employer/employer_ui.dart';
 import 'package:r8ed/pages/profile_viewer.dart';
 import 'package:r8ed/services/crypto_service.dart';
+import 'package:r8ed/widgets/paginated_firestore_list.dart';
 
 const _months = [
   'Gen', 'Feb', 'Mar', 'Apr', 'Mag', 'Giu',
@@ -30,11 +31,11 @@ class MessagesEmployer extends StatefulWidget {
 
 class _MessagesEmployerState extends State<MessagesEmployer> {
   late final String _uid = FirebaseAuth.instance.currentUser?.uid ?? '';
-  late final Stream<QuerySnapshot<Map<String, dynamic>>> _stream =
+  late final Query<Map<String, dynamic>> _query =
   FirebaseFirestore.instance
       .collection('conversations')
       .where('participants', arrayContains: _uid)
-      .snapshots();
+      .orderBy('last_message_at', descending: true);
 
   @override
   void initState() {
@@ -144,7 +145,7 @@ class _MessagesEmployerState extends State<MessagesEmployer> {
       title: 'Messaggi',
       subtitle: 'Le tue conversazioni con i worker.',
       child: QueryList(
-        stream: _stream,
+      query: _query,
         emptyText:
         'Nessuna conversazione.\nApri un job e scrivi a un candidato.',
         sort: _newest,
@@ -402,43 +403,15 @@ class _ChatEmployerState extends State<ChatEmployer> {
               child: ClipRRect(
                 borderRadius:
                 const BorderRadius.vertical(top: Radius.circular(28)),
-                child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-                  stream: _convRef
-                      .collection('messages')
-                      .orderBy('created_at', descending: true)
-                      .snapshots(),
-                  builder: (context, snap) {
-                    if (snap.hasError) {
-                      return Center(
-                        child: Text(
-                          'Impossibile caricare i messaggi',
-                          style: GoogleFonts.montserrat(
-                              fontSize: 13, color: kGrey),
-                        ),
-                      );
-                    }
-                    final docs = snap.data?.docs ?? [];
-                    if (docs.isEmpty &&
-                        snap.connectionState != ConnectionState.waiting) {
-                      return Center(
-                        child: Padding(
-                          padding: const EdgeInsets.all(24),
-                          child: Text(
-                            'Scrivi il primo messaggio a ${widget.workerName}.',
-                            textAlign: TextAlign.center,
-                            style: GoogleFonts.montserrat(
-                                fontSize: 13, color: kGrey),
-                          ),
-                        ),
-                      );
-                    }
-                    return ListView.builder(
-                      reverse: true,
-                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-                      itemCount: docs.length,
-                      itemBuilder: (context, i) => _bubble(docs[i].data()),
-                    );
-                  },
+                child: LivePaginatedMessageList(
+                  query: _convRef.collection('messages').orderBy(
+                    'created_at',
+                    descending: true,
+                  ),
+                  emptyText: 'Scrivi il primo messaggio a ${widget.workerName}.',
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                  progressColor: kGold,
+                  itemBuilder: (context, message) => _bubble(message),
                 ),
               ),
             ),

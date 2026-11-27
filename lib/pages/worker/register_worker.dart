@@ -4,8 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:r8ed/services/job_service.dart';
 import 'package:r8ed/pages/privacy_policy.dart';
 import 'package:r8ed/pages/terms_and_condition.dart';
-import 'package:r8ed/services/consent_service.dart';
-import 'package:r8ed/widgets/authService.dart';
+import 'package:r8ed/services/authService.dart';
 
 class RegisterWorker extends StatefulWidget {
   const RegisterWorker({super.key});
@@ -149,7 +148,6 @@ class _RegisterWorkerState extends State<RegisterWorker> {
         phone: _phoneController.text.trim(),
         birthDate: _birthDate!,
       );
-      await ConsentService.record(role: 'worker');
       await FirebaseAuth.instance.signOut();
       if (!mounted) return;
       _showError('Registrazione completata, ora accedi');

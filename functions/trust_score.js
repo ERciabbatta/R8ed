@@ -10,14 +10,14 @@ const PROFILE_FIELDS = [
   "birth_date",
 ];
 
-function fieldValue(employer, user, field) {
-  const source = ["first_name", "last_name", "phone", "birth_date"]
-    .includes(field)
-    ? user
-    : employer;
+function fieldValue(employer, privateUser, privateEmployer, field) {
+  const source = ["phone", "birth_date"].includes(field)
+    ? privateUser
+    : field === "address" ? privateEmployer : employer;
   const aliases = {
     company: ["company", "company_name", "business_name", "name"],
-    phone: ["phone", "phone_number"],
+    phone: ["phone", "phone_number", "personal_phone", "telefono"],
+    birth_date: ["birth_date", "birthDate", "date_of_birth"],
   };
   for (const key of aliases[field] || [field]) {
     if (source[key] != null && text(source[key]) !== "") return source[key];
@@ -33,39 +33,68 @@ function normalizedStatus(value) {
   return text(value).toLowerCase().replaceAll(" ", "_");
 }
 
-function calculateTrustScore(employer, user, reviews, engagements) {
-  const profileFields = PROFILE_FIELDS.filter((field) => {
-    const value = fieldValue(employer, user, field);
-    return value != null && text(value) !== "";
-  }).length;
-  const profileScore = (profileFields / PROFILE_FIELDS.length) * 20;
-
-  let reviewScore = 0;
-  let weightedTotal = 0;
-  let weightTotal = 0;
-  let validReviewCount = 0;
+function calculateTrustScore(
+  employer,
+  privateUser,
+  privateEmployer,
+  reviews,
+  engagements
+) {
+  let count = 0;
+  let weightedScoreSum = 0;
+  let weightSum = 0;
   for (const review of reviews) {
     const score = Number(review.score ?? review.rating);
     if (!Number.isFinite(score) || score < 1 || score > 5) continue;
     const weight = Math.max(0.1, Math.min(Number(review.calculated_weight) || 1, 3));
-    weightedTotal += score * weight;
-    weightTotal += weight;
-    validReviewCount++;
+    count++;
+    weightedScoreSum += score * weight;
+    weightSum += weight;
   }
+
+  let completed = 0;
+  let cancelled = 0;
+  for (const engagement of engagements) {
+    const status = normalizedStatus(engagement.status);
+    if (["completed", "completato", "closed", "chiuso"].includes(status)) {
+      completed++;
+    } else if (["cancelled", "canceled", "annullato"].includes(status)) {
+      cancelled++;
+    }
+  }
+
+  return calculateTrustScoreFromStats(
+    employer,
+    privateUser,
+    privateEmployer,
+    { count, weighted_score_sum: weightedScoreSum, weight_sum: weightSum },
+    { completed_engagements: completed, cancelled_engagements: cancelled }
+  );
+}
+
+function calculateTrustScoreFromStats(
+  employer,
+  privateUser,
+  privateEmployer,
+  reviewStats,
+  engagementStats
+) {
+  const profileFields = PROFILE_FIELDS.filter((field) => {
+    const value = fieldValue(employer, privateUser, privateEmployer, field);
+    return value != null && text(value) !== "";
+  }).length;
+  const profileScore = (profileFields / PROFILE_FIELDS.length) * 20;
+
+  const weightedTotal = Number(reviewStats.weighted_score_sum) || 0;
+  const weightTotal = Number(reviewStats.weight_sum) || 0;
+  const validReviewCount = Number(reviewStats.count) || 0;
+  let reviewScore = 0;
   if (weightTotal > 0) {
     reviewScore = (weightedTotal / weightTotal / 5) * 40;
   }
 
-  const completed = engagements.filter((engagement) =>
-    ["completed", "completato", "closed", "chiuso"].includes(
-      normalizedStatus(engagement.status)
-    )
-  ).length;
-  const cancelled = engagements.filter((engagement) =>
-    ["cancelled", "canceled", "annullato"].includes(
-      normalizedStatus(engagement.status)
-    )
-  ).length;
+  const completed = Number(engagementStats.completed_engagements) || 0;
+  const cancelled = Number(engagementStats.cancelled_engagements) || 0;
   const completedScore = Math.min(completed / 10, 1) * 25;
   const reliabilityScore = completed + cancelled === 0
     ? 0
@@ -94,21 +123,25 @@ async function recalculateTrustScore(employerId) {
   if (!employerId) return;
   const db = admin.firestore();
   const employerRef = db.doc(`employers/${employerId}`);
-  const userRef = db.doc(`users/${employerId}`);
-  const [employerSnap, userSnap, reviewsSnap, engagementsSnap] =
+  const privateUserRef = db.doc(`private_users/${employerId}`);
+  const privateEmployerRef = db.doc(`private_employers/${employerId}`);
+  const [employerSnap, privateUserSnap, privateEmployerSnap, reviewStatsSnap,
+    engagementStatsSnap] =
     await Promise.all([
       employerRef.get(),
-      userRef.get(),
-      db.collection("reviews").where("employer_id", "==", employerId).get(),
-      db.collection("engagements").where("employer_id", "==", employerId).get(),
+      privateUserRef.get(),
+      privateEmployerRef.get(),
+      db.doc(`review_stats/employer_${employerId}`).get(),
+      db.doc(`engagement_stats/${employerId}`).get(),
     ]);
   if (!employerSnap.exists) return;
 
-  const result = calculateTrustScore(
+  const result = calculateTrustScoreFromStats(
     employerSnap.data() || {},
-    userSnap.data() || {},
-    reviewsSnap.docs.map((doc) => doc.data()),
-    engagementsSnap.docs.map((doc) => doc.data())
+    privateUserSnap.data() || {},
+    privateEmployerSnap.data() || {},
+    reviewStatsSnap.data() || {},
+    engagementStatsSnap.data() || {}
   );
   const current = employerSnap.data() || {};
   if (
@@ -123,5 +156,6 @@ async function recalculateTrustScore(employerId) {
 
 module.exports = {
   calculateTrustScore,
+  calculateTrustScoreFromStats,
   recalculateTrustScore,
 };

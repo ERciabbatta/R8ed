@@ -67,12 +67,22 @@ service cloud.firestore {
         && request.resource.data.x25519.size() <= 64;
     }
 
-    // Se il campo "phone" viene modificato deve essere una stringa breve.
-    function isValidPhoneChange() {
-      return !request.resource.data.diff(resource.data).affectedKeys()
-          .hasAny(['phone'])
-        || (request.resource.data.phone is string
-          && request.resource.data.phone.size() <= 32);
+    function isPublicProfileData(data) {
+      return !data.keys().hasAny([
+        'email',
+        'email_address',
+        'phone',
+        'phone_number',
+        'personal_phone',
+        'telefono',
+        'birth_date',
+        'birthDate',
+        'date_of_birth',
+        'fcm_tokens',
+        'address',
+        'cv_url',
+        'cv_updated_at'
+      ]);
     }
 
     match /roles/{roleId} {
@@ -87,31 +97,102 @@ service cloud.firestore {
     }
 
     match /users/{uid} {
-      allow read: if signedIn();
+      // Contiene dati personali e di accesso: il documento è privato.
+      allow read: if isOwner(uid);
       allow create: if isOwner(uid);
       allow update: if isOwner(uid)
+        && request.resource.data.role == resource.data.role
         && request.resource.data.diff(resource.data).affectedKeys()
-          .hasOnly(['fcm_tokens', 'phone'])
-        && isValidPhoneChange();
+          .hasOnly(['first_name', 'last_name', 'created_at']);
       allow delete: if isOwner(uid);
     }
 
-    match /workers/{uid} {
+    match /private_users/{uid} {
+      allow read, create, update, delete: if isOwner(uid);
+    }
+
+    match /dashboard_stats/{uid} {
+      allow read: if isOwner(uid);
+      allow write: if false;
+    }
+
+    match /review_stats/{statId} {
       allow read: if signedIn();
-      allow create: if isOwner(uid);
+      allow write: if false;
+    }
+
+    match /engagement_stats/{uid} {
+      allow read, write: if false;
+    }
+
+    match /notification_stats/{uid} {
+      allow read: if isOwner(uid);
+      allow write: if false;
+    }
+
+    match /summary_stat_sources/{sourceId} {
+      allow read, write: if false;
+    }
+
+    match /consents/{uid}/acceptances/{acceptanceId} {
+      allow read: if isOwner(uid);
+      allow create: if isOwner(uid)
+        && request.resource.data.keys().hasOnly([
+          'userId',
+          'role',
+          'termsVersion',
+          'privacyVersion',
+          'acceptedAt'
+        ])
+        && request.resource.data.keys().hasAll([
+          'userId',
+          'role',
+          'termsVersion',
+          'privacyVersion',
+          'acceptedAt'
+        ])
+        && request.resource.data.userId == uid
+        && request.resource.data.role in ['worker', 'employer']
+        && getAfter(
+          /databases/$(database)/documents/users/$(uid)
+        ).data.role == request.resource.data.role
+        && request.resource.data.termsVersion is string
+        && request.resource.data.termsVersion.size() > 0
+        && request.resource.data.termsVersion.size() <= 32
+        && request.resource.data.privacyVersion is string
+        && request.resource.data.privacyVersion.size() > 0
+        && request.resource.data.privacyVersion.size() <= 32
+        && request.resource.data.acceptedAt is timestamp;
+      allow update, delete: if false;
+    }
+
+    match /workers/{uid} {
+      // Sono esposti solo documenti che non contengono campi privati.
+      allow read: if signedIn() && isPublicProfileData(resource.data);
+      allow create: if isOwner(uid) && isPublicProfileData(request.resource.data);
       allow update: if isOwner(uid)
+        && isPublicProfileData(request.resource.data)
         && !request.resource.data.diff(resource.data).affectedKeys()
           .hasAny(['stars', 'qr_code']);
       allow delete: if isOwner(uid);
     }
 
     match /employers/{uid} {
-      allow read: if signedIn();
-      allow create: if isOwner(uid);
+      allow read: if signedIn() && isPublicProfileData(resource.data);
+      allow create: if isOwner(uid) && isPublicProfileData(request.resource.data);
       allow update: if isOwner(uid)
+        && isPublicProfileData(request.resource.data)
         && !request.resource.data.diff(resource.data).affectedKeys()
           .hasAny(['trust_score', 'partner', 'vat_number']);
       allow delete: if isOwner(uid);
+    }
+
+    match /private_workers/{uid} {
+      allow read, create, update, delete: if isOwner(uid);
+    }
+
+    match /private_employers/{uid} {
+      allow read, create, update, delete: if isOwner(uid);
     }
 
     match /service_cards/{id} {
@@ -144,7 +225,10 @@ service cloud.firestore {
     }
 
     match /proposals/{id} {
-      allow read: if signedIn();
+      allow read: if signedIn()
+        && (resource.data.worker_id == request.auth.uid
+          || resource.data.employer_id == request.auth.uid
+          || (resource.data.job_id is string && jobOwner(resource.data.job_id)));
       allow create: if signedIn()
         && request.resource.data.worker_id == request.auth.uid;
       allow delete: if signedIn()
@@ -194,7 +278,10 @@ service cloud.firestore {
     }
 
     match /job_matches/{id} {
-      allow read: if signedIn();
+      allow read: if signedIn()
+        && (resource.data.worker_id == request.auth.uid
+          || resource.data.employer_id == request.auth.uid
+          || (resource.data.job_id is string && jobOwner(resource.data.job_id)));
       allow delete: if signedIn()
         && (
           resource.data.worker_id == request.auth.uid
@@ -207,7 +294,9 @@ service cloud.firestore {
     }
 
     match /engagements/{id} {
-      allow read: if signedIn();
+      allow read: if signedIn()
+        && (resource.data.worker_id == request.auth.uid
+          || resource.data.employer_id == request.auth.uid);
       allow delete: if signedIn()
         && (
           resource.data.worker_id == request.auth.uid

@@ -1,103 +1,22 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:r8ed/services/job_service.dart';
 
-String jobStatus(Map<String, dynamic> job) {
-  final status = job['status']?.toString().trim().toLowerCase() ?? '';
-  if (status == 'cancelled' || status == 'canceled' || status == 'annullato') {
-    return 'cancelled';
-  }
-  if (status == 'completed' ||
-      status == 'completato' ||
-      status == 'closed' ||
-      status == 'chiuso') {
-    return 'completed';
-  }
+// Compatibility wrappers for existing UI call sites. The rules live in one
+// place so the worker listing and the rest of the app interpret jobs equally.
+String jobStatus(Map<String, dynamic> job) => JobService.jobStatus(job);
 
-  final end = jobEndTime(job);
-  if (end != null && !end.isAfter(DateTime.now())) return 'completed';
+DateTime? jobEndTime(Map<String, dynamic> job) => JobService.jobEndTime(job);
 
-  if (status == 'matched' ||
-      status == 'assegnato' ||
-      status == 'in corso' ||
-      status == 'in_progress') {
-    return 'matched';
-  }
-  return 'open';
-}
+int requiredWorkers(Map<String, dynamic> job) =>
+    JobService.requiredWorkers(job);
 
-DateTime? jobEndTime(Map<String, dynamic> job) {
-  final rawDate = job['date'];
-  DateTime? date;
-  if (rawDate is Timestamp) date = rawDate.toDate();
-  if (rawDate is DateTime) date = rawDate;
-  if (date == null) return null;
+List<String> assignedWorkerIds(Map<String, dynamic> job) =>
+    JobService.assignedWorkerIds(job);
 
-  final endText = job['end']?.toString().trim() ?? '';
-  final match = RegExp(r'^(\d{1,2}):(\d{2})$').firstMatch(endText);
-  if (match == null) {
-    return DateTime(date.year, date.month, date.day, 23, 59, 59);
-  }
-
-  final end = DateTime(
-    date.year,
-    date.month,
-    date.day,
-    int.parse(match.group(1)!),
-    int.parse(match.group(2)!),
-  );
-  final startText = job['start']?.toString().trim() ?? '';
-  final startMatch = RegExp(r'^(\d{1,2}):(\d{2})$').firstMatch(startText);
-  if (startMatch != null) {
-    final startMinutes =
-        int.parse(startMatch.group(1)!) * 60 + int.parse(startMatch.group(2)!);
-    final endMinutes = end.hour * 60 + end.minute;
-    if (endMinutes <= startMinutes) return end.add(const Duration(days: 1));
-  }
-  return end;
-}
-
-int requiredWorkers(Map<String, dynamic> job) {
-  final value = job['required_workers'] ??
-      job['people_needed'] ??
-      job['workers_needed'] ??
-      job['slots'];
-  final count = value is num ? value.toInt() : int.tryParse('$value') ?? 1;
-  return count < 1 ? 1 : count;
-}
-
-List<String> assignedWorkerIds(Map<String, dynamic> job) {
-  final raw = job['assigned_worker_ids'];
-  final ids = raw is List
-      ? raw.map((value) => value.toString()).where((value) => value.isNotEmpty)
-      : <String>[];
-  if (ids.isNotEmpty) return ids.toSet().toList();
-
-  final legacy = job['assigned_worker_id']?.toString() ?? '';
-  return legacy.isEmpty ? <String>[] : [legacy];
-}
-
-bool jobHasAvailableSlots(Map<String, dynamic> job) {
-  if (jobStatus(job) != 'open' && jobStatus(job) != 'matched') return false;
-  return assignedWorkerIds(job).length < requiredWorkers(job);
-}
+bool jobHasAvailableSlots(Map<String, dynamic> job) =>
+    JobService.jobHasAvailableSlots(job);
 
 Future<void> syncJobStatus(
   DocumentReference<Map<String, dynamic>> ref,
   Map<String, dynamic> job,
-) async {
-  final next = jobStatus(job);
-  final current = job['status']?.toString().trim().toLowerCase() ?? '';
-  if (next != 'completed' ||
-      current == 'completed' ||
-      current == 'completato' ||
-      current == 'closed' ||
-      current == 'chiuso' ||
-      current == 'cancelled' ||
-      current == 'canceled' ||
-      current == 'annullato') {
-    return;
-  }
-  await ref.update({
-    'status': 'completed',
-    'completed_at': FieldValue.serverTimestamp(),
-  });
-}
+) => JobService.syncJobStatus(ref, job);

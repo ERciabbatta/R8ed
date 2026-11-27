@@ -1,5 +1,6 @@
 ﻿import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:r8ed/services/consent_service.dart';
 
 class AuthException implements Exception {
   final String message;
@@ -23,21 +24,27 @@ class AuthService {
   }
 
   Map<String, dynamic> _userData({
-    required String email,
     required String role,
     String? firstName,
     String? lastName,
+  }) {
+    return {
+      'role': role,
+      'first_name': firstName?.trim(),
+      'last_name': lastName?.trim(),
+      'created_at': FieldValue.serverTimestamp(),
+    };
+  }
+
+  Map<String, dynamic> _privateUserData({
+    required String email,
     String? phone,
     DateTime? birthDate,
   }) {
     return {
       'email': email.trim(),
-      'role': role,
-      'first_name': firstName?.trim(),
-      'last_name': lastName?.trim(),
       'phone': phone?.trim(),
       'birth_date': birthDate == null ? null : Timestamp.fromDate(birthDate),
-      'created_at': FieldValue.serverTimestamp(),
     };
   }
 
@@ -57,21 +64,24 @@ class AuthService {
       batch.set(
         _db.doc('users/$uid'),
         _userData(
-          email: email,
           role: 'worker',
           firstName: firstName,
           lastName: lastName,
-          phone: phone,
-          birthDate: birthDate,
         ),
+      );
+      batch.set(
+        _db.doc('private_users/$uid'),
+        _privateUserData(email: email, phone: phone, birthDate: birthDate),
       );
       batch.set(_db.doc('workers/$uid'), {
         'first_name': firstName.trim(),
         'last_name': lastName.trim(),
         'qr_code': qr,
         'stars': 0.0,
+        'created_at': FieldValue.serverTimestamp(),
       });
       batch.set(_db.doc('qr_codes/$qr'), {'worker_id': uid});
+      ConsentService.addToBatch(batch, uid: uid, role: 'worker');
       await batch.commit();
     } catch (e) {
       await user.delete();
@@ -107,19 +117,22 @@ class AuthService {
         tx.set(
           _db.doc('users/$uid'),
           _userData(
-            email: email,
             role: 'employer',
             firstName: firstName,
             lastName: lastName,
-            phone: phone,
-            birthDate: birthDate,
           ),
+        );
+        tx.set(
+          _db.doc('private_users/$uid'),
+          _privateUserData(email: email, phone: phone, birthDate: birthDate),
         );
         tx.set(_db.doc('employers/$uid'), {
           'company': company.trim(),
           'company_phone': companyPhone.trim(),
           'vat_number': vat,
-          'address': address.trim(),
+          'first_name': firstName?.trim() ?? '',
+          'last_name': lastName?.trim() ?? '',
+          'created_at': FieldValue.serverTimestamp(),
           'anonymous': anonymous,
           'partner': false,
           'trust_score': 0.0,
@@ -128,6 +141,9 @@ class AuthService {
           // Kept for compatibility with existing company QR references.
           'qr_code': companyQr,
         });
+        tx.set(_db.doc('private_employers/$uid'), {
+          'address': address.trim(),
+        });
         tx.set(vatRef, {'employer_id': uid});
         tx.set(_db.doc('qr_codes/$personalQr'), {
           'employer_id': uid,
@@ -135,6 +151,7 @@ class AuthService {
         tx.set(_db.doc('qr_codes/$companyQr'), {
           'employer_id': uid,
         });
+        ConsentService.addToTransaction(tx, uid: uid, role: 'employer');
       });
     } catch (e) {
       await user.delete();
@@ -152,16 +169,20 @@ class AuthService {
   }) async {
     final user = await _createAccount(email, password);
     try {
-      await _db.doc('users/${user.uid}').set(
+      final batch = _db.batch();
+      batch.set(
+        _db.doc('users/${user.uid}'),
         _userData(
-          email: email,
           role: 'customer',
           firstName: firstName,
           lastName: lastName,
-          phone: phone,
-          birthDate: birthDate,
         ),
       );
+      batch.set(
+        _db.doc('private_users/${user.uid}'),
+        _privateUserData(email: email, phone: phone, birthDate: birthDate),
+      );
+      await batch.commit();
     } catch (e) {
       await user.delete();
       rethrow;

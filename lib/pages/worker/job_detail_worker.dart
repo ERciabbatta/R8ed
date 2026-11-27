@@ -544,31 +544,22 @@ class _JobDetailWorkerState extends State<JobDetailWorker> {
 
     _employerFuture ??= employerId.isEmpty
         ? null
-        : Future.wait([
-      FirebaseFirestore.instance
-          .collection('users')
-          .doc(employerId)
-          .get(),
-      FirebaseFirestore.instance
-          .collection('employers')
-          .doc(employerId)
-          .get(),
-    ]).then((snapshots) => {
-      'user': snapshots[0].data() ?? <String, dynamic>{},
-      'employer': snapshots[1].data() ?? <String, dynamic>{},
-    });
+        : FirebaseFirestore.instance
+            .collection('employers')
+            .doc(employerId)
+            .get()
+            .then((snapshot) => {
+                  'employer': snapshot.data() ?? <String, dynamic>{},
+                });
 
     return FutureBuilder<Map<String, dynamic>>(
       future: _employerFuture,
       builder: (context, snap) {
-        final user = snap.data?['user'] as Map<String, dynamic>? ??
-            <String, dynamic>{};
-
         final employer = snap.data?['employer'] as Map<String, dynamic>? ??
             <String, dynamic>{};
 
         final person =
-        '${_text(user, ['first_name'])} ${_text(user, ['last_name'])}'
+        '${_text(employer, ['first_name'])} ${_text(employer, ['last_name'])}'
             .trim();
 
         final company = _text(
@@ -576,7 +567,7 @@ class _JobDetailWorkerState extends State<JobDetailWorker> {
           ['company_name', 'business_name', 'company', 'name'],
         );
 
-        final created = _date(user['created_at'] ?? employer['created_at']);
+        final created = _date(employer['created_at']);
 
         return InkWell(
           onTap: employerId.isEmpty

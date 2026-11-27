@@ -1,0 +1,331 @@
+import 'dart:async';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/material.dart';
+
+class PaginatedFirestoreList extends StatefulWidget {
+  final Query<Map<String, dynamic>> query;
+  final String emptyText;
+  final int pageSize;
+  final EdgeInsetsGeometry padding;
+  final bool Function(Map<String, dynamic>)? where;
+  final int Function(Map<String, dynamic>, Map<String, dynamic>)? sort;
+  final Widget Function(BuildContext, Map<String, dynamic>) itemBuilder;
+  final Color progressColor;
+  final Color errorColor;
+
+  const PaginatedFirestoreList({
+    super.key,
+    required this.query,
+    required this.emptyText,
+    required this.itemBuilder,
+    this.pageSize = 30,
+    this.padding = const EdgeInsets.all(16),
+    this.where,
+    this.sort,
+    this.progressColor = const Color(0xFFFFB800),
+    this.errorColor = const Color(0xFF6B7385),
+  });
+
+  @override
+  State<PaginatedFirestoreList> createState() =>
+      _PaginatedFirestoreListState();
+}
+
+class _PaginatedFirestoreListState extends State<PaginatedFirestoreList> {
+  StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? _subscription;
+  final Map<String, QueryDocumentSnapshot<Map<String, dynamic>>> _firstPage =
+      {};
+  final Map<String, QueryDocumentSnapshot<Map<String, dynamic>>> _olderPages =
+      {};
+  QueryDocumentSnapshot<Map<String, dynamic>>? _cursor;
+  bool _hasMore = true;
+  bool _loading = true;
+  bool _loadingMore = false;
+  Object? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _subscription = widget.query.limit(widget.pageSize).snapshots().listen(
+      (snapshot) {
+        if (!mounted) return;
+        setState(() {
+          for (final doc in snapshot.docs) {
+            _firstPage[doc.id] = doc;
+          }
+          _cursor ??= snapshot.docs.isEmpty ? null : snapshot.docs.last;
+          if (_olderPages.isEmpty) {
+            _hasMore = snapshot.docs.length == widget.pageSize;
+          }
+          _loading = false;
+          _error = null;
+        });
+      },
+      onError: (Object error) {
+        if (!mounted) return;
+        setState(() {
+          _error = error;
+          _loading = false;
+        });
+      },
+    );
+  }
+
+  @override
+  void dispose() {
+    _subscription?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _loadMore() async {
+    if (_loadingMore || !_hasMore || _cursor == null) return;
+    setState(() {
+      _loadingMore = true;
+      _error = null;
+    });
+    try {
+      final snapshot = await widget.query
+          .startAfterDocument(_cursor!)
+          .limit(widget.pageSize)
+          .get();
+      if (!mounted) return;
+      setState(() {
+        for (final doc in snapshot.docs) {
+          _olderPages[doc.id] = doc;
+        }
+        _cursor = snapshot.docs.isEmpty ? _cursor : snapshot.docs.last;
+        _hasMore = snapshot.docs.length == widget.pageSize;
+        _loadingMore = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _error = error;
+        _loadingMore = false;
+      });
+    }
+  }
+
+  List<Map<String, dynamic>> _items() {
+    final docs = <String, QueryDocumentSnapshot<Map<String, dynamic>>>{
+      ..._olderPages,
+      ..._firstPage,
+    }.values;
+    var items = docs.map((doc) => {...doc.data(), 'id': doc.id}).toList();
+    if (widget.where != null) items = items.where(widget.where!).toList();
+    if (widget.sort != null) items.sort(widget.sort!);
+    return items;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final items = _items();
+    if (_loading && items.isEmpty) {
+      return Center(
+        child: CircularProgressIndicator(color: widget.progressColor),
+      );
+    }
+    if (_error != null && items.isEmpty) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Text(
+            'Impossibile caricare gli elementi. Riprova.',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: widget.errorColor),
+          ),
+        ),
+      );
+    }
+    if (items.isEmpty && !_hasMore) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Text(widget.emptyText, textAlign: TextAlign.center),
+        ),
+      );
+    }
+
+    return ListView.builder(
+      padding: widget.padding,
+      itemCount: items.length + (_hasMore || _loadingMore || _error != null ? 1 : 0),
+      itemBuilder: (context, index) {
+        if (index < items.length) return widget.itemBuilder(context, items[index]);
+        if (_loadingMore) {
+          return Padding(
+            padding: const EdgeInsets.all(16),
+            child: Center(
+              child: CircularProgressIndicator(color: widget.progressColor),
+            ),
+          );
+        }
+        return Center(
+          child: TextButton.icon(
+            onPressed: _loadMore,
+            icon: Icon(_error == null ? Icons.expand_more : Icons.refresh),
+            label: Text(_error == null ? 'Carica precedenti' : 'Riprova'),
+            style: TextButton.styleFrom(foregroundColor: widget.errorColor),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class LivePaginatedMessageList extends StatefulWidget {
+  final Query<Map<String, dynamic>> query;
+  final Widget Function(BuildContext, Map<String, dynamic>) itemBuilder;
+  final String emptyText;
+  final EdgeInsetsGeometry padding;
+  final int pageSize;
+  final Color progressColor;
+
+  const LivePaginatedMessageList({
+    super.key,
+    required this.query,
+    required this.itemBuilder,
+    this.emptyText = '',
+    this.padding = const EdgeInsets.all(16),
+    this.pageSize = 50,
+    this.progressColor = const Color(0xFFFFB800),
+  });
+
+  @override
+  State<LivePaginatedMessageList> createState() =>
+      _LivePaginatedMessageListState();
+}
+
+class _LivePaginatedMessageListState extends State<LivePaginatedMessageList> {
+  StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? _subscription;
+  final Map<String, QueryDocumentSnapshot<Map<String, dynamic>>> _messages = {};
+  QueryDocumentSnapshot<Map<String, dynamic>>? _cursor;
+  bool _hasOlder = true;
+  bool _loadingInitial = true;
+  bool _loadingOlder = false;
+  Object? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _subscription = widget.query.limit(widget.pageSize).snapshots().listen(
+      (snapshot) {
+        if (!mounted) return;
+        setState(() {
+          for (final doc in snapshot.docs) {
+            _messages[doc.id] = doc;
+          }
+          final firstSnapshot = _cursor == null;
+          _cursor ??= snapshot.docs.isEmpty ? null : snapshot.docs.last;
+          if (firstSnapshot) {
+            _hasOlder = snapshot.docs.length == widget.pageSize;
+          }
+          _loadingInitial = false;
+          _error = null;
+        });
+      },
+      onError: (Object error) {
+        if (!mounted) return;
+        setState(() {
+          _error = error;
+          _loadingInitial = false;
+        });
+      },
+    );
+  }
+
+  @override
+  void dispose() {
+    _subscription?.cancel();
+    super.dispose();
+  }
+
+  List<QueryDocumentSnapshot<Map<String, dynamic>>> _orderedMessages() {
+    final docs = _messages.values.toList();
+    docs.sort((a, b) {
+      final aTime = a.data()['created_at'];
+      final bTime = b.data()['created_at'];
+      if (aTime is Timestamp && bTime is Timestamp) {
+        final order = bTime.compareTo(aTime);
+        if (order != 0) return order;
+      } else if (aTime is Timestamp) {
+        return -1;
+      } else if (bTime is Timestamp) {
+        return 1;
+      }
+      return b.id.compareTo(a.id);
+    });
+    return docs;
+  }
+
+  Future<void> _loadOlder() async {
+    if (_loadingOlder || !_hasOlder || _cursor == null) return;
+    setState(() {
+      _loadingOlder = true;
+      _error = null;
+    });
+    try {
+      final snapshot = await widget.query
+          .startAfterDocument(_cursor!)
+          .limit(widget.pageSize)
+          .get();
+      if (!mounted) return;
+      setState(() {
+        for (final doc in snapshot.docs) {
+          _messages[doc.id] = doc;
+        }
+        if (snapshot.docs.isNotEmpty) _cursor = snapshot.docs.last;
+        _hasOlder = snapshot.docs.length == widget.pageSize;
+        _loadingOlder = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _error = error;
+        _loadingOlder = false;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final docs = _orderedMessages();
+    if (_loadingInitial && docs.isEmpty) {
+      return Center(
+        child: CircularProgressIndicator(color: widget.progressColor),
+      );
+    }
+    if (_error != null && docs.isEmpty) {
+      return const Center(child: Text('Impossibile caricare i messaggi.'));
+    }
+    if (docs.isEmpty && !_hasOlder) {
+      return Center(child: Text(widget.emptyText));
+    }
+    return ListView.builder(
+      reverse: true,
+      padding: widget.padding,
+      itemCount: docs.length + (_hasOlder ? 1 : 0),
+      itemBuilder: (context, index) {
+        if (index < docs.length) {
+          final doc = docs[index];
+          return widget.itemBuilder(context, {...doc.data(), 'id': doc.id});
+        }
+        if (_loadingOlder) {
+          return Padding(
+            padding: const EdgeInsets.all(16),
+            child: Center(
+              child: CircularProgressIndicator(color: widget.progressColor),
+            ),
+          );
+        }
+        return Center(
+          child: TextButton.icon(
+            onPressed: _loadOlder,
+            icon: Icon(_error == null ? Icons.expand_less : Icons.refresh),
+            label: Text(_error == null ? 'Carica messaggi precedenti' : 'Riprova'),
+          ),
+        );
+      },
+    );
+  }
+}

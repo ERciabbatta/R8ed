@@ -17,9 +17,7 @@ const _grey = Color(0xFF6B7385);
 const _muted = Color(0xFFB4BED3);
 const _border = Color(0xFF9AA0B5);
 const _chip = Color(0xFFE3E6EE);
-const _green = Color(0xFF2E9E6B);
 const _greenSoft = Color(0xFFD8F0E2);
-const _red = Color(0xFFD64545);
 
 const _monthNames = [
   'Gen', 'Feb', 'Mar', 'Apr', 'Mag', 'Giu',
@@ -638,12 +636,16 @@ class EmployerProfileViewer extends StatelessWidget {
           stream: db
               .collection('jobs')
               .where('employer_id', isEqualTo: employerId)
+              .orderBy('created_at', descending: true)
+              .limit(6)
               .snapshots(),
           builder: (context, jobsSnap) {
             return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
               stream: db
                   .collection('reviews')
                   .where('employer_id', isEqualTo: employerId)
+              .orderBy('created_at', descending: true)
+              .limit(5)
                   .snapshots(),
               builder: (context, reviewsSnap) {
                 final jobs = (jobsSnap.data?.docs ?? [])
@@ -804,7 +806,7 @@ class WorkerProfileViewer extends StatelessWidget {
   Widget build(BuildContext context) {
     final db = FirebaseFirestore.instance;
     return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-      stream: db.collection('users').doc(workerId).snapshots(),
+      stream: db.collection('workers').doc(workerId).snapshots(),
       builder: (context, userSnap) {
         final user = userSnap.data?.data() ?? <String, dynamic>{};
         return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
@@ -817,13 +819,13 @@ class WorkerProfileViewer extends StatelessWidget {
               stream: db
                   .collection('reviews')
                   .where('worker_id', isEqualTo: workerId)
+                  .orderBy('created_at', descending: true)
+                  .limit(5)
                   .snapshots(),
               builder: (context, reviewsSnap) {
                 final first = firstText(user, ['first_name']);
                 final last = firstText(user, ['last_name']);
                 final name = '$first $last'.trim();
-                final phone =
-                firstText(user, ['phone', 'phone_number', 'telefono']);
                 final cards = (cardsSnap.data?.docs ?? [])
                     .map((d) => d.data())
                     .where((card) => card['active'] != false)
@@ -840,13 +842,12 @@ class WorkerProfileViewer extends StatelessWidget {
                     .whereType<num>()
                     .map((r) => r.toDouble())
                     .toList();
-                final computed = scores.isEmpty
-                    ? (user['rating_average'] as num?)?.toDouble()
-                    : scores.reduce((a, b) => a + b) / scores.length;
-                final count = scores.isEmpty
-                    ? (user['reviews_count'] as num?)?.toInt() ??
-                    fallbackReviews.length
-                    : scores.length;
+                final computed = (user['rating_average'] as num?)?.toDouble() ??
+                    (scores.isEmpty
+                        ? null
+                        : scores.reduce((a, b) => a + b) / scores.length);
+                final count = (user['reviews_count'] as num?)?.toInt() ??
+                    (scores.isEmpty ? fallbackReviews.length : scores.length);
                 final isOther =
                     FirebaseAuth.instance.currentUser?.uid != workerId;
                 final displayName = name.isEmpty ? 'Worker' : name;
@@ -873,7 +874,6 @@ class WorkerProfileViewer extends StatelessWidget {
                   photoUrl: firstText(user, ['photo_url']),
                   tags: _strings(user, 'tags'),
                   sections: [
-                    if (phone.isNotEmpty) _PhoneCard(phone: phone),
                     _ServiceCardsSection(
                       cards: cards,
                       workerName: displayName,
@@ -1449,37 +1449,28 @@ class EmployerPersonViewer extends StatelessWidget {
   Widget build(BuildContext context) {
     final db = FirebaseFirestore.instance;
     return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-      stream: db.collection('users').doc(employerId).snapshots(),
-      builder: (context, userSnap) {
-        return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-          stream: db.collection('employers').doc(employerId).snapshots(),
-          builder: (context, employerSnap) {
+      stream: db.collection('employers').doc(employerId).snapshots(),
+      builder: (context, employerSnap) {
             return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
               stream: db
                   .collection('reviews')
                   .where('employer_person_id', isEqualTo: employerId)
+                  .orderBy('created_at', descending: true)
+                  .limit(5)
                   .snapshots(),
               builder: (context, reviewsSnap) {
-                final user = userSnap.data?.data() ?? <String, dynamic>{};
                 final employer =
                     employerSnap.data?.data() ?? <String, dynamic>{};
 
-                String pick(List<String> keys) {
-                  final fromUser = firstText(user, keys);
-                  return fromUser.isNotEmpty
-                      ? fromUser
-                      : firstText(employer, keys);
-                }
+                String pick(List<String> keys) => firstText(employer, keys);
 
                 final firstName = pick(['first_name']);
                 final lastName = pick(['last_name']);
                 final fullName = '$firstName $lastName'.trim();
                 final displayName =
                 fullName.isEmpty ? 'Datore di lavoro' : fullName;
-                final phone = pick(['phone', 'phone_number', 'telefono']);
-                final email = pick(['email']);
                 final city = pick(['city']);
-                final bio = firstText(user, ['bio', 'description']);
+                final bio = firstText(employer, ['bio', 'description']);
                 final company = firstText(
                   employer,
                   ['company_name', 'business_name', 'company'],
@@ -1494,9 +1485,16 @@ class EmployerPersonViewer extends StatelessWidget {
                     .whereType<num>()
                     .map((r) => r.toDouble())
                     .toList();
-                final rating = scores.isEmpty
-                    ? null
-                    : scores.reduce((a, b) => a + b) / scores.length;
+                final rating =
+                    (employer['employer_person_rating_average'] as num?)
+                            ?.toDouble() ??
+                        (scores.isEmpty
+                            ? null
+                            : scores.reduce((a, b) => a + b) / scores.length);
+                final reviewCount =
+                    (employer['employer_person_reviews_count'] as num?)
+                            ?.toInt() ??
+                        scores.length;
                 final isOther =
                     FirebaseAuth.instance.currentUser?.uid != employerId;
 
@@ -1514,7 +1512,7 @@ class EmployerPersonViewer extends StatelessWidget {
                   subtitle: company.isEmpty ? 'Datore di lavoro' : company,
                   city: city,
                   rating: rating,
-                  reviewsCount: scores.length,
+                  reviewsCount: reviewCount,
                   photoUrl: pick(['photo_url']),
                   tags: const [],
                   sections: [
@@ -1534,8 +1532,6 @@ class EmployerPersonViewer extends StatelessWidget {
                             'Cognome',
                             lastName,
                           ),
-                          _infoRow(Icons.phone_rounded, 'Telefono', phone),
-                          _infoRow(Icons.email_rounded, 'Email', email),
                           if (company.isNotEmpty)
                             _infoRow(
                               Icons.business_rounded,
@@ -1585,8 +1581,6 @@ class EmployerPersonViewer extends StatelessWidget {
                 );
               },
             );
-          },
-        );
       },
     );
   }

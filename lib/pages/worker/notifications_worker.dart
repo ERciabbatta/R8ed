@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:liquid_glass_ios_widgets/liquid_glass_ios_widgets.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:r8ed/widgets/paginated_firestore_list.dart';
 
 class NotificationsWorker extends StatefulWidget {
   const NotificationsWorker({super.key});
@@ -20,6 +21,7 @@ class _NotificationsWorkerState extends State<NotificationsWorker> {
   static const _checkAll = Color(0xFF6C9AD4);
   static const _muted = Color(0xFFB4BED3);
   static const _border = Color(0xFF9AA0B5);
+  static const _gold = Color(0xFFFFB800);
   static const double kBottomNavHeight = 90;
 
   static const _months = [
@@ -56,19 +58,16 @@ class _NotificationsWorkerState extends State<NotificationsWorker> {
   };
 
   String _filter = 'Tutte';
-  Stream<QuerySnapshot<Map<String, dynamic>>>? _stream;
-
-  @override
-  void initState() {
-    super.initState();
-    final uid = FirebaseAuth.instance.currentUser?.uid;
-    if (uid != null) {
-      _stream = FirebaseFirestore.instance
-          .collection('notifications')
-          .where('user_id', isEqualTo: uid)
+  late final String _uid = FirebaseAuth.instance.currentUser?.uid ?? '';
+  late final Query<Map<String, dynamic>> _query = FirebaseFirestore.instance
+      .collection('notifications')
+      .where('user_id', isEqualTo: _uid)
+      .orderBy('created_at', descending: true);
+  late final Stream<DocumentSnapshot<Map<String, dynamic>>> _statsStream =
+      FirebaseFirestore.instance
+          .collection('notification_stats')
+          .doc(_uid)
           .snapshots();
-    }
-  }
 
   String _category(Map<String, dynamic> n) =>
       _categoryOf[n['type']] ?? 'Sistema';
@@ -95,21 +94,23 @@ class _NotificationsWorkerState extends State<NotificationsWorker> {
   }
 
   Future<void> _markAllRead() async {
-    final uid = FirebaseAuth.instance.currentUser?.uid;
-    if (uid == null) return;
+    if (_uid.isEmpty) return;
     final messenger = ScaffoldMessenger.of(context);
     try {
-      final snap = await FirebaseFirestore.instance
-          .collection('notifications')
-          .where('user_id', isEqualTo: uid)
-          .where('read', isEqualTo: false)
-          .get();
-      if (snap.docs.isEmpty) return;
-      final batch = FirebaseFirestore.instance.batch();
-      for (final d in snap.docs) {
-        batch.update(d.reference, {'read': true});
+      while (true) {
+        final snap = await FirebaseFirestore.instance
+            .collection('notifications')
+            .where('user_id', isEqualTo: _uid)
+            .where('read', isEqualTo: false)
+            .limit(400)
+            .get();
+        if (snap.docs.isEmpty) break;
+        final batch = FirebaseFirestore.instance.batch();
+        for (final doc in snap.docs) {
+          batch.update(doc.reference, {'read': true});
+        }
+        await batch.commit();
       }
-      await batch.commit();
     } catch (e) {
       messenger.showSnackBar(SnackBar(content: Text('Errore: $e')));
     }
@@ -163,8 +164,7 @@ class _NotificationsWorkerState extends State<NotificationsWorker> {
     );
   }
 
-  Widget _item(QueryDocumentSnapshot<Map<String, dynamic>> doc) {
-    final n = doc.data();
+  Widget _item(Map<String, dynamic> n) {
     final unread = n['read'] != true;
     final style = _styles[n['type']] ??
         (
@@ -175,7 +175,9 @@ class _NotificationsWorkerState extends State<NotificationsWorker> {
 
     return InkWell(
       borderRadius: BorderRadius.circular(14),
-      onTap: unread ? () => _markRead(doc.id) : null,
+      onTap: unread && n['id'] is String
+          ? () => _markRead(n['id'] as String)
+          : null,
       child: Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
@@ -247,74 +249,20 @@ class _NotificationsWorkerState extends State<NotificationsWorker> {
     );
   }
 
-  Widget _listCard(List<QueryDocumentSnapshot<Map<String, dynamic>>> shown) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: _border, width: 1.2),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x140B1A3A),
-            blurRadius: 16,
-            offset: Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Column(
-        children: [
-          for (var i = 0; i < shown.length; i++)
-            Padding(
-              padding: EdgeInsets.only(top: i == 0 ? 0 : 14),
-              child: _item(shown[i]),
-            ),
-        ],
-      ),
-    );
-  }
-
-  Widget _empty() {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Text(
-          'Nessuna notifica.',
-          style: GoogleFonts.montserrat(fontSize: 13, color: _grey),
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: _navy,
-      body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-        stream: _stream,
+      body: StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+        stream: _statsStream,
         builder: (context, snap) {
-          final List<QueryDocumentSnapshot<Map<String, dynamic>>> all =
-          [...(snap.data?.docs ?? [])];
-          all.sort((a, b) {
-            final ta = a.data()['created_at'];
-            final tb = b.data()['created_at'];
-            if (ta is! Timestamp) return -1;
-            if (tb is! Timestamp) return 1;
-            return tb.compareTo(ta);
-          });
-
-          final unreadByFilter = <String, int>{};
-          for (final d in all) {
-            if (d.data()['read'] != true) {
-              final c = _category(d.data());
-              unreadByFilter[c] = (unreadByFilter[c] ?? 0) + 1;
-            }
-          }
-
-          final shown = _filter == 'Tutte'
-              ? all
-              : all.where((d) => _category(d.data()) == _filter).toList();
+          final stats = snap.data?.data() ?? <String, dynamic>{};
+          final unreadByFilter = <String, int>{
+            'Match': (stats['unread_match'] as num?)?.toInt() ?? 0,
+            'Lavori': (stats['unread_jobs'] as num?)?.toInt() ?? 0,
+            'Recensioni': (stats['unread_reviews'] as num?)?.toInt() ?? 0,
+            'Sistema': (stats['unread_system'] as num?)?.toInt() ?? 0,
+          };
 
           return Column(
             children: [
@@ -397,30 +345,25 @@ class _NotificationsWorkerState extends State<NotificationsWorker> {
                   child: ClipRRect(
                     borderRadius:
                     const BorderRadius.vertical(top: Radius.circular(32)),
-                    child: snap.hasError
-                        ? Center(
-                      child: Text(
-                        'Errore: ${snap.error}',
-                        textAlign: TextAlign.center,
-                        style: GoogleFonts.montserrat(
-                          fontSize: 12,
-                          color: _grey,
-                        ),
-                      ),
-                    )
-                        : snap.connectionState == ConnectionState.waiting &&
-                        !snap.hasData
-                        ? const Center(child: CircularProgressIndicator())
-                        : shown.isEmpty
-                        ? _empty()
-                        : ListView(
+                    child: PaginatedFirestoreList(
+                      query: _query,
+                      emptyText: 'Nessuna notifica.',
+                      where: _filter == 'Tutte'
+                          ? null
+                          : (notification) =>
+                              _category(notification) == _filter,
                       padding: EdgeInsets.fromLTRB(
                         20,
                         24,
                         20,
                         24 + kBottomNavHeight + MediaQuery.of(context).padding.bottom,
                       ),
-                      children: [_listCard(shown)],
+                      progressColor: _gold,
+                      errorColor: _grey,
+                      itemBuilder: (context, notification) => Padding(
+                        padding: const EdgeInsets.only(bottom: 14),
+                        child: _item(notification),
+                      ),
                     ),
                   ),
                 ),

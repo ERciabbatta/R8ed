@@ -3,8 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:r8ed/pages/privacy_policy.dart';
 import 'package:r8ed/pages/terms_and_condition.dart';
-import 'package:r8ed/services/consent_service.dart';
-import 'package:r8ed/widgets/authService.dart';
+import 'package:r8ed/services/authService.dart';
 import 'package:google_places_autocomplete_text_field/google_places_autocomplete_text_field.dart';
 
 const String _googlePlacesApiKey =
@@ -366,8 +365,6 @@ class _RegisterEmployerState extends State<RegisterEmployer> {
         phone: _phoneController.text.trim(),
         birthDate: _birthDate!,
       );
-
-      await ConsentService.record(role: 'employer');
 
       await FirebaseAuth.instance.signOut();
 

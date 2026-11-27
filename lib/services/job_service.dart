@@ -1,9 +1,32 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+class JobQueryPage {
+  final List<QueryDocumentSnapshot<Map<String, dynamic>>> documents;
+  final QueryDocumentSnapshot<Map<String, dynamic>>? lastDocument;
+  final bool hasMore;
+
+  const JobQueryPage({
+    required this.documents,
+    required this.lastDocument,
+    required this.hasMore,
+  });
+}
+
 class JobService {
+  static const int defaultPageSize = 30;
+  static const List<String> _searchableStatuses = [
+    'open',
+    'matched',
+    'assegnato',
+    'in corso',
+    'in_progress',
+  ];
+
+  static String _norm(dynamic value) =>
+      value?.toString().trim().toLowerCase() ?? '';
 
   static String jobStatus(Map<String, dynamic> job) {
-    final status = job['status']?.toString().trim().toLowerCase() ?? '';
+    final status = _norm(job['status']);
     if (status == 'cancelled' || status == 'canceled' || status == 'annullato') {
       return 'cancelled';
     }
@@ -78,16 +101,17 @@ class JobService {
   }
 
   static bool jobHasAvailableSlots(Map<String, dynamic> job) {
-    if (jobStatus(job) != 'open' && jobStatus(job) != 'matched') return false;
+    final status = jobStatus(job);
+    if (status != 'open' && status != 'matched') return false;
     return assignedWorkerIds(job).length < requiredWorkers(job);
   }
 
   static Future<void> syncJobStatus(
-      DocumentReference<Map<String, dynamic>> ref,
-      Map<String, dynamic> job,
-      ) async {
+    DocumentReference<Map<String, dynamic>> ref,
+    Map<String, dynamic> job,
+  ) async {
     final next = jobStatus(job);
-    final current = job['status']?.toString().trim().toLowerCase() ?? '';
+    final current = _norm(job['status']);
     if (next != 'completed' ||
         current == 'completed' ||
         current == 'completato' ||
@@ -105,96 +129,120 @@ class JobService {
   }
 
   static Future<List<String>> fetchAvailableRoles() async {
-    final db = FirebaseFirestore.instance;
-    final rolesSnap = await db.collection('roles').get();
-
+    final rolesSnap = await FirebaseFirestore.instance.collection('roles').get();
     final roles = rolesSnap.docs
         .map((doc) => doc.data()['name']?.toString().trim() ?? '')
         .where((name) => name.isNotEmpty)
         .toList();
-
     roles.sort();
     return roles;
   }
 
-  static Future<int?> getCompatibilityMatch(String workerId, Map<String, dynamic> job) async {
-    final db = FirebaseFirestore.instance;
-
-    // Get worker's service cards
-    final cardsSnap = await db
+  static Future<List<Map<String, dynamic>>> fetchActiveServiceCards(
+    String workerId,
+  ) async {
+    final cardsSnap = await FirebaseFirestore.instance
         .collection('service_cards')
         .where('worker_id', isEqualTo: workerId)
         .get();
-    final cards = cardsSnap.docs
-        .map((d) => d.data())
-        .where((c) => c['active'] != false)
+    return cardsSnap.docs
+        .map((doc) => doc.data())
+        .where((card) => card['active'] != false)
         .toList();
+  }
 
-    if (cards.isEmpty) return null;
-
-    // Get job's requested roles
+  /// Returns 100 for a role and level match, or 70 for a role match at
+  /// another level. This is shared by the home preview and the full listing.
+  static int? compatibilityMatchFromCards(
+    Map<String, dynamic> job,
+    List<Map<String, dynamic>> cards,
+  ) {
     final rawRoles = job['requested_roles'];
     final roles = rawRoles is List
-        ? rawRoles.map((r) => r.toString().trim().toLowerCase()).where((r) => r.isNotEmpty).toSet()
-        : <String>{job['role']?.toString().trim().toLowerCase() ?? ''};
-
+        ? rawRoles.map(_norm).where((role) => role.isNotEmpty).toSet()
+        : <String>{};
+    if (roles.isEmpty) {
+      final fallbackRole = _norm(job['role'] ?? job['title']);
+      if (fallbackRole.isNotEmpty) roles.add(fallbackRole);
+    }
     if (roles.isEmpty) return null;
 
-    // Find matching cards by role name
-    final matching = cards.where((c) => roles.contains(c['name']?.toString().trim().toLowerCase() ?? '')).toList();
-
+    final matching = cards
+        .where((card) => roles.contains(_norm(card['name'])))
+        .toList();
     if (matching.isEmpty) return null;
 
-    // Check level compatibility
-    final jobLevel = job['level']?.toString().trim().toLowerCase() ?? '';
-    final sameLevel = jobLevel.isEmpty || matching.any((c) => (c['level']?.toString().trim().toLowerCase() ?? '') == jobLevel);
-
+    final jobLevel = _norm(job['level']);
+    final sameLevel = jobLevel.isEmpty ||
+        matching.any((card) => _norm(card['level']) == jobLevel);
     return sameLevel ? 100 : 70;
   }
 
-  static Future<List<Map<String, dynamic>>> getCompatibleJobs(String uid) async {
-    final db = FirebaseFirestore.instance;
-    final cardsSnap = await db
-        .collection('service_cards')
-        .where('worker_id', isEqualTo: uid)
-        .get();
-    final cards = cardsSnap.docs
-        .map((d) => d.data())
-        .where((c) => c['active'] != false)
-        .toList();
+  static Future<int?> getCompatibilityMatch(
+    String workerId,
+    Map<String, dynamic> job,
+  ) async {
+    final cards = await fetchActiveServiceCards(workerId);
+    return compatibilityMatchFromCards(job, cards);
+  }
 
-    if (cards.isEmpty) return [];
+  static Future<JobQueryPage> fetchCompatibleJobCandidates({
+    DocumentSnapshot<Map<String, dynamic>>? startAfter,
+    int pageSize = defaultPageSize,
+  }) async {
+    Query<Map<String, dynamic>> query = FirebaseFirestore.instance
+        .collection('jobs')
+        .where('status', whereIn: _searchableStatuses)
+        .orderBy('created_at', descending: true)
+        .limit(pageSize);
+    if (startAfter != null) query = query.startAfterDocument(startAfter);
 
-    final jobsSnap = await db.collection('jobs').limit(50).get();
+    final snapshot = await query.get();
+    final documents = snapshot.docs;
+    return JobQueryPage(
+      documents: documents,
+      lastDocument: documents.isEmpty ? null : documents.last,
+      hasMore: documents.length == pageSize,
+    );
+  }
 
-    String norm(dynamic v) => v?.toString().trim().toLowerCase() ?? '';
+  static Future<List<Map<String, dynamic>>> getCompatibleJobs(
+    String workerId, {
+    int previewCount = 3,
+  }) async {
+    final cards = await fetchActiveServiceCards(workerId);
+    if (cards.isEmpty || previewCount <= 0) return [];
 
     final result = <Map<String, dynamic>>[];
-    for (final d in jobsSnap.docs) {
-      final job = d.data();
+    QueryDocumentSnapshot<Map<String, dynamic>>? cursor;
+    var hasMore = true;
 
-      if (!jobHasAvailableSlots(job)) continue;
+    // The home only needs a small preview; fetch further pages only when
+    // earlier candidates have no available slots or do not match this worker.
+    while (hasMore && result.length < previewCount) {
+      final page = await fetchCompatibleJobCandidates(startAfter: cursor);
+      cursor = page.lastDocument;
+      hasMore = page.hasMore;
 
-      final rawRoles = job['requested_roles'];
-      final roles = rawRoles is List
-          ? rawRoles.map(norm).where((role) => role.isNotEmpty).toSet()
-          : <String>{norm(job['role'] ?? job['title'])};
-      final matching =
-      cards.where((c) => roles.contains(norm(c['name']))).toList();
-      if (matching.isEmpty) continue;
-
-      final jobLevel = norm(job['level']);
-      final sameLevel =
-          jobLevel.isEmpty || matching.any((c) => norm(c['level']) == jobLevel);
-      final match = sameLevel ? 100 : 70;
-
-      result.add({...job, 'id': d.id, 'match': match});
+      for (final doc in page.documents) {
+        final job = doc.data();
+        if (!jobHasAvailableSlots(job)) continue;
+        final match = compatibilityMatchFromCards(job, cards);
+        if (match == null) continue;
+        result.add({...job, 'id': doc.id, 'match': match});
+      }
     }
+
     result.sort((a, b) {
-      final aMatch = (a['match'] as int?) ?? 0;
-      final bMatch = (b['match'] as int?) ?? 0;
-      return bMatch.compareTo(aMatch);
+      final matchOrder = ((b['match'] as num?) ?? 0)
+          .compareTo((a['match'] as num?) ?? 0);
+      if (matchOrder != 0) return matchOrder;
+      final aCreated = a['created_at'];
+      final bCreated = b['created_at'];
+      final aMillis = aCreated is Timestamp ? aCreated.millisecondsSinceEpoch : 0;
+      final bMillis = bCreated is Timestamp ? bCreated.millisecondsSinceEpoch : 0;
+      return bMillis.compareTo(aMillis);
     });
-    return result;
+    return result.take(previewCount).toList();
   }
 }

@@ -16,41 +16,45 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
 }
 
 class PushService {
-  static bool _listenersAttached = false;
+  static Future<void>? _listenersFuture;
+  static Future<NotificationSettings>? _permissionFuture;
+  static String? _initializingUid;
+  static Future<void>? _initializationFuture;
   static final _localNotifications = FlutterLocalNotificationsPlugin();
 
-  /// Da chiamare dopo il login (utente e ruolo noti). Può essere richiamato
-  /// a ogni login/cambio account: salva sempre il token per l'utente corrente.
-  static Future<void> init() async {
+  /// Chiamare dopo il login e aver identificato il ruolo dell'utente.
+  /// Le richieste simultanee dello stesso account condividono l'inizializzazione.
+  static Future<void> init() {
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null) return Future<void>.value();
+    if (_initializingUid == uid && _initializationFuture != null) {
+      return _initializationFuture!;
+    }
+
+    _initializingUid = uid;
+    final future = _initializeForUser(uid);
+    _initializationFuture = future;
+    return future;
+  }
+
+  static Future<void> _initializeForUser(String uid) async {
     try {
       final messaging = FirebaseMessaging.instance;
-      final settings = await messaging.requestPermission(
-        alert: true,
-        badge: true,
-        sound: true,
-      );
+      _permissionFuture ??= messaging.requestPermission(
+            alert: true,
+            badge: true,
+            sound: true,
+          ).catchError((Object error) {
+            _permissionFuture = null;
+            throw error;
+          });
+      final settings = await _permissionFuture!;
       if (settings.authorizationStatus == AuthorizationStatus.denied) {
         debugPrint('Push: permesso notifiche negato');
         return;
       }
 
-      if (!_listenersAttached) {
-        _listenersAttached = true;
-        await messaging.setForegroundNotificationPresentationOptions(
-          alert: true,
-          badge: true,
-          sound: true,
-        );
-        await _initLocalNotifications();
-        messaging.onTokenRefresh.listen((token) async {
-          try {
-            await _saveToken(token);
-          } catch (e) {
-            debugPrint('Push: errore salvataggio token (refresh): $e');
-          }
-        });
-        FirebaseMessaging.onMessage.listen(_showForegroundNotification);
-      }
+      await _attachListeners(messaging);
 
       // Su iOS il token APNs può non essere pronto subito.
       if (Platform.isIOS) {
@@ -61,11 +65,48 @@ class PushService {
       }
 
       final token = await messaging.getToken();
-      debugPrint('FCM token: $token');
-      if (token != null) await _saveToken(token);
+      if (token != null) await _saveToken(token, expectedUid: uid);
     } catch (e, stack) {
       debugPrint('Push initialization failed: $e\n$stack');
+      if (_initializingUid == uid) {
+        _initializingUid = null;
+        _initializationFuture = null;
+      }
     }
+  }
+
+  static Future<void> _attachListeners(FirebaseMessaging messaging) async {
+    final existing = _listenersFuture;
+    if (existing != null) {
+      await existing;
+      return;
+    }
+
+    final setup = _configureListeners(messaging);
+    _listenersFuture = setup;
+    try {
+      await setup;
+    } catch (_) {
+      if (identical(_listenersFuture, setup)) _listenersFuture = null;
+      rethrow;
+    }
+  }
+
+  static Future<void> _configureListeners(FirebaseMessaging messaging) async {
+    await messaging.setForegroundNotificationPresentationOptions(
+      alert: true,
+      badge: true,
+      sound: true,
+    );
+    await _initLocalNotifications();
+    messaging.onTokenRefresh.listen((token) async {
+      try {
+        await _saveToken(token);
+      } catch (e) {
+        debugPrint('Push: errore salvataggio token (refresh): $e');
+      }
+    });
+    FirebaseMessaging.onMessage.listen(_showForegroundNotification);
   }
 
   static Future<void> _initLocalNotifications() async {
@@ -107,18 +148,15 @@ class PushService {
     );
   }
 
-  static Future<void> _saveToken(String token) async {
+  static Future<void> _saveToken(String token, {String? expectedUid}) async {
     final uid = FirebaseAuth.instance.currentUser?.uid;
-    if (uid == null) return;
+    if (uid == null || (expectedUid != null && expectedUid != uid)) return;
     final db = FirebaseFirestore.instance;
-    final user = await db.collection('users').doc(uid).get();
-    final role = user.data()?['role'] as String?;
-    final collection = role == 'employer' ? 'employers' : 'workers';
     final update = {'fcm_tokens': FieldValue.arrayUnion([token])};
-    await Future.wait([
-      db.collection('users').doc(uid).set(update, SetOptions(merge: true)),
-      db.collection(collection).doc(uid).set(update, SetOptions(merge: true)),
-    ]);
-    debugPrint('Push: token salvato per $uid ($collection)');
+    await db
+        .collection('private_users')
+        .doc(uid)
+        .set(update, SetOptions(merge: true));
+    debugPrint('Push: token salvato per $uid');
   }
 }

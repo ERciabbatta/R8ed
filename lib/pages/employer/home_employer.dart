@@ -7,8 +7,6 @@ import 'package:r8ed/pages/employer/jobs_employer.dart';
 import 'package:r8ed/pages/employer/employer_ui.dart';
 import 'package:r8ed/pages/employer/messages_employer.dart';
 import 'package:r8ed/pages/employer/profile_employer.dart';
-import 'package:r8ed/widgets/push_service.dart';
-import 'package:r8ed/widgets/job_status.dart';
 import 'package:liquid_glass_ios_widgets/liquid_glass_ios_widgets.dart';
 
 class HomeEmployer extends StatefulWidget {
@@ -34,45 +32,23 @@ class _HomeEmployerState extends State<HomeEmployer> {
   late final String _uid;
   late final Stream<DocumentSnapshot<Map<String, dynamic>>> _userS;
   late final Stream<DocumentSnapshot<Map<String, dynamic>>> _employerS;
-  late final Stream<QuerySnapshot<Map<String, dynamic>>> _jobsS;
-  late final Stream<QuerySnapshot<Map<String, dynamic>>> _proposalsS;
+  late final Stream<DocumentSnapshot<Map<String, dynamic>>> _statsS;
   late final Stream<QuerySnapshot<Map<String, dynamic>>> _activityS;
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) PushService.init();
-    });
     _uid = FirebaseAuth.instance.currentUser?.uid ?? '';
     final db = FirebaseFirestore.instance;
     _userS = db.collection('users').doc(_uid).snapshots();
     _employerS = db.collection('employers').doc(_uid).snapshots();
-    _jobsS =
-        db.collection('jobs').where('employer_id', isEqualTo: _uid).snapshots();
-    _proposalsS = db
-        .collection('proposals')
-        .where('employer_id', isEqualTo: _uid)
-        .snapshots();
+    _statsS = db.collection('dashboard_stats').doc(_uid).snapshots();
     _activityS = db
         .collection('notifications')
         .where('user_id', isEqualTo: _uid)
+        .orderBy('created_at', descending: true)
+        .limit(6)
         .snapshots();
-  }
-
-  bool _isOpenJob(Map<String, dynamic> j) {
-    return jobHasAvailableSlots(j);
-  }
-
-  bool _isActiveJob(Map<String, dynamic> j) {
-    final ids = j['assigned_worker_ids'];
-    final hasWorker = (ids is List && ids.isNotEmpty) ||
-        (j['assigned_worker_id'] ?? '').toString().isNotEmpty;
-    final s = norm(j['status']);
-    return hasWorker &&
-        s != 'completed' &&
-        s != 'cancelled' &&
-        s != 'closed';
   }
 
   Widget _qs(
@@ -488,8 +464,10 @@ class _HomeEmployerState extends State<HomeEmployer> {
                 (empSnap.data?.data()?['trust_score'] as num?)?.clamp(0, 100) ??
                     0;
 
-            return _qs(_jobsS, (jobs) {
-              return _qs(_proposalsS, (proposals) {
+            return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+              stream: _statsS,
+              builder: (context, statsSnap) {
+                final stats = statsSnap.data?.data();
                 return _qs(_activityS, (activity) {
                   return SingleChildScrollView(
                     padding: EdgeInsets.only(
@@ -505,9 +483,9 @@ class _HomeEmployerState extends State<HomeEmployer> {
                             child: Column(
                               children: [
                                 _stats(
-                                  openJobs: jobs?.where(_isOpenJob).length,
-                                  proposed: proposals?.length,
-                                  active: jobs?.where(_isActiveJob).length,
+                                  openJobs: (stats?['open_jobs'] as num?) ?? 0,
+                                  proposed: (stats?['proposals'] as num?) ?? 0,
+                                  active: (stats?['active_jobs'] as num?) ?? 0,
                                   trust: trust,
                                 ),
                                 const SizedBox(height: 22),
@@ -520,8 +498,8 @@ class _HomeEmployerState extends State<HomeEmployer> {
                     ),
                   );
                 });
-              });
-            });
+              },
+            );
           },
         );
       },

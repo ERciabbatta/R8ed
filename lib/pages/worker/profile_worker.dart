@@ -568,6 +568,8 @@ class ProfileWorker extends StatelessWidget {
     return FirebaseFirestore.instance
         .collection('reviews')
         .where('worker_id', isEqualTo: uid)
+        .orderBy('created_at', descending: true)
+        .limit(5)
         .snapshots();
   }
 
@@ -660,7 +662,7 @@ class ProfileWorker extends StatelessWidget {
     final uid = FirebaseAuth.instance.currentUser?.uid;
     if (uid == null) return null;
     return FirebaseFirestore.instance
-        .collection('workers')
+        .collection('private_workers')
         .doc(uid)
         .snapshots();
   }
@@ -683,7 +685,7 @@ class ProfileWorker extends StatelessWidget {
     if (uid == null) return;
     final messenger = ScaffoldMessenger.of(context);
     try {
-      await FirebaseFirestore.instance.collection('workers').doc(uid).set({
+      await FirebaseFirestore.instance.collection('private_workers').doc(uid).set({
         'cv_url': url,
         'cv_updated_at': FieldValue.serverTimestamp(),
       }, SetOptions(merge: true));
@@ -700,7 +702,7 @@ class ProfileWorker extends StatelessWidget {
     if (uid == null) return;
     final messenger = ScaffoldMessenger.of(context);
     try {
-      await FirebaseFirestore.instance.collection('workers').doc(uid).update({
+      await FirebaseFirestore.instance.collection('private_workers').doc(uid).update({
         'cv_url': FieldValue.delete(),
         'cv_updated_at': FieldValue.delete(),
       });
@@ -867,9 +869,12 @@ class ProfileWorker extends StatelessWidget {
                   .whereType<num>()
                   .map((score) => score.toDouble())
                   .toList();
-              final average = scores.isEmpty
-                  ? null
-                  : scores.reduce((a, b) => a + b) / scores.length;
+              final average = (data['rating_average'] as num?)?.toDouble() ??
+                  (scores.isEmpty
+                      ? null
+                      : scores.reduce((a, b) => a + b) / scores.length);
+              final reviewCount = (data['reviews_count'] as num?)?.toInt() ??
+                  (scores.isEmpty ? reviews.length : scores.length);
               return SingleChildScrollView(
                 child: Column(
                   children: [
@@ -895,7 +900,7 @@ class ProfileWorker extends StatelessWidget {
                               _identityCard(
                                 data,
                                 reviewRating: average,
-                                reviewCount: scores.length,
+                                reviewCount: reviewCount,
                               ),
                               const SizedBox(height: 18),
                               StreamBuilder<

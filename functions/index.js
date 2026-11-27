@@ -5,6 +5,12 @@ const {
 const { onCall, HttpsError } = require("firebase-functions/v2/https");
 const admin = require("firebase-admin");
 const { recalculateTrustScore } = require("./trust_score");
+const {
+  syncDashboardStats,
+  syncReviewStats,
+  syncEngagementStats,
+  syncNotificationStats,
+} = require("./summary_stats");
 
 admin.initializeApp();
 
@@ -22,9 +28,25 @@ exports.deleteAccount = onCall(async (request) => {
   }
   const uid = request.auth.uid;
   const db = admin.firestore();
+  const userRef = db.doc(`users/${uid}`);
+  const deletionRef = db.doc(`account_deletion_jobs/${uid}`);
+  const [userDoc, deletionDoc] = await Promise.all([
+    userRef.get(),
+    deletionRef.get(),
+  ]);
+  const role = deletionDoc.exists
+    ? deletionDoc.get("role")
+    : userDoc.get("role");
 
-  const userDoc = await db.doc(`users/${uid}`).get();
-  const role = userDoc.get("role");
+  if (!["employer", "worker", "customer"].includes(role)) {
+    throw new HttpsError(
+      "failed-precondition",
+      "Account role is missing or unsupported. No data was deleted."
+    );
+  }
+
+  // Allows a retry to continue with the same role if a previous attempt failed.
+  await deletionRef.set({ role, started_at: admin.firestore.FieldValue.serverTimestamp() });
 
   // 1. Chat con sottocollezione messages (vale per ogni ruolo)
   const convs = await db.collection("conversations")
@@ -37,6 +59,11 @@ exports.deleteAccount = onCall(async (request) => {
   // 2. Notifiche dell'utente
   await deleteByQuery(db.collection("notifications").where("user_id", "==", uid));
 
+  // Keys and QR codes belong to the account regardless of its role.
+  await db.doc(`public_keys/${uid}`).delete();
+  await deleteByQuery(db.collection("qr_codes").where("worker_id", "==", uid));
+  await deleteByQuery(db.collection("qr_codes").where("employer_id", "==", uid));
+
   if (role === "employer") {
     // 3a. Job pubblicati e dati collegati
     const jobs = await db.collection("jobs").where("employer_id", "==", uid).get();
@@ -46,36 +73,93 @@ exports.deleteAccount = onCall(async (request) => {
       }
       await job.ref.delete();
     }
+
+    // Remove the VAT lookup only when it still points to this employer.
+    const employerDoc = await db.doc(`employers/${uid}`).get();
+    const vat = employerDoc.get("vat_number");
+    if (typeof vat === "string" && vat.length > 0) {
+      const vatRef = db.doc(`vat_numbers/${vat}`);
+      const vatDoc = await vatRef.get();
+      if (vatDoc.get("employer_id") === uid) await vatRef.delete();
+    }
+
     await db.doc(`employers/${uid}`).delete();
-  } else {
-    // 3b. Dati del worker (controlla i nomi dei campi)
-    await deleteByQuery(db.collection("service_cards").where("worker_id", "==", uid));
+    await db.doc(`private_employers/${uid}`).delete();
+  } else if (role === "worker") {
+    // 3b. Dati del worker e portfolio collegati alle schede.
+    const cards = await db.collection("service_cards")
+      .where("worker_id", "==", uid)
+      .get();
+    for (const card of cards.docs) {
+      await deleteByQuery(
+        db.collection("card_portfolios")
+          .where("service_card_id", "==", card.id)
+      );
+      await card.ref.delete();
+    }
     for (const col of ["job_matches", "proposals", "engagements"]) {
       await deleteByQuery(db.collection(col).where("worker_id", "==", uid));
     }
     await db.doc(`workers/${uid}`).delete();
+    await db.doc(`private_workers/${uid}`).delete();
   }
 
-  // 4. Documento utente
-  await db.doc(`users/${uid}`).delete();
+  // 4. Private account data. Customer public name and surname are retained.
+  await db.doc(`private_users/${uid}`).delete();
+  if (role !== "customer") await userRef.delete();
 
+  // Reviews and consent acceptances are intentionally retained.
   // 5. Account Authentication, sempre per ultimo
   await admin.auth().deleteUser(uid);
+  await deletionRef.delete();
   return { success: true };
 });
+
+exports.updateDashboardStatsOnJobWrite = onDocumentWritten(
+  "jobs/{jobId}",
+  (event) => syncDashboardStats(event, "job")
+);
+
+exports.updateDashboardStatsOnProposalWrite = onDocumentWritten(
+  "proposals/{proposalId}",
+  (event) => syncDashboardStats(event, "proposal")
+);
+
+exports.updateReviewStats = onDocumentWritten(
+  "reviews/{reviewId}",
+  async (event) => {
+    await syncReviewStats(event);
+    const employerIds = new Set([
+      event.data?.before?.data()?.employer_id,
+      event.data?.after?.data()?.employer_id,
+    ].filter(Boolean));
+    await Promise.all([...employerIds].map(recalculateTrustScore));
+  }
+);
+
+exports.updateEngagementStats = onDocumentWritten(
+  "engagements/{engagementId}",
+  async (event) => {
+    await syncEngagementStats(event);
+    const employerIds = new Set([
+      event.data?.before?.data()?.employer_id,
+      event.data?.after?.data()?.employer_id,
+    ].filter(Boolean));
+    await Promise.all([...employerIds].map(recalculateTrustScore));
+  }
+);
+
+exports.updateNotificationStats = onDocumentWritten(
+  "notifications/{id}",
+  syncNotificationStats
+);
 
 async function pushToUser(uid, notification, data) {
   if (!uid) return;
   const db = admin.firestore();
-  const userRef = db.doc(`users/${uid}`);
-  const user = await userRef.get();
-  const role = user.get("role");
-  const roleRef = db.doc(`${role === "employer" ? "employers" : "workers"}/${uid}`);
-  const roleDoc = await roleRef.get();
-  const tokens = [
-    ...(user.get("fcm_tokens") || []),
-    ...(roleDoc.get("fcm_tokens") || []),
-  ].filter((token, index, all) => all.indexOf(token) === index);
+  const privateUserRef = db.doc(`private_users/${uid}`);
+  const privateUser = await privateUserRef.get();
+  const tokens = privateUser.get("fcm_tokens") || [];
   if (tokens.length === 0) return;
 
   const res = await admin.messaging().sendEachForMulticast({
@@ -97,10 +181,7 @@ async function pushToUser(uid, notification, data) {
     }
   });
   if (bad.length > 0) {
-    await userRef.set({
-      fcm_tokens: admin.firestore.FieldValue.arrayRemove(...bad),
-    }, { merge: true });
-    await roleRef.set({
+    await privateUserRef.set({
       fcm_tokens: admin.firestore.FieldValue.arrayRemove(...bad),
     }, { merge: true });
   }
@@ -172,7 +253,7 @@ exports.createEngagementsOnAssign = onDocumentWritten(
       const snap = await ref.get();
 
       if (!snap.exists) {
-        const w = await db.doc(`users/${workerId}`).get();
+        const w = await db.doc(`workers/${workerId}`).get();
         await ref.set({
           job_id: jobId,
           employer_id: job.employer_id || "",
@@ -206,13 +287,17 @@ async function updateTrustScoreFromEvent(event) {
     "trust_score",
     "trust_score_breakdown",
     "trust_score_updated_at",
+    "rating_average",
+    "reviews_count",
+    "employer_person_rating_average",
+    "employer_person_reviews_count",
   ]);
   const userFields = new Set([
     "first_name",
     "last_name",
-    "phone",
-    "birth_date",
   ]);
+  const privateUserFields = new Set(["phone", "birth_date"]);
+  const privateEmployerFields = new Set(["address"]);
   if (
     path.startsWith("employers/") &&
     changedFields.size > 0 &&
@@ -224,6 +309,20 @@ async function updateTrustScoreFromEvent(event) {
     path.startsWith("users/") &&
     changedFields.size > 0 &&
     ![...changedFields].some((field) => userFields.has(field))
+  ) {
+    return;
+  }
+  if (
+    path.startsWith("private_users/") &&
+    changedFields.size > 0 &&
+    ![...changedFields].some((field) => privateUserFields.has(field))
+  ) {
+    return;
+  }
+  if (
+    path.startsWith("private_employers/") &&
+    changedFields.size > 0 &&
+    ![...changedFields].some((field) => privateEmployerFields.has(field))
   ) {
     return;
   }
@@ -249,12 +348,13 @@ exports.recalculateTrustScoreOnUserWrite = onDocumentWritten(
   updateTrustScoreFromEvent
 );
 
-exports.recalculateTrustScoreOnReviewWrite = onDocumentWritten(
-  "reviews/{reviewId}",
+exports.recalculateTrustScoreOnPrivateUserWrite = onDocumentWritten(
+  "private_users/{employerId}",
   updateTrustScoreFromEvent
 );
 
-exports.recalculateTrustScoreOnEngagementWrite = onDocumentWritten(
-  "engagements/{engagementId}",
+exports.recalculateTrustScoreOnPrivateEmployerWrite = onDocumentWritten(
+  "private_employers/{employerId}",
   updateTrustScoreFromEvent
 );
+

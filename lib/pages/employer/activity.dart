@@ -8,17 +8,17 @@ class ActivityEmployer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final stream = FirebaseFirestore.instance
+    final query = FirebaseFirestore.instance
         .collection('notifications')
         .where('user_id',
         isEqualTo: FirebaseAuth.instance.currentUser?.uid ?? '')
-        .snapshots();
+        .orderBy('created_at', descending: true);
     return PageShell(
       title: 'Attività',
       subtitle: 'Le ultime novità sulla tua azienda.',
       showBack: true,
       child: QueryList(
-        stream: stream,
+        query: query,
         emptyText: 'Nessuna attività recente.',
         sort: byNewest,
         itemBuilder: (context, item) => ItemCard(child: activityRow(item)),

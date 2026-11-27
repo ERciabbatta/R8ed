@@ -15,12 +15,12 @@ class _EngagementsEmployerState extends State<EngagementsEmployer> {
   static const _filters = ['In corso', 'Conclusi', 'Tutti'];
   String _filter = 'In corso';
 
-  late final Stream<QuerySnapshot<Map<String, dynamic>>> _stream =
+  late final Query<Map<String, dynamic>> _query =
   FirebaseFirestore.instance
       .collection('engagements')
       .where('employer_id',
       isEqualTo: FirebaseAuth.instance.currentUser?.uid ?? '')
-      .snapshots();
+      .orderBy('created_at', descending: true);
 
   bool _isActive(Map<String, dynamic> e) {
     final s = norm(e['status']);
@@ -108,7 +108,7 @@ class _EngagementsEmployerState extends State<EngagementsEmployer> {
           ),
           Expanded(
             child: QueryList(
-              stream: _stream,
+              query: _query,
               emptyText: _filter == 'In corso'
                   ? 'Nessun ingaggio in corso.'
                   : _filter == 'Conclusi'

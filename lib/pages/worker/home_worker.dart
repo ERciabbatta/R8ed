@@ -8,7 +8,6 @@ import 'package:r8ed/pages/worker/jobs_worker.dart';
 import 'package:r8ed/pages/worker/messages_worker.dart';
 import 'package:r8ed/pages/worker/notifications_worker.dart';
 import 'package:r8ed/pages/worker/job_detail_worker.dart';
-import 'package:r8ed/widgets/push_service.dart';
 import 'package:r8ed/services/job_service.dart';
 
 class HomeWorker extends StatefulWidget {
@@ -42,10 +41,6 @@ class _HomeWorkerState extends State<HomeWorker> {
   void initState() {
     super.initState();
     _compatibleFuture = _compatibleJobs();
-
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) PushService.init();
-    });
   }
 
   Stream<DocumentSnapshot<Map<String, dynamic>>>? _stream() {
@@ -58,22 +53,21 @@ class _HomeWorkerState extends State<HomeWorker> {
         .snapshots();
   }
 
+  Stream<DocumentSnapshot<Map<String, dynamic>>>? _notificationStatsStream() {
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null) return null;
+    return FirebaseFirestore.instance
+        .collection('notification_stats')
+        .doc(uid)
+        .snapshots();
+  }
+
   Stream<QuerySnapshot<Map<String, dynamic>>>? _cardsStream() {
     final uid = FirebaseAuth.instance.currentUser?.uid;
     if (uid == null) return null;
 
     return FirebaseFirestore.instance
         .collection('service_cards')
-        .where('worker_id', isEqualTo: uid)
-        .snapshots();
-  }
-
-  Stream<QuerySnapshot<Map<String, dynamic>>>? _reviewsStream() {
-    final uid = FirebaseAuth.instance.currentUser?.uid;
-    if (uid == null) return null;
-
-    return FirebaseFirestore.instance
-        .collection('reviews')
         .where('worker_id', isEqualTo: uid)
         .snapshots();
   }
@@ -380,28 +374,9 @@ class _HomeWorkerState extends State<HomeWorker> {
     );
   }
 
-  Widget _ratingCard(
-      Map<String, dynamic> data,
-      QuerySnapshot<Map<String, dynamic>>? reviewsSnapshot,
-      ) {
-    final reviews = reviewsSnapshot?.docs ?? [];
-
-    final scores = reviews
-        .map(
-          (review) =>
-      (review.data()['score'] ?? review.data()['rating']) as num?,
-    )
-        .whereType<num>()
-        .map((score) => score.toDouble())
-        .toList();
-
-    final rating = scores.isEmpty
-        ? (data['rating_average'] as num?)?.toDouble()
-        : scores.reduce((a, b) => a + b) / scores.length;
-
-    final count = scores.isEmpty
-        ? (data['reviews_count'] as num?)?.toInt() ?? 0
-        : scores.length;
+  Widget _ratingCard(Map<String, dynamic> data) {
+    final rating = (data['rating_average'] as num?)?.toDouble();
+    final count = (data['reviews_count'] as num?)?.toInt() ?? 0;
 
     return Center(
       child: IntrinsicWidth(
@@ -778,54 +753,54 @@ class _HomeWorkerState extends State<HomeWorker> {
 
         final name = (data['first_name'] as String?)?.trim() ?? '';
 
-        final unread = ((data['unread_notifications'] as num?) ?? 0) > 0;
-
-        return SingleChildScrollView(
-          padding: EdgeInsets.only(
-            bottom: MediaQuery.paddingOf(context).bottom + 100,
-          ),
-          child: Column(
-            children: [
-              _header(name, unread),
-              Transform.translate(
-                offset: const Offset(0, -56),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: Column(
-                    children: [
-                      StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-                        stream: _reviewsStream(),
-                        builder: (context, reviewsSnapshot) => _ratingCard(
-                          data,
-                          reviewsSnapshot.data,
-                        ),
-                      ),
-                      const SizedBox(height: 22),
-                      _immediateCard(_list(data, 'immediate_jobs')),
-                      const SizedBox(height: 18),
-                      FutureBuilder<List<Map<String, dynamic>>>(
-                        future: _compatibleFuture,
-                        builder: (context, snap) =>
-                            _compatibleCard(snap.data ?? []),
-                      ),
-                      const SizedBox(height: 18),
-                      StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-                        stream: _cardsStream(),
-                        builder: (context, snap) {
-                          final cards = (snap.data?.docs ?? [])
-                              .map((d) => d.data())
-                              .where((c) => c['active'] != false)
-                              .toList();
-
-                          return _skillsCard(cards);
-                        },
-                      ),
-                    ],
-                  ),
-                ),
+        return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+          stream: _notificationStatsStream(),
+          builder: (context, notificationStatsSnap) {
+            final unread = ((notificationStatsSnap.data?.data()?['unread_total']
+                        as num?) ??
+                    0) >
+                0;
+            return SingleChildScrollView(
+              padding: EdgeInsets.only(
+                bottom: MediaQuery.paddingOf(context).bottom + 100,
               ),
-            ],
-          ),
+              child: Column(
+                children: [
+                  _header(name, unread),
+                  Transform.translate(
+                    offset: const Offset(0, -56),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: Column(
+                        children: [
+                          _ratingCard(data),
+                          const SizedBox(height: 22),
+                          _immediateCard(_list(data, 'immediate_jobs')),
+                          const SizedBox(height: 18),
+                          FutureBuilder<List<Map<String, dynamic>>>(
+                            future: _compatibleFuture,
+                            builder: (context, snap) =>
+                                _compatibleCard(snap.data ?? []),
+                          ),
+                          const SizedBox(height: 18),
+                          StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+                            stream: _cardsStream(),
+                            builder: (context, snap) {
+                              final cards = (snap.data?.docs ?? [])
+                                  .map((d) => d.data())
+                                  .where((c) => c['active'] != false)
+                                  .toList();
+                              return _skillsCard(cards);
+                            },
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
         );
       },
     );

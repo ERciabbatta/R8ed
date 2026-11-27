@@ -25,11 +25,15 @@ class _ProfileCompanyEmployerState extends State<ProfileCompanyEmployer> {
   FirebaseFirestore.instance
       .collection('jobs')
       .where('employer_id', isEqualTo: _uid)
+      .orderBy('created_at', descending: true)
+      .limit(4)
       .snapshots();
   late final Stream<QuerySnapshot<Map<String, dynamic>>> _reviewsS =
   FirebaseFirestore.instance
       .collection('reviews')
       .where('employer_id', isEqualTo: _uid)
+      .orderBy('created_at', descending: true)
+      .limit(5)
       .snapshots();
 
   bool _isOpen(Map<String, dynamic> j) {

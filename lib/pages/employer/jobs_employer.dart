@@ -48,14 +48,14 @@ class _JobsEmployerState extends State<JobsEmployer> {
 
   int _filter = 0;
 
-  late final Stream<QuerySnapshot<Map<String, dynamic>>> _stream =
+  late final Query<Map<String, dynamic>> _query =
   FirebaseFirestore.instance
       .collection('jobs')
       .where(
     'employer_id',
     isEqualTo: FirebaseAuth.instance.currentUser?.uid ?? '',
   )
-      .snapshots();
+      .orderBy('created_at', descending: true);
 
   String _state(Map<String, dynamic> j) {
     final state = jobStatus(j);
@@ -442,7 +442,7 @@ class _JobsEmployerState extends State<JobsEmployer> {
               _tabs(),
               Expanded(
                 child: QueryList(
-                  stream: _stream,
+                  query: _query,
                   emptyText: _empty[_filter],
                   where: (j) => _state(j) == _states[_filter],
                   sort: _newest,

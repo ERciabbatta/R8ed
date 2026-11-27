@@ -35,6 +35,8 @@ class ProfilePersonEmployer extends StatelessWidget {
     return FirebaseFirestore.instance
         .collection('reviews')
         .where('employer_id', isEqualTo: uid)
+        .orderBy('created_at', descending: true)
+        .limit(5)
         .snapshots();
   }
 
@@ -592,9 +594,12 @@ class ProfilePersonEmployer extends StatelessWidget {
                   .whereType<num>()
                   .map((score) => score.toDouble())
                   .toList();
-              final average = scores.isEmpty
-                  ? null
-                  : scores.reduce((a, b) => a + b) / scores.length;
+              final average = (data['rating_average'] as num?)?.toDouble() ??
+                  (scores.isEmpty
+                      ? null
+                      : scores.reduce((a, b) => a + b) / scores.length);
+              final reviewCount = (data['reviews_count'] as num?)?.toInt() ??
+                  (scores.isEmpty ? reviews.length : scores.length);
               return SingleChildScrollView(
                 child: Column(
                   children: [
@@ -620,7 +625,7 @@ class ProfilePersonEmployer extends StatelessWidget {
                               _identityCard(
                                 data,
                                 reviewRating: average,
-                                reviewCount: scores.length,
+                                reviewCount: reviewCount,
                               ),
                               const SizedBox(height: 18),
                               _dataSection(data),

@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:r8ed/widgets/paginated_firestore_list.dart';
 
 // Palette allineata a HomeWorker
 const kBg = Color(0xFFEFF2F9);
@@ -375,9 +376,9 @@ class FilterChips extends StatelessWidget {
   }
 }
 
-/// Elenco in tempo reale di una query, con filtro e ordinamento lato app.
+/// Elenco paginato di una query con un primo blocco aggiornato in tempo reale.
 class QueryList extends StatelessWidget {
-  final Stream<QuerySnapshot<Map<String, dynamic>>> stream;
+  final Query<Map<String, dynamic>> query;
   final String emptyText;
   final bool Function(Map<String, dynamic>)? where;
   final int Function(Map<String, dynamic>, Map<String, dynamic>)? sort;
@@ -385,7 +386,7 @@ class QueryList extends StatelessWidget {
 
   const QueryList({
     super.key,
-    required this.stream,
+    required this.query,
     required this.emptyText,
     required this.itemBuilder,
     this.where,
@@ -394,54 +395,20 @@ class QueryList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-      stream: stream,
-      builder: (context, snap) {
-        if (snap.hasError) {
-          return Center(
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Text(
-                'Errore: ${snap.error}',
-                textAlign: TextAlign.center,
-                style: GoogleFonts.montserrat(fontSize: 13, color: kGrey),
-              ),
-            ),
-          );
-        }
-        if (!snap.hasData) {
-          return const Center(
-            child: CircularProgressIndicator(color: kGold),
-          );
-        }
-        var items = snap.data!.docs
-            .map((d) => {...d.data(), 'id': d.id})
-            .toList();
-        if (where != null) items = items.where(where!).toList();
-        if (sort != null) items.sort(sort);
-        if (items.isEmpty) {
-          return Center(
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Text(
-                emptyText,
-                textAlign: TextAlign.center,
-                style: GoogleFonts.montserrat(fontSize: 13, color: kGrey),
-              ),
-            ),
-          );
-        }
-        return ListView.builder(
-          padding: EdgeInsets.fromLTRB(
-            16,
-            8,
-            16,
-            24 + kBottomNavHeight + MediaQuery.of(context).padding.bottom,
-          ),
-          itemCount: items.length,
-          itemBuilder: (context, i) => itemBuilder(context, items[i]),
-        );
-      },
+    return PaginatedFirestoreList(
+      query: query,
+      emptyText: emptyText,
+      where: where,
+      sort: sort,
+      itemBuilder: itemBuilder,
+      padding: EdgeInsets.fromLTRB(
+        16,
+        8,
+        16,
+        24 + kBottomNavHeight + MediaQuery.of(context).padding.bottom,
+      ),
+      progressColor: kGold,
+      errorColor: kGrey,
     );
   }
 }

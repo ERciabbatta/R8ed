@@ -1,3 +1,6 @@
+import org.gradle.api.GradleException
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // START: FlutterFire Configuration
@@ -5,6 +8,45 @@ plugins {
     // END: FlutterFire Configuration
     id("kotlin-android")
     id("dev.flutter.flutter-gradle-plugin")
+}
+
+val releaseKeyPropertiesFile = rootProject.file("key.properties")
+val releaseKeyProperties = Properties().apply {
+    if (releaseKeyPropertiesFile.isFile) {
+        releaseKeyPropertiesFile.inputStream().use { load(it) }
+    }
+}
+
+val verifyReleaseSigningConfig = tasks.register("verifyReleaseSigningConfig") {
+    doLast {
+        val requiredProperties = listOf(
+            "storeFile",
+            "storePassword",
+            "keyAlias",
+            "keyPassword",
+        )
+        val missingProperties = requiredProperties.filter {
+            releaseKeyProperties.getProperty(it).isNullOrBlank()
+        }
+
+        if (!releaseKeyPropertiesFile.isFile || missingProperties.isNotEmpty()) {
+            val details = if (missingProperties.isEmpty()) {
+                "android/key.properties non trovato"
+            } else {
+                "proprietà mancanti: ${missingProperties.joinToString()}"
+            }
+            throw GradleException("Firma release non configurata: $details")
+        }
+
+        val keystore = project.file(releaseKeyProperties.getProperty("storeFile"))
+        if (!keystore.isFile) {
+            throw GradleException("Keystore release non trovato: ${keystore.path}")
+        }
+    }
+}
+
+tasks.matching { it.name == "preReleaseBuild" }.configureEach {
+    dependsOn(verifyReleaseSigningConfig)
 }
 
 android {
@@ -32,9 +74,18 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        create("release") {
+            storeFile = releaseKeyProperties.getProperty("storeFile")?.let { file(it) }
+            storePassword = releaseKeyProperties.getProperty("storePassword")
+            keyAlias = releaseKeyProperties.getProperty("keyAlias")
+            keyPassword = releaseKeyProperties.getProperty("keyPassword")
+        }
+    }
+
     buildTypes {
         release {
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName("release")
         }
     }
 }
