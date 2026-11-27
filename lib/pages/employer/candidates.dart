@@ -16,6 +16,19 @@ class CandidatesEmployer extends StatefulWidget {
 class _CandidatesEmployerState extends State<CandidatesEmployer> {
   String _selected = 'Tutti';
 
+  Future<void> _refresh() async {
+    final uid = FirebaseAuth.instance.currentUser?.uid ?? '';
+    final db = FirebaseFirestore.instance;
+    await Future.wait([
+      db.collection('job_matches').where('employer_id', isEqualTo: uid)
+          .get(const GetOptions(source: Source.server)),
+      db.collection('proposals').where('employer_id', isEqualTo: uid)
+          .get(const GetOptions(source: Source.server)),
+      db.collection('jobs').where('employer_id', isEqualTo: uid)
+          .get(const GetOptions(source: Source.server)),
+    ]);
+  }
+
   late final Stream<QuerySnapshot<Map<String, dynamic>>> _matchesStream =
   FirebaseFirestore.instance
       .collection('job_matches')
@@ -218,11 +231,23 @@ class _CandidatesEmployerState extends State<CandidatesEmployer> {
                   if (matchesSnap.hasError ||
                       proposalsSnap.hasError ||
                       jobsSnap.hasError) {
-                    return Center(
-                      child: Text(
-                        'Errore nel caricamento dei candidati',
-                        style:
-                        GoogleFonts.montserrat(fontSize: 13, color: kGrey),
+                    return RefreshIndicator(
+                      color: kGold,
+                      onRefresh: _refresh,
+                      child: ListView(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        children: [
+                          SizedBox(
+                            height: MediaQuery.sizeOf(context).height * .6,
+                            child: Center(
+                              child: Text(
+                                'Errore nel caricamento dei candidati',
+                                style: GoogleFonts.montserrat(
+                                    fontSize: 13, color: kGrey),
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     );
                   }
@@ -283,21 +308,27 @@ class _CandidatesEmployerState extends State<CandidatesEmployer> {
                         onChanged: (value) => setState(() => _selected = value),
                       ),
                       Expanded(
-                        child: selected.isEmpty
-                            ? Center(
-                          child: Text(
-                            'Nessun candidato in questo stato.',
-                            textAlign: TextAlign.center,
-                            style: GoogleFonts.montserrat(
-                                fontSize: 13, color: kGrey),
+                        child: RefreshIndicator(
+                          color: kGold,
+                          onRefresh: _refresh,
+                          child: ListView.builder(
+                            physics: const AlwaysScrollableScrollPhysics(),
+                            padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
+                            itemCount: selected.isEmpty ? 1 : selected.length,
+                            itemBuilder: (context, i) => selected.isEmpty
+                                ? SizedBox(
+                                    height: MediaQuery.sizeOf(context).height * .6,
+                                    child: Center(
+                                      child: Text(
+                                        'Nessun candidato in questo stato.',
+                                        textAlign: TextAlign.center,
+                                        style: GoogleFonts.montserrat(
+                                            fontSize: 13, color: kGrey),
+                                      ),
+                                    ),
+                                  )
+                                : _item(selected[i], jobsById),
                           ),
-                        )
-                            : ListView.builder(
-                          padding:
-                          const EdgeInsets.fromLTRB(16, 8, 16, 100),
-                          itemCount: selected.length,
-                          itemBuilder: (context, i) =>
-                              _item(selected[i], jobsById),
                         ),
                       ),
                     ],

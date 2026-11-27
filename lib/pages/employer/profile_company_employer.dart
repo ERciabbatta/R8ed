@@ -43,6 +43,20 @@ class _ProfileCompanyEmployerState extends State<ProfileCompanyEmployer> {
   Map<String, dynamic> _review(Map<String, dynamic> r) =>
       normalizeReview(r);
 
+  Future<void> _refresh() async {
+    final db = FirebaseFirestore.instance;
+    await Future.wait([
+      db.collection('employers').doc(_uid)
+          .get(const GetOptions(source: Source.server)),
+      db.collection('jobs').where('employer_id', isEqualTo: _uid)
+          .orderBy('created_at', descending: true).limit(4)
+          .get(const GetOptions(source: Source.server)),
+      db.collection('reviews').where('employer_id', isEqualTo: _uid)
+          .orderBy('created_at', descending: true).limit(5)
+          .get(const GetOptions(source: Source.server)),
+    ]);
+  }
+
   Widget _emptyText(String text) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 14),
@@ -281,6 +295,7 @@ class _ProfileCompanyEmployerState extends State<ProfileCompanyEmployer> {
                 ]);
 
                 return ProfileLayout(
+                  onRefresh: _refresh,
                   title: 'Profilo azienda',
                   name: company,
                   subtitle: firstText(emp, ['vat_number']).isEmpty

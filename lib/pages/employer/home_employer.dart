@@ -71,6 +71,21 @@ class _HomeEmployerState extends State<HomeEmployer> {
     Navigator.pushNamed(context, '/employer/activity');
   }
 
+  Future<void> _refreshHome() async {
+    final db = FirebaseFirestore.instance;
+    await Future.wait([
+      db.collection('users').doc(_uid)
+          .get(const GetOptions(source: Source.server)),
+      db.collection('employers').doc(_uid)
+          .get(const GetOptions(source: Source.server)),
+      db.collection('dashboard_stats').doc(_uid)
+          .get(const GetOptions(source: Source.server)),
+      db.collection('notifications').where('user_id', isEqualTo: _uid)
+          .orderBy('created_at', descending: true).limit(6)
+          .get(const GetOptions(source: Source.server)),
+    ]);
+  }
+
   // ───────────────────────── Trust sheet ─────────────────────────
 
   void _showTrustSheet(num? score) {
@@ -469,7 +484,11 @@ class _HomeEmployerState extends State<HomeEmployer> {
               builder: (context, statsSnap) {
                 final stats = statsSnap.data?.data();
                 return _qs(_activityS, (activity) {
-                  return SingleChildScrollView(
+                  return RefreshIndicator(
+                    color: _gold,
+                    onRefresh: _refreshHome,
+                    child: SingleChildScrollView(
+                    physics: const AlwaysScrollableScrollPhysics(),
                     padding: EdgeInsets.only(
                       bottom: MediaQuery.paddingOf(context).bottom + 100,
                     ),
@@ -496,6 +515,7 @@ class _HomeEmployerState extends State<HomeEmployer> {
                         ),
                       ],
                     ),
+                  ),
                   );
                 });
               },

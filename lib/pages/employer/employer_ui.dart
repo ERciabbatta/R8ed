@@ -383,6 +383,7 @@ class QueryList extends StatelessWidget {
   final bool Function(Map<String, dynamic>)? where;
   final int Function(Map<String, dynamic>, Map<String, dynamic>)? sort;
   final Widget Function(BuildContext, Map<String, dynamic>) itemBuilder;
+  final bool refreshEnabled;
 
   const QueryList({
     super.key,
@@ -391,6 +392,7 @@ class QueryList extends StatelessWidget {
     required this.itemBuilder,
     this.where,
     this.sort,
+    this.refreshEnabled = true,
   });
 
   @override
@@ -409,6 +411,7 @@ class QueryList extends StatelessWidget {
       ),
       progressColor: kGold,
       errorColor: kGrey,
+      refreshEnabled: refreshEnabled,
     );
   }
 }

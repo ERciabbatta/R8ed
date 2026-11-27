@@ -56,6 +56,21 @@ class _JobHistoryPageState extends State<JobHistoryPage> {
     }
   }
 
+  Future<void> _refresh() async {
+    final uid = _uid;
+    if (uid == null) return;
+    final query = FirebaseFirestore.instance
+        .collection('engagements')
+        .where('worker_id', isEqualTo: uid);
+    await query.get(const GetOptions(source: Source.server));
+    if (!mounted) return;
+    setState(() {
+      _stream = query.snapshots().asyncMap(
+        (snapshot) => _load(snapshot.docs.map((doc) => doc.data()).toList()),
+      );
+    });
+  }
+
   Future<Map<String, dynamic>?> _get(String col, String id) async {
     if (id.isEmpty) return null;
     try {
@@ -184,10 +199,23 @@ class _JobHistoryPageState extends State<JobHistoryPage> {
                   stream: _stream,
                   builder: (context, snap) {
                     if (snap.hasError) {
-                      return Center(
-                        child: Padding(
-                          padding: const EdgeInsets.all(24),
-                          child: Text('Errore: ${snap.error}', textAlign: TextAlign.center),
+                      return RefreshIndicator(
+                        color: _gold,
+                        onRefresh: _refresh,
+                        child: ListView(
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          children: [
+                            SizedBox(
+                              height: MediaQuery.sizeOf(context).height * .6,
+                              child: Center(
+                                child: Padding(
+                                  padding: const EdgeInsets.all(24),
+                                  child: Text('Errore: ${snap.error}',
+                                      textAlign: TextAlign.center),
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       );
                     }
@@ -209,16 +237,36 @@ class _JobHistoryPageState extends State<JobHistoryPage> {
                         Expanded(
                           child: shown.isEmpty
                               ? Center(
-                            child: Text(
-                              'Nessun lavoro trovato',
-                              style: GoogleFonts.montserrat(color: _grey, fontSize: 15),
+                            child: RefreshIndicator(
+                              color: _gold,
+                              onRefresh: _refresh,
+                              child: ListView(
+                                physics: const AlwaysScrollableScrollPhysics(),
+                                children: [
+                                  SizedBox(
+                                    height: MediaQuery.sizeOf(context).height * .6,
+                                    child: Center(
+                                      child: Text(
+                                        'Nessun lavoro trovato',
+                                        style: GoogleFonts.montserrat(
+                                            color: _grey, fontSize: 15),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                           )
-                              : ListView.separated(
+                          : RefreshIndicator(
+                            color: _gold,
+                            onRefresh: _refresh,
+                            child: ListView.separated(
+                            physics: const AlwaysScrollableScrollPhysics(),
                             padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
                             itemCount: shown.length,
-                            separatorBuilder: (_, __) => const SizedBox(height: 12),
+                            separatorBuilder: (_, _) => const SizedBox(height: 12),
                             itemBuilder: (_, i) => _card(shown[i]),
+                          ),
                           ),
                         ),
                       ],
@@ -240,7 +288,7 @@ class _JobHistoryPageState extends State<JobHistoryPage> {
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.fromLTRB(20, 14, 20, 10),
         itemCount: _filters.length,
-        separatorBuilder: (_, __) => const SizedBox(width: 8),
+        separatorBuilder: (_, _) => const SizedBox(width: 8),
         itemBuilder: (_, i) {
           final (value, label) = _filters[i];
           final selected = _filter == value;

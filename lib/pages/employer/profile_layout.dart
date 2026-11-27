@@ -205,6 +205,7 @@ class ProfileLayout extends StatelessWidget {
 
   /// Widget mostrati a destra nella top bar (es. tasto Segnala).
   final List<Widget>? actions;
+  final Future<void> Function() onRefresh;
 
   const ProfileLayout({
     super.key,
@@ -218,6 +219,7 @@ class ProfileLayout extends StatelessWidget {
     this.tags = const [],
     this.sections = const [],
     this.actions,
+    required this.onRefresh,
   });
 
   Widget _topBar(BuildContext context) {
@@ -410,7 +412,11 @@ class ProfileLayout extends StatelessWidget {
     }
     return Scaffold(
       backgroundColor: kBg,
-      body: SingleChildScrollView(
+      body: RefreshIndicator(
+        color: kGold,
+        onRefresh: onRefresh,
+        child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
         child: Column(
           children: [
             _topBar(context),
@@ -441,6 +447,7 @@ class ProfileLayout extends StatelessWidget {
             ),
           ],
         ),
+      ),
       ),
     );
   }

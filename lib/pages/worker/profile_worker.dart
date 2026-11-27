@@ -573,6 +573,21 @@ class ProfileWorker extends StatelessWidget {
         .snapshots();
   }
 
+  Future<void> _refresh() async {
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null) return;
+    final db = FirebaseFirestore.instance;
+    await Future.wait([
+      db.collection(_usersCollection).doc(uid)
+          .get(const GetOptions(source: Source.server)),
+      db.collection('reviews').where('worker_id', isEqualTo: uid)
+          .orderBy('created_at', descending: true).limit(5)
+          .get(const GetOptions(source: Source.server)),
+      db.collection('service_cards').where('worker_id', isEqualTo: uid)
+          .get(const GetOptions(source: Source.server)),
+    ]);
+  }
+
   Widget _reviewsSection(
       BuildContext context, List<Map<String, dynamic>> reviews) {
     final sorted = newestReviews(reviews);
@@ -875,7 +890,11 @@ class ProfileWorker extends StatelessWidget {
                       : scores.reduce((a, b) => a + b) / scores.length);
               final reviewCount = (data['reviews_count'] as num?)?.toInt() ??
                   (scores.isEmpty ? reviews.length : scores.length);
-              return SingleChildScrollView(
+              return RefreshIndicator(
+                color: _gold,
+                onRefresh: _refresh,
+                child: SingleChildScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
                 child: Column(
                   children: [
                     _topBar(context),
@@ -925,6 +944,7 @@ class ProfileWorker extends StatelessWidget {
                     ),
                   ],
                 ),
+              ),
               );
             },
           );

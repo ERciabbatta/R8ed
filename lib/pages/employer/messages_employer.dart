@@ -146,6 +146,7 @@ class _MessagesEmployerState extends State<MessagesEmployer> {
       subtitle: 'Le tue conversazioni con i worker.',
       child: QueryList(
       query: _query,
+        refreshEnabled: false,
         emptyText:
         'Nessuna conversazione.\nApri un job e scrivi a un candidato.',
         sort: _newest,

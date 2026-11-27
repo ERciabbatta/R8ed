@@ -228,6 +228,7 @@ class _ProfilePage extends StatelessWidget {
   final String photoUrl;
   final List<Widget>? actions;
   final List<Widget> sections;
+  final Future<void> Function() onRefresh;
 
   const _ProfilePage({
     required this.title,
@@ -238,6 +239,7 @@ class _ProfilePage extends StatelessWidget {
     required this.reviewsCount,
     required this.tags,
     required this.sections,
+    required this.onRefresh,
     this.photoUrl = '',
     this.actions,
   });
@@ -460,7 +462,11 @@ class _ProfilePage extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: _bg,
-      body: SingleChildScrollView(
+      body: RefreshIndicator(
+        color: _gold,
+        onRefresh: onRefresh,
+        child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
         child: Column(
           children: [
             _topBar(context),
@@ -489,6 +495,7 @@ class _ProfilePage extends StatelessWidget {
             ),
           ],
         ),
+      ),
       ),
     );
   }
@@ -684,6 +691,18 @@ class EmployerProfileViewer extends StatelessWidget {
                 final isOther =
                     FirebaseAuth.instance.currentUser?.uid != employerId;
                 return _ProfilePage(
+                  onRefresh: () async {
+                    await Future.wait([
+                      db.collection('employers').doc(employerId)
+                          .get(const GetOptions(source: Source.server)),
+                      db.collection('jobs').where('employer_id', isEqualTo: employerId)
+                          .orderBy('created_at', descending: true).limit(6)
+                          .get(const GetOptions(source: Source.server)),
+                      db.collection('reviews').where('employer_id', isEqualTo: employerId)
+                          .orderBy('created_at', descending: true).limit(5)
+                          .get(const GetOptions(source: Source.server)),
+                    ]);
+                  },
                   title: 'Profilo azienda',
                   name: company,
                   actions: isOther
@@ -853,6 +872,17 @@ class WorkerProfileViewer extends StatelessWidget {
                 final displayName = name.isEmpty ? 'Worker' : name;
                 final bio = firstText(user, ['bio', 'description']);
                 return _ProfilePage(
+                  onRefresh: () async {
+                    await Future.wait([
+                      db.collection('workers').doc(workerId)
+                          .get(const GetOptions(source: Source.server)),
+                      db.collection('service_cards').where('worker_id', isEqualTo: workerId)
+                          .get(const GetOptions(source: Source.server)),
+                      db.collection('reviews').where('worker_id', isEqualTo: workerId)
+                          .orderBy('created_at', descending: true).limit(5)
+                          .get(const GetOptions(source: Source.server)),
+                    ]);
+                  },
                   title: 'Profilo worker',
                   name: displayName,
                   actions: isOther
@@ -1499,6 +1529,15 @@ class EmployerPersonViewer extends StatelessWidget {
                     FirebaseAuth.instance.currentUser?.uid != employerId;
 
                 return _ProfilePage(
+                  onRefresh: () async {
+                    await Future.wait([
+                      db.collection('employers').doc(employerId)
+                          .get(const GetOptions(source: Source.server)),
+                      db.collection('reviews').where('employer_person_id', isEqualTo: employerId)
+                          .orderBy('created_at', descending: true).limit(5)
+                          .get(const GetOptions(source: Source.server)),
+                    ]);
+                  },
                   title: 'Profilo datore',
                   name: displayName,
                   actions: isOther

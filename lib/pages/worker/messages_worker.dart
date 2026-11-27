@@ -245,6 +245,7 @@ class _MessagesWorkerState extends State<MessagesWorker> {
               ),
               child: PaginatedFirestoreList(
                 query: _query,
+                refreshEnabled: false,
                 emptyText:
                     'Nessuna conversazione.\nI datori di lavoro potranno scriverti per primi.',
                 padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),

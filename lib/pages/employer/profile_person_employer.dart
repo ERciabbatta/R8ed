@@ -40,6 +40,19 @@ class ProfilePersonEmployer extends StatelessWidget {
         .snapshots();
   }
 
+  Future<void> _refresh() async {
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null) return;
+    final db = FirebaseFirestore.instance;
+    await Future.wait([
+      db.collection('users').doc(uid)
+          .get(const GetOptions(source: Source.server)),
+      db.collection('reviews').where('employer_id', isEqualTo: uid)
+          .orderBy('created_at', descending: true).limit(5)
+          .get(const GetOptions(source: Source.server)),
+    ]);
+  }
+
   List<Map<String, dynamic>> _maps(Map<String, dynamic> data, String key) {
     final raw = data[key];
     if (raw is! List) return [];
@@ -600,7 +613,11 @@ class ProfilePersonEmployer extends StatelessWidget {
                       : scores.reduce((a, b) => a + b) / scores.length);
               final reviewCount = (data['reviews_count'] as num?)?.toInt() ??
                   (scores.isEmpty ? reviews.length : scores.length);
-              return SingleChildScrollView(
+              return RefreshIndicator(
+                color: _gold,
+                onRefresh: _refresh,
+                child: SingleChildScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
                 child: Column(
                   children: [
                     _topBar(context),
@@ -640,6 +657,7 @@ class ProfilePersonEmployer extends StatelessWidget {
                     ),
                   ],
                 ),
+              ),
               );
             },
           );

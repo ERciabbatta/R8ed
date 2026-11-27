@@ -23,19 +23,28 @@ class _ProfileEmployerState extends State<ProfileEmployer> {
   late final Stream<DocumentSnapshot<Map<String, dynamic>>> _empS =
   FirebaseFirestore.instance.collection('employers').doc(_uid).snapshots();
 
+  Future<void> _refresh() async {
+    final db = FirebaseFirestore.instance;
+    await Future.wait([
+      db.collection('users').doc(_uid)
+          .get(const GetOptions(source: Source.server)),
+      db.collection('employers').doc(_uid)
+          .get(const GetOptions(source: Source.server)),
+    ]);
+  }
+
   Widget _choice({
     required String title,
     required String subtitle,
     required Widget visual,
     required Widget page,
   }) {
-    return Expanded(
-      child: GestureDetector(
-        onTap: () => Navigator.push(
-          context,
-          MaterialPageRoute(builder: (_) => page),
-        ),
-        child: Container(
+    return GestureDetector(
+      onTap: () => Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => page),
+      ),
+      child: Container(
           width: double.infinity,
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
@@ -76,7 +85,6 @@ class _ProfileEmployerState extends State<ProfileEmployer> {
               const Icon(Icons.chevron_right_rounded, color: kNavy, size: 30),
             ],
           ),
-        ),
       ),
     );
   }
@@ -144,27 +152,42 @@ class _ProfileEmployerState extends State<ProfileEmployer> {
                   .trim();
               final company = firstText(
                   emp, ['company_name', 'business_name', 'company', 'name']);
-              return Padding(
-                padding: const EdgeInsets.fromLTRB(16, 20, 16, kBottomNavHeight),
-                child: Column(
-                  children: [
-                    _choice(
-                      title: 'Profilo azienda',
-                      subtitle: company,
-                      visual: _iconCircle(Icons.business_rounded),
-                      page: const ProfileCompanyEmployer(),
+              return RefreshIndicator(
+                color: kGold,
+                onRefresh: _refresh,
+                child: LayoutBuilder(
+                  builder: (context, constraints) => SingleChildScrollView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(
+                            16, 20, 16, kBottomNavHeight),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            _choice(
+                              title: 'Profilo azienda',
+                              subtitle: company,
+                              visual: _iconCircle(Icons.business_rounded),
+                              page: const ProfileCompanyEmployer(),
+                            ),
+                            const SizedBox(height: 14),
+                            _choice(
+                              title: 'Profilo personale',
+                              subtitle: person.isEmpty
+                                  ? 'I tuoi dati personali'
+                                  : person,
+                              visual: initialsAvatar(person, 88),
+                              page: const ProfilePersonEmployer(),
+                            ),
+                            const SizedBox(height: 10),
+                            const LogoutWidget(),
+                          ],
+                        ),
+                      ),
                     ),
-                    const SizedBox(height: 14),
-                    _choice(
-                      title: 'Profilo personale',
-                      subtitle:
-                      person.isEmpty ? 'I tuoi dati personali' : person,
-                      visual: initialsAvatar(person, 88),
-                      page: const ProfilePersonEmployer(),
-                    ),
-                    const SizedBox(height: 10),
-                    const LogoutWidget(),
-                  ],
+                  ),
                 ),
               );
             },

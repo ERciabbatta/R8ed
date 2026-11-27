@@ -79,6 +79,23 @@ class _HomeWorkerState extends State<HomeWorker> {
     return JobService.getCompatibleJobs(uid);
   }
 
+  Future<void> _refreshHome() async {
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null) return;
+    final db = FirebaseFirestore.instance;
+    final compatible = _compatibleJobs();
+    setState(() => _compatibleFuture = compatible);
+    await Future.wait([
+      db.collection(_usersCollection).doc(uid)
+          .get(const GetOptions(source: Source.server)).then<void>((_) {}),
+      db.collection('notification_stats').doc(uid)
+          .get(const GetOptions(source: Source.server)).then<void>((_) {}),
+      db.collection('service_cards').where('worker_id', isEqualTo: uid)
+          .get(const GetOptions(source: Source.server)).then<void>((_) {}),
+      compatible.then<void>((_) {}),
+    ]);
+  }
+
   List<Map<String, dynamic>> _list(
       Map<String, dynamic> data,
       String key,
@@ -760,7 +777,11 @@ class _HomeWorkerState extends State<HomeWorker> {
                         as num?) ??
                     0) >
                 0;
-            return SingleChildScrollView(
+            return RefreshIndicator(
+              color: _gold,
+              onRefresh: _refreshHome,
+              child: SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
               padding: EdgeInsets.only(
                 bottom: MediaQuery.paddingOf(context).bottom + 100,
               ),
@@ -799,6 +820,7 @@ class _HomeWorkerState extends State<HomeWorker> {
                   ),
                 ],
               ),
+            ),
             );
           },
         );

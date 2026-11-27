@@ -13,6 +13,7 @@ class PaginatedFirestoreList extends StatefulWidget {
   final Widget Function(BuildContext, Map<String, dynamic>) itemBuilder;
   final Color progressColor;
   final Color errorColor;
+  final bool refreshEnabled;
 
   const PaginatedFirestoreList({
     super.key,
@@ -25,6 +26,7 @@ class PaginatedFirestoreList extends StatefulWidget {
     this.sort,
     this.progressColor = const Color(0xFFFFB800),
     this.errorColor = const Color(0xFF6B7385),
+    this.refreshEnabled = true,
   });
 
   @override
@@ -107,6 +109,24 @@ class _PaginatedFirestoreListState extends State<PaginatedFirestoreList> {
     }
   }
 
+  Future<void> _refresh() async {
+    final snapshot = await widget.query
+        .limit(widget.pageSize)
+        .get(const GetOptions(source: Source.server));
+    if (!mounted) return;
+    setState(() {
+      _firstPage
+        ..clear()
+        ..addEntries(snapshot.docs.map((doc) => MapEntry(doc.id, doc)));
+      _olderPages.clear();
+      _cursor = snapshot.docs.isEmpty ? null : snapshot.docs.last;
+      _hasMore = snapshot.docs.length == widget.pageSize;
+      _loading = false;
+      _loadingMore = false;
+      _error = null;
+    });
+  }
+
   List<Map<String, dynamic>> _items() {
     final docs = <String, QueryDocumentSnapshot<Map<String, dynamic>>>{
       ..._olderPages,
@@ -121,36 +141,39 @@ class _PaginatedFirestoreListState extends State<PaginatedFirestoreList> {
   @override
   Widget build(BuildContext context) {
     final items = _items();
-    if (_loading && items.isEmpty) {
-      return Center(
-        child: CircularProgressIndicator(color: widget.progressColor),
-      );
-    }
-    if (_error != null && items.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Text(
-            'Impossibile caricare gli elementi. Riprova.',
-            textAlign: TextAlign.center,
-            style: TextStyle(color: widget.errorColor),
-          ),
-        ),
-      );
-    }
-    if (items.isEmpty && !_hasMore) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Text(widget.emptyText, textAlign: TextAlign.center),
-        ),
-      );
-    }
-
-    return ListView.builder(
+    final list = ListView.builder(
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: widget.padding,
-      itemCount: items.length + (_hasMore || _loadingMore || _error != null ? 1 : 0),
+      itemCount: items.isEmpty && (_loading || _error != null || !_hasMore)
+          ? 1
+          : items.length + (_hasMore || _loadingMore || _error != null ? 1 : 0),
       itemBuilder: (context, index) {
+        if (items.isEmpty) {
+          if (_loading) {
+            return SizedBox(
+              height: MediaQuery.sizeOf(context).height * .6,
+              child: Center(
+                child: CircularProgressIndicator(color: widget.progressColor),
+              ),
+            );
+          }
+          if (_error != null) {
+            return SizedBox(
+              height: MediaQuery.sizeOf(context).height * .6,
+              child: Center(
+                child: Text(
+                  'Impossibile caricare gli elementi. Riprova.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: widget.errorColor),
+                ),
+              ),
+            );
+          }
+          return SizedBox(
+            height: MediaQuery.sizeOf(context).height * .6,
+            child: Center(child: Text(widget.emptyText, textAlign: TextAlign.center)),
+          );
+        }
         if (index < items.length) return widget.itemBuilder(context, items[index]);
         if (_loadingMore) {
           return Padding(
@@ -169,6 +192,12 @@ class _PaginatedFirestoreListState extends State<PaginatedFirestoreList> {
           ),
         );
       },
+    );
+    if (!widget.refreshEnabled) return list;
+    return RefreshIndicator(
+      color: widget.progressColor,
+      onRefresh: _refresh,
+      child: list,
     );
   }
 }

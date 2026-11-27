@@ -90,6 +90,29 @@ class _AllReviewsPageState extends State<AllReviewsPage> {
     }
   }
 
+  Future<void> _refresh() async {
+    final snapshot = await _reviewsQuery.limit(20).get(
+      const GetOptions(source: Source.server),
+    );
+    if (!mounted) return;
+    final fresh = snapshot.docs
+        .map((doc) => {...doc.data(), 'id': doc.id})
+        .toList();
+    setState(() {
+      _reviews
+        ..clear()
+        ..addAll(fresh.isEmpty && widget.initialReviews != null
+            ? widget.initialReviews!
+            : fresh);
+      _cursor = snapshot.docs.isEmpty ? null : snapshot.docs.last;
+      _hasMore = fresh.isEmpty && widget.initialReviews != null
+          ? false
+          : snapshot.docs.length == 20;
+      _error = null;
+      _loading = false;
+    });
+  }
+
   String _formatDate(dynamic v) {
     if (v is! Timestamp) return '';
     final d = v.toDate();
@@ -241,28 +264,49 @@ class _AllReviewsPageState extends State<AllReviewsPage> {
         children: [
           _topBar(context),
           Expanded(
-            child: _loading && _reviews.isEmpty
-                ? const Center(child: CircularProgressIndicator(color: _gold))
-                : _error != null && _reviews.isEmpty
-                    ? Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          _message('Impossibile caricare le recensioni'),
-                          TextButton.icon(
-                            onPressed: _loadMore,
-                            icon: const Icon(Icons.refresh_rounded),
-                            label: const Text('Riprova'),
-                          ),
-                        ],
-                      )
-                    : _reviews.isEmpty
-                        ? _message('Ancora nessuna recensione')
-                        : ListView.separated(
+            child: RefreshIndicator(
+              color: _gold,
+              onRefresh: _refresh,
+              child: ListView.separated(
+                            physics: const AlwaysScrollableScrollPhysics(),
                             padding: const EdgeInsets.fromLTRB(16, 18, 16, 24),
-                            itemCount: _reviews.length + (_hasMore || _loading ? 1 : 0),
-                            separatorBuilder: (_, _) =>
-                                const SizedBox(height: 12),
-                            itemBuilder: (_, index) {
+                            itemCount: _reviews.isEmpty
+                                ? 1
+                                : _reviews.length + (_hasMore || _loading ? 1 : 0),
+                            separatorBuilder: (_, _) => const SizedBox(height: 12),
+                            itemBuilder: (context, index) {
+                              if (_reviews.isEmpty) {
+                                if (_loading) {
+                                  return SizedBox(
+                                    height: MediaQuery.sizeOf(context).height * .6,
+                                    child: const Center(
+                                      child: CircularProgressIndicator(color: _gold),
+                                    ),
+                                  );
+                                }
+                                if (_error != null) {
+                                  return SizedBox(
+                                    height: MediaQuery.sizeOf(context).height * .6,
+                                    child: Center(
+                                      child: Column(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          _message('Impossibile caricare le recensioni'),
+                                          TextButton.icon(
+                                            onPressed: _loadMore,
+                                            icon: const Icon(Icons.refresh_rounded),
+                                            label: const Text('Riprova'),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  );
+                                }
+                                return SizedBox(
+                                  height: MediaQuery.sizeOf(context).height * .6,
+                                  child: _message('Ancora nessuna recensione'),
+                                );
+                              }
                               if (index == _reviews.length) {
                                 return Center(
                                   child: TextButton.icon(
@@ -289,6 +333,7 @@ class _AllReviewsPageState extends State<AllReviewsPage> {
                               return _reviewCard(data, canReport: canReport);
                             },
                           ),
+            ),
           ),
         ],
       ),
