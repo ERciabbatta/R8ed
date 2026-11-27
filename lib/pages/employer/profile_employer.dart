@@ -152,44 +152,66 @@ class _ProfileEmployerState extends State<ProfileEmployer> {
                   .trim();
               final company = firstText(
                   emp, ['company_name', 'business_name', 'company', 'name']);
-              return RefreshIndicator(
-                color: kGold,
-                onRefresh: _refresh,
-                child: LayoutBuilder(
-                  builder: (context, constraints) => SingleChildScrollView(
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    child: ConstrainedBox(
-                      constraints: BoxConstraints(minHeight: constraints.maxHeight),
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(
-                            16, 20, 16, kBottomNavHeight),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            _choice(
-                              title: 'Profilo azienda',
-                              subtitle: company,
-                              visual: _iconCircle(Icons.business_rounded),
-                              page: const ProfileCompanyEmployer(),
-                            ),
-                            const SizedBox(height: 14),
-                            _choice(
-                              title: 'Profilo personale',
-                              subtitle: person.isEmpty
-                                  ? 'I tuoi dati personali'
-                                  : person,
-                              visual: initialsAvatar(person, 88),
-                              page: const ProfilePersonEmployer(),
-                            ),
-                            const SizedBox(height: 10),
-                            const LogoutWidget(),
-                          ],
-                        ),
+
+              return Column(
+                children: [
+                  // Area scrollabile: soltanto le due card
+                  Expanded(
+                    child: RefreshIndicator(
+                      color: kGold,
+                      onRefresh: _refresh,
+                      child: LayoutBuilder(
+                        builder: (context, constraints) {
+                          const spacing = 14.0;
+                          ((constraints.maxHeight - spacing) / 2)
+                              .clamp(220.0, 300.0);
+
+                          return Column(
+                            children: [
+                              Expanded(
+                                child: Padding(
+                                  padding: const EdgeInsets.fromLTRB(16, 20, 16, 12),
+                                  child: Column(
+                                    children: [
+                                      Expanded(
+                                        child: _choice(
+                                          title: 'Profilo azienda',
+                                          subtitle: company,
+                                          visual: _iconCircle(Icons.business_rounded),
+                                          page: const ProfileCompanyEmployer(),
+                                        ),
+                                      ),
+
+                                      const SizedBox(height: 14),
+
+                                      Expanded(
+                                        child: _choice(
+                                          title: 'Profilo personale',
+                                          subtitle: person.isEmpty
+                                              ? 'I tuoi dati personali'
+                                              : person,
+                                          visual: initialsAvatar(person, 88),
+                                          page: const ProfilePersonEmployer(),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+
+                              const Padding(
+                                padding: EdgeInsets.only(top: 4, bottom: 8),
+                                child: LogoutWidget(),
+                              ),
+                            ],
+                          );
+                        },
                       ),
                     ),
                   ),
-                ),
+                ],
               );
+
             },
           );
         },
