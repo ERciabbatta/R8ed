@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:r8ed/pages/employer/employer_ui.dart';
 import 'package:r8ed/pages/profile_viewer.dart';
+import 'package:r8ed/services/job_service.dart';
 import 'package:r8ed/widgets/job_status.dart';
 
 class CandidatesEmployer extends StatefulWidget {
@@ -15,6 +18,65 @@ class CandidatesEmployer extends StatefulWidget {
 
 class _CandidatesEmployerState extends State<CandidatesEmployer> {
   String _selected = 'Tutti';
+  final Set<String> _expirySyncInFlight = {};
+
+  bool _jobExpired(Map<String, dynamic> job) {
+    final end = JobService.jobEndTime(job);
+    return end != null && !end.isAfter(DateTime.now());
+  }
+
+  void _rejectExpiredProposals(
+    List<QueryDocumentSnapshot<Map<String, dynamic>>> proposals,
+    Map<String, Map<String, dynamic>> jobsById,
+  ) {
+    final expired = proposals.where((proposal) {
+      final data = proposal.data();
+      final status = norm(data['status']);
+      final job = jobsById[data['job_id']?.toString()];
+      return !_expirySyncInFlight.contains(proposal.id) &&
+          ['pending', 'in attesa', 'pending_review'].contains(status) &&
+          job != null &&
+          _jobExpired(job);
+    }).toList();
+    if (expired.isEmpty) return;
+
+    _expirySyncInFlight.addAll(expired.map((proposal) => proposal.id));
+    unawaited(() async {
+      try {
+        final db = FirebaseFirestore.instance;
+        for (var start = 0; start < expired.length; start += 200) {
+          final batch = db.batch();
+          for (final proposal in expired.skip(start).take(200)) {
+            final data = proposal.data();
+            final jobId = data['job_id']?.toString() ?? '';
+            final job = jobsById[jobId] ?? <String, dynamic>{};
+            final workerId = firstText(data, ['worker_id', 'user_id']);
+            batch.update(proposal.reference, {'status': 'rejected'});
+            if (workerId.isNotEmpty) {
+              final notification = db
+                  .collection('notifications')
+                  .doc('expired_${jobId}_${proposal.id}');
+              batch.set(notification, {
+                'user_id': workerId,
+                'type': 'proposal_rejected',
+                'title': 'Candidatura non accolta',
+                'body':
+                    '"${firstText(job, ['title', 'role'], 'Lavoro')}" è scaduto. La tua candidatura è stata rifiutata.',
+                'read': false,
+                'job_id': jobId,
+                'created_at': FieldValue.serverTimestamp(),
+              });
+            }
+          }
+          await batch.commit();
+        }
+      } catch (error) {
+        debugPrint('Impossibile rifiutare candidature per job scaduti: $error');
+      } finally {
+        _expirySyncInFlight.removeAll(expired.map((proposal) => proposal.id));
+      }
+    }());
+  }
 
   Future<void> _refresh() async {
     final uid = FirebaseAuth.instance.currentUser?.uid ?? '';
@@ -65,6 +127,8 @@ class _CandidatesEmployerState extends State<CandidatesEmployer> {
       Map<String, dynamic> candidate,
       Map<String, dynamic> jobsById,
       ) {
+    final job = jobsById[candidate['job_id']?.toString()] ?? {};
+    if (_jobExpired(job)) return 'passato';
     final proposalStatus = norm(candidate['status']);
     if (proposalStatus == 'pending' ||
         proposalStatus == 'in attesa' ||
@@ -261,6 +325,10 @@ class _CandidatesEmployerState extends State<CandidatesEmployer> {
                   final jobsById = <String, Map<String, dynamic>>{
                     for (final d in jobsSnap.data!.docs) d.id: d.data(),
                   };
+                  _rejectExpiredProposals(
+                    proposalsSnap.data!.docs,
+                    jobsById,
+                  );
                   final allByKey = <String, Map<String, dynamic>>{};
                   for (final d in matchesSnap.data!.docs) {
                     final candidate = {...d.data(), 'id': d.id};
