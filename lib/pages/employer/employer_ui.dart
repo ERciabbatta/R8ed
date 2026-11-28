@@ -15,7 +15,7 @@ const kBorder = Color(0xFF9AA0B5);
 const kMuted = Color(0xFFB4BED3);
 const kIconBg = Color(0xFFE6E9F2);
 const kGreen = Color(0xFF2E9E6B);
-const double kBottomNavHeight = 90;
+const double kBottomNavHeight = 70;
 
 
 const _months = [
