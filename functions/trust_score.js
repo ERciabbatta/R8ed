@@ -44,6 +44,7 @@ function calculateTrustScore(
   let weightedScoreSum = 0;
   let weightSum = 0;
   for (const review of reviews) {
+    if (review.moderation_status === "hidden") continue;
     const score = Number(review.score ?? review.rating);
     if (!Number.isFinite(score) || score < 1 || score > 5) continue;
     const weight = Math.max(0.1, Math.min(Number(review.calculated_weight) || 1, 3));

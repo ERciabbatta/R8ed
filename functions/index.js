@@ -3,6 +3,7 @@ const {
   onDocumentWritten,
 } = require("firebase-functions/v2/firestore");
 const { onCall, HttpsError } = require("firebase-functions/v2/https");
+const { processReport } = require("./report_moderation");
 const admin = require("firebase-admin");
 const { recalculateTrustScore } = require("./trust_score");
 const {
@@ -152,6 +153,11 @@ exports.updateEngagementStats = onDocumentWritten(
 exports.updateNotificationStats = onDocumentWritten(
   "notifications/{id}",
   syncNotificationStats
+);
+
+exports.moderateNewReport = onDocumentCreated(
+  { document: "reports/{reportId}", retry: true },
+  processReport
 );
 
 async function pushToUser(uid, notification, data) {

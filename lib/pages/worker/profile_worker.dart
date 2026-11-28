@@ -878,6 +878,8 @@ class ProfileWorker extends StatelessWidget {
               final reviews = storedReviews.isEmpty
                   ? _maps(data, 'reviews')
                   : storedReviews;
+              reviews.removeWhere(
+                  (review) => review['moderation_status'] == 'hidden');
               final scores = reviews
                   .map((review) =>
               (review['score'] ?? review['rating']) as num?)

@@ -68,11 +68,13 @@ class _AllReviewsPageState extends State<AllReviewsPage> {
       final snapshot = await query.get();
       if (!mounted) return;
       final fresh = snapshot.docs
+          .where((doc) => doc.data()['moderation_status'] != 'hidden')
           .map((doc) => {...doc.data(), 'id': doc.id})
           .toList();
       setState(() {
         if (_reviews.isEmpty && fresh.isEmpty && widget.initialReviews != null) {
-          _reviews.addAll(widget.initialReviews!);
+          _reviews.addAll(widget.initialReviews!
+              .where((review) => review['moderation_status'] != 'hidden'));
           _hasMore = false;
         } else {
           _reviews.addAll(fresh);
@@ -96,6 +98,7 @@ class _AllReviewsPageState extends State<AllReviewsPage> {
     );
     if (!mounted) return;
     final fresh = snapshot.docs
+        .where((doc) => doc.data()['moderation_status'] != 'hidden')
         .map((doc) => {...doc.data(), 'id': doc.id})
         .toList();
     setState(() {
@@ -103,6 +106,7 @@ class _AllReviewsPageState extends State<AllReviewsPage> {
         ..clear()
         ..addAll(fresh.isEmpty && widget.initialReviews != null
             ? widget.initialReviews!
+                .where((review) => review['moderation_status'] != 'hidden')
             : fresh);
       _cursor = snapshot.docs.isEmpty ? null : snapshot.docs.last;
       _hasMore = fresh.isEmpty && widget.initialReviews != null

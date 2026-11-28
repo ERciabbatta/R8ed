@@ -66,12 +66,16 @@ Map<String, dynamic> normalizeReview(Map<String, dynamic> review) {
     'author': firstText(review, ['author', 'reviewer_name']),
     'place': firstText(review, ['place']),
     'date': review['date'] ?? review['created_at'],
+    'moderation_status': review['moderation_status'],
   };
 }
 
 List<Map<String, dynamic>> newestReviews(
     Iterable<Map<String, dynamic>> reviews) {
-  return reviews.map(normalizeReview).toList()
+  return reviews
+      .where((review) => review['moderation_status'] != 'hidden')
+      .map(normalizeReview)
+      .toList()
     ..sort((a, b) => byNewest(a, b, 'date'));
 }
 

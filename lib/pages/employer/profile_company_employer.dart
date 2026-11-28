@@ -269,6 +269,7 @@ class _ProfileCompanyEmployerState extends State<ProfileCompanyEmployer> {
               builder: (context, revSnap) {
                 final reviews = (revSnap.data?.docs ?? [])
                     .map((d) => _review(d.data()))
+                    .where((review) => review['moderation_status'] != 'hidden')
                     .toList();
 
                 final scores = reviews

@@ -90,7 +90,7 @@ function proposalContribution(proposal) {
 }
 
 function reviewContribution(review) {
-  if (!review) return {};
+  if (!review || review.moderation_status === "hidden") return {};
   const score = Number(review.score ?? review.rating);
   if (!Number.isFinite(score) || score < 1 || score > 5) return {};
   const targetType = review.employer_id ? "employer"
