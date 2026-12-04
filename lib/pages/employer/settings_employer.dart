@@ -7,6 +7,7 @@ import 'package:r8ed/pages/documents_page.dart';
 import 'package:r8ed/pages/privacy_policy.dart';
 import 'package:r8ed/pages/reset_password.dart';
 import 'package:r8ed/pages/terms_and_condition.dart';
+import 'package:r8ed/widgets/app_feedback.dart';
 import '../../widgets/logout_widget.dart';
 import '../../widgets/my_qr_code_page.dart';
 
@@ -36,7 +37,10 @@ class SettingsEmployer extends StatelessWidget {
         style: base,
         children: [
           const TextSpan(text: 'R'),
-          TextSpan(text: '8', style: base.copyWith(color: _gold)),
+          TextSpan(
+            text: '8',
+            style: base.copyWith(color: _gold),
+          ),
           const TextSpan(text: 'ed'),
         ],
       ),
@@ -110,10 +114,7 @@ class SettingsEmployer extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: 18,
-            vertical: 15,
-          ),
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
           child: Row(
             children: [
               Icon(icon, color: tint, size: 24),
@@ -128,11 +129,7 @@ class SettingsEmployer extends StatelessWidget {
                   ),
                 ),
               ),
-              const Icon(
-                Icons.chevron_right_rounded,
-                color: _navy,
-                size: 24,
-              ),
+              const Icon(Icons.chevron_right_rounded, color: _navy, size: 24),
             ],
           ),
         ),
@@ -160,12 +157,7 @@ class SettingsEmployer extends StatelessWidget {
           for (var i = 0; i < rows.length; i++) ...[
             rows[i],
             if (i != rows.length - 1)
-              const Divider(
-                height: 1,
-                indent: 60,
-                endIndent: 18,
-                color: _line,
-              ),
+              const Divider(height: 1, indent: 60, endIndent: 18, color: _line),
           ],
         ],
       ),
@@ -179,9 +171,7 @@ class SettingsEmployer extends StatelessWidget {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: Colors.white,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Text(
           'Elimina account',
           style: GoogleFonts.montserrat(
@@ -196,10 +186,7 @@ class SettingsEmployer extends StatelessWidget {
           children: [
             Text(
               'Questa azione è irreversibile. Verranno eliminati:',
-              style: GoogleFonts.montserrat(
-                fontSize: 13,
-                color: _navy,
-              ),
+              style: GoogleFonts.montserrat(fontSize: 13, color: _navy),
             ),
             const SizedBox(height: 8),
             ...[
@@ -208,14 +195,11 @@ class SettingsEmployer extends StatelessWidget {
               'Ingaggi, chat e notifiche',
               'L\'account Firebase Authentication',
             ].map(
-                  (s) => Padding(
+              (s) => Padding(
                 padding: const EdgeInsets.only(bottom: 4),
                 child: Text(
                   '• $s',
-                  style: GoogleFonts.montserrat(
-                    fontSize: 13,
-                    color: _grey,
-                  ),
+                  style: GoogleFonts.montserrat(fontSize: 13, color: _grey),
                 ),
               ),
             ),
@@ -247,16 +231,11 @@ class SettingsEmployer extends StatelessWidget {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: Text(
-              'Annulla',
-              style: GoogleFonts.montserrat(color: _grey),
-            ),
+            child: Text('Annulla', style: GoogleFonts.montserrat(color: _grey)),
           ),
           TextButton(
-            onPressed: () => Navigator.pop(
-              ctx,
-              confirmController.text.trim() == 'ELIMINA',
-            ),
+            onPressed: () =>
+                Navigator.pop(ctx, confirmController.text.trim() == 'ELIMINA'),
             child: Text(
               'Elimina definitivamente',
               style: GoogleFonts.montserrat(
@@ -273,7 +252,6 @@ class SettingsEmployer extends StatelessWidget {
 
     if (confirmed != true) return;
 
-    final scaffoldMessenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
     Object? deletionError;
     Object? signOutError;
@@ -284,9 +262,7 @@ class SettingsEmployer extends StatelessWidget {
         throw Exception('Utente non autenticato');
       }
 
-      await FirebaseFunctions.instance
-          .httpsCallable('deleteAccount')
-          .call();
+      await FirebaseFunctions.instance.httpsCallable('deleteAccount').call();
     } catch (e) {
       deletionError = e;
     }
@@ -300,15 +276,12 @@ class SettingsEmployer extends StatelessWidget {
     if (!context.mounted) return;
     navigator.pushNamedAndRemoveUntil('/', (route) => false);
     if (deletionError != null || signOutError != null) {
-      scaffoldMessenger.showSnackBar(
-        SnackBar(
-          content: Text(
-            deletionError != null
-                ? 'Eliminazione non riuscita: $deletionError'
-                : 'Impossibile chiudere la sessione: $signOutError',
-          ),
-          backgroundColor: _red,
-        ),
+      showAppFeedback(
+        context,
+        deletionError != null
+            ? 'Eliminazione non riuscita. Riprova.'
+            : 'Impossibile chiudere la sessione.',
+        tone: AppFeedbackTone.error,
       );
     }
   }
@@ -325,9 +298,7 @@ class SettingsEmployer extends StatelessWidget {
               width: double.infinity,
               decoration: const BoxDecoration(
                 color: _bg,
-                borderRadius: BorderRadius.vertical(
-                  top: Radius.circular(32),
-                ),
+                borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
               ),
               child: ClipRRect(
                 borderRadius: const BorderRadius.vertical(
@@ -385,7 +356,8 @@ class SettingsEmployer extends StatelessWidget {
                         onTap: () => Navigator.push(
                           context,
                           MaterialPageRoute(
-                            builder: (_) => const DocumentsPage(isWorker: false),
+                            builder: (_) =>
+                                const DocumentsPage(isWorker: false),
                           ),
                         ),
                       ),

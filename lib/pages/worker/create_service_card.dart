@@ -3,17 +3,14 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:r8ed/widgets/app_feedback.dart';
 import 'package:r8ed/services/job_service.dart';
 
 class CreateServiceCard extends StatefulWidget {
   final String? cardId;
   final Map<String, dynamic>? initialData;
 
-  const CreateServiceCard({
-    super.key,
-    this.cardId,
-    this.initialData,
-  });
+  const CreateServiceCard({super.key, this.cardId, this.initialData});
 
   @override
   State<CreateServiceCard> createState() => _CreateServiceCardState();
@@ -102,11 +99,14 @@ class _CreateServiceCardState extends State<CreateServiceCard> {
   }
 
   Future<void> _submit() async {
-    final amount =
-    double.tryParse(_amountCtrl.text.trim().replaceAll(',', '.'));
+    final amount = double.tryParse(
+      _amountCtrl.text.trim().replaceAll(',', '.'),
+    );
     if (_job == null || amount == null || amount <= 0) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Compila tipo di lavoro e importo')),
+      showAppFeedback(
+        context,
+        'Inserisci il tipo di lavoro e un importo valido.',
+        tone: AppFeedbackTone.error,
       );
       return;
     }
@@ -132,11 +132,13 @@ class _CreateServiceCardState extends State<CreateServiceCard> {
         await cards.add(payload);
       }
       if (mounted) Navigator.pop(context);
-    } catch (e) {
+    } catch (_) {
       if (mounted) {
         setState(() => _saving = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Errore: $e')),
+        showAppFeedback(
+          context,
+          'Non è stato possibile salvare la scheda. Riprova.',
+          tone: AppFeedbackTone.error,
         );
       }
     }
@@ -154,7 +156,10 @@ class _CreateServiceCardState extends State<CreateServiceCard> {
         style: base,
         children: [
           const TextSpan(text: 'R'),
-          TextSpan(text: '8', style: base.copyWith(color: _gold)),
+          TextSpan(
+            text: '8',
+            style: base.copyWith(color: _gold),
+          ),
           const TextSpan(text: 'ed'),
         ],
       ),
@@ -214,23 +219,18 @@ class _CreateServiceCardState extends State<CreateServiceCard> {
     );
   }
 
-  InputDecoration _inputDecoration({
-    required String hint,
-    Widget? prefixIcon,
-  }) {
-    OutlineInputBorder border(Color color, double width) =>
-        OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide(color: color, width: width),
-        );
+  InputDecoration _inputDecoration({required String hint, Widget? prefixIcon}) {
+    OutlineInputBorder border(Color color, double width) => OutlineInputBorder(
+      borderRadius: BorderRadius.circular(14),
+      borderSide: BorderSide(color: color, width: width),
+    );
     return InputDecoration(
       hintText: hint,
       hintStyle: GoogleFonts.montserrat(fontSize: 14, color: _grey),
       prefixIcon: prefixIcon,
       filled: true,
       fillColor: Colors.white,
-      contentPadding:
-      const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
       border: border(_border, 1.2),
       enabledBorder: border(_border, 1.2),
       focusedBorder: border(_navy, 1.5),
@@ -335,8 +335,9 @@ class _CreateServiceCardState extends State<CreateServiceCard> {
                 borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
               ),
               child: ClipRRect(
-                borderRadius:
-                const BorderRadius.vertical(top: Radius.circular(32)),
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(32),
+                ),
                 child: SingleChildScrollView(
                   padding: EdgeInsets.fromLTRB(
                     20,
@@ -355,8 +356,7 @@ class _CreateServiceCardState extends State<CreateServiceCard> {
                           ),
                           Container(
                             height: 54,
-                            padding:
-                            const EdgeInsets.symmetric(horizontal: 14),
+                            padding: const EdgeInsets.symmetric(horizontal: 14),
                             decoration: _fieldDecoration(),
                             child: DropdownButtonHideUnderline(
                               child: DropdownButton<String>(
@@ -380,17 +380,17 @@ class _CreateServiceCardState extends State<CreateServiceCard> {
                                 items: _jobOptions
                                     .map(
                                       (j) => DropdownMenuItem(
-                                    value: j,
-                                    child: Text(
-                                      j,
-                                      style: GoogleFonts.montserrat(
-                                        fontSize: 15,
-                                        fontWeight: FontWeight.w600,
-                                        color: _navy,
+                                        value: j,
+                                        child: Text(
+                                          j,
+                                          style: GoogleFonts.montserrat(
+                                            fontSize: 15,
+                                            fontWeight: FontWeight.w600,
+                                            color: _navy,
+                                          ),
+                                        ),
                                       ),
-                                    ),
-                                  ),
-                                )
+                                    )
                                     .toList(),
                                 onChanged: (v) => setState(() => _job = v),
                               ),
@@ -421,15 +421,14 @@ class _CreateServiceCardState extends State<CreateServiceCard> {
                             options: _rates,
                             selected: _rate,
                             onChanged: (v) => setState(() => _rate = v),
-                            selectedColor: _navy,
-                            selectedTextColor: Colors.white,
+                            selectedColor: _gold,
+                            selectedTextColor: _navy,
                           ),
                           const SizedBox(height: 22),
                           _label('Importo', _amountHint),
                           Container(
                             height: 54,
-                            padding:
-                            const EdgeInsets.symmetric(horizontal: 16),
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
                             decoration: _fieldDecoration(),
                             child: Row(
                               children: [
@@ -446,9 +445,9 @@ class _CreateServiceCardState extends State<CreateServiceCard> {
                                   child: TextField(
                                     controller: _amountCtrl,
                                     keyboardType:
-                                    const TextInputType.numberWithOptions(
-                                      decimal: true,
-                                    ),
+                                        const TextInputType.numberWithOptions(
+                                          decimal: true,
+                                        ),
                                     inputFormatters: [
                                       FilteringTextInputFormatter.allow(
                                         RegExp(r'[0-9.,]'),
@@ -494,7 +493,7 @@ class _CreateServiceCardState extends State<CreateServiceCard> {
                             ),
                             decoration: _inputDecoration(
                               hint:
-                              'Esperienza, specializzazioni e punti di forza',
+                                  'Esperienza, specializzazioni e punti di forza',
                             ),
                           ),
                         ],
@@ -515,32 +514,32 @@ class _CreateServiceCardState extends State<CreateServiceCard> {
                           ),
                           child: _saving
                               ? const SizedBox(
-                            width: 22,
-                            height: 22,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2.5,
-                              color: _navy,
-                            ),
-                          )
+                                  width: 22,
+                                  height: 22,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2.5,
+                                    color: _navy,
+                                  ),
+                                )
                               : Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Text(
-                                _isEditing
-                                    ? 'Salva modifiche'
-                                    : 'Continua',
-                                style: GoogleFonts.montserrat(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w800,
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Text(
+                                      _isEditing
+                                          ? 'Salva modifiche'
+                                          : 'Continua',
+                                      style: GoogleFonts.montserrat(
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    const Icon(
+                                      Icons.arrow_forward_rounded,
+                                      size: 20,
+                                    ),
+                                  ],
                                 ),
-                              ),
-                              const SizedBox(width: 8),
-                              const Icon(
-                                Icons.arrow_forward_rounded,
-                                size: 20,
-                              ),
-                            ],
-                          ),
                         ),
                       ),
                     ],

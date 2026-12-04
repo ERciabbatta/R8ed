@@ -1,4 +1,4 @@
-﻿import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:r8ed/services/consent_service.dart';
 
@@ -63,11 +63,7 @@ class AuthService {
       final batch = _db.batch();
       batch.set(
         _db.doc('users/$uid'),
-        _userData(
-          role: 'worker',
-          firstName: firstName,
-          lastName: lastName,
-        ),
+        _userData(role: 'worker', firstName: firstName, lastName: lastName),
       );
       batch.set(
         _db.doc('private_users/$uid'),
@@ -116,11 +112,7 @@ class AuthService {
         }
         tx.set(
           _db.doc('users/$uid'),
-          _userData(
-            role: 'employer',
-            firstName: firstName,
-            lastName: lastName,
-          ),
+          _userData(role: 'employer', firstName: firstName, lastName: lastName),
         );
         tx.set(
           _db.doc('private_users/$uid'),
@@ -141,16 +133,10 @@ class AuthService {
           // Kept for compatibility with existing company QR references.
           'qr_code': companyQr,
         });
-        tx.set(_db.doc('private_employers/$uid'), {
-          'address': address.trim(),
-        });
+        tx.set(_db.doc('private_employers/$uid'), {'address': address.trim()});
         tx.set(vatRef, {'employer_id': uid});
-        tx.set(_db.doc('qr_codes/$personalQr'), {
-          'employer_id': uid,
-        });
-        tx.set(_db.doc('qr_codes/$companyQr'), {
-          'employer_id': uid,
-        });
+        tx.set(_db.doc('qr_codes/$personalQr'), {'employer_id': uid});
+        tx.set(_db.doc('qr_codes/$companyQr'), {'employer_id': uid});
         ConsentService.addToTransaction(tx, uid: uid, role: 'employer');
       });
     } catch (e) {
@@ -172,11 +158,7 @@ class AuthService {
       final batch = _db.batch();
       batch.set(
         _db.doc('users/${user.uid}'),
-        _userData(
-          role: 'customer',
-          firstName: firstName,
-          lastName: lastName,
-        ),
+        _userData(role: 'customer', firstName: firstName, lastName: lastName),
       );
       batch.set(
         _db.doc('private_users/${user.uid}'),
@@ -194,8 +176,7 @@ class AuthService {
     required String lastName,
   }) async {
     final existingUser = _auth.currentUser;
-    final user = existingUser ??
-        (await _auth.signInAnonymously()).user;
+    final user = existingUser ?? (await _auth.signInAnonymously()).user;
     if (user == null) {
       throw AuthException('Impossibile creare il profilo cliente');
     }
@@ -260,17 +241,17 @@ class AuthService {
           return 'Errore di rete';
         case 'operation-not-allowed':
         case 'admin-restricted-operation':
-          return 'Registrazione anonima disabilitata su Firebase';
+          return 'Questa modalità di registrazione non è al momento disponibile.';
       }
     }
     if (e is FirebaseException) {
       switch (e.code) {
         case 'permission-denied':
-          return 'Permesso negato da Firebase. Verifica le regole Firestore';
+          return 'Non è possibile completare questa operazione con il tuo account.';
         case 'unavailable':
-          return 'Servizio Firebase non disponibile. Riprova';
+          return 'Servizio temporaneamente non disponibile. Riprova.';
       }
     }
-    return 'Errore imprevisto';
+    return 'Si è verificato un problema. Riprova.';
   }
 }

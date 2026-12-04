@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:r8ed/widgets/app_feedback.dart';
 
 /// Edit contact details of the signed-in account.
 ///
@@ -73,20 +74,26 @@ class _ContactDetailsPageState extends State<ContactDetailsPage> {
 
     try {
       final userSnap = await _db.collection('users').doc(user.uid).get();
-      final privateSnap =
-          await _db.collection('private_users').doc(user.uid).get();
+      final privateSnap = await _db
+          .collection('private_users')
+          .doc(user.uid)
+          .get();
       final userData = userSnap.data() ?? <String, dynamic>{};
       final privateData = privateSnap.data() ?? <String, dynamic>{};
       final isEmployer = userData['role'] == 'employer';
 
       var companyPhone = '';
       if (isEmployer) {
-        final employerSnap =
-        await _db.collection('employers').doc(user.uid).get();
-        companyPhone = _first(
-          employerSnap.data() ?? <String, dynamic>{},
-          ['company_phone', 'phone', 'phone_number', 'telefono'],
-        );
+        final employerSnap = await _db
+            .collection('employers')
+            .doc(user.uid)
+            .get();
+        companyPhone = _first(employerSnap.data() ?? <String, dynamic>{}, [
+          'company_phone',
+          'phone',
+          'phone_number',
+          'telefono',
+        ]);
       }
 
       if (!mounted) return;
@@ -96,16 +103,19 @@ class _ContactDetailsPageState extends State<ContactDetailsPage> {
             ? _first(privateData, ['email'])
             : (user.email ?? '');
         _emailController.text = _email;
-        _phoneController.text =
-            _first(privateData, ['phone', 'phone_number', 'telefono']);
+        _phoneController.text = _first(privateData, [
+          'phone',
+          'phone_number',
+          'telefono',
+        ]);
         _companyPhoneController.text = companyPhone;
         _loading = false;
       });
-    } catch (e) {
+    } catch (_) {
       if (!mounted) return;
       setState(() {
         _loading = false;
-        _loadError = 'Impossibile caricare i dati: $e';
+        _loadError = 'Impossibile caricare i dati. Riprova.';
       });
     }
   }
@@ -121,11 +131,10 @@ class _ContactDetailsPageState extends State<ContactDetailsPage> {
   }
 
   void _showMessage(String message, {bool error = false}) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        backgroundColor: error ? const Color(0xFFD33A3A) : null,
-      ),
+    showAppFeedback(
+      context,
+      message,
+      tone: error ? AppFeedbackTone.error : AppFeedbackTone.success,
     );
   }
 
@@ -143,8 +152,10 @@ class _ContactDetailsPageState extends State<ContactDetailsPage> {
       return;
     }
     if (_isEmployer) {
-      final companyError =
-      _validatePhone(companyPhone, 'il telefono dell\'azienda');
+      final companyError = _validatePhone(
+        companyPhone,
+        'il telefono dell\'azienda',
+      );
       if (companyError != null) {
         _showMessage(companyError, error: true);
         return;
@@ -154,17 +165,13 @@ class _ContactDetailsPageState extends State<ContactDetailsPage> {
     setState(() => _saving = true);
     try {
       final batch = _db.batch();
-      batch.set(
-        _db.collection('private_users').doc(user.uid),
-        {'phone': phone},
-        SetOptions(merge: true),
-      );
+      batch.set(_db.collection('private_users').doc(user.uid), {
+        'phone': phone,
+      }, SetOptions(merge: true));
       if (_isEmployer) {
-        batch.set(
-          _db.collection('employers').doc(user.uid),
-          {'company_phone': companyPhone},
-          SetOptions(merge: true),
-        );
+        batch.set(_db.collection('employers').doc(user.uid), {
+          'company_phone': companyPhone,
+        }, SetOptions(merge: true));
       }
       await batch.commit();
       if (!mounted) return;
@@ -173,13 +180,16 @@ class _ContactDetailsPageState extends State<ContactDetailsPage> {
       if (!mounted) return;
       _showMessage(
         e.code == 'permission-denied'
-            ? 'Permesso negato da Firebase. Verifica le regole Firestore'
-            : 'Errore: ${e.message ?? e.code}',
+            ? 'Non è possibile aggiornare questi dati con il tuo account.'
+            : 'Non è stato possibile aggiornare i dati. Riprova.',
         error: true,
       );
-    } catch (e) {
+    } catch (_) {
       if (!mounted) return;
-      _showMessage('Errore: $e', error: true);
+      _showMessage(
+        'Non è stato possibile aggiornare i dati. Riprova.',
+        error: true,
+      );
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -328,8 +338,7 @@ class _ContactDetailsPageState extends State<ContactDetailsPage> {
             fillColor: readOnly ? _chip : Colors.white,
             prefixIcon: Icon(icon, color: readOnly ? _grey : _navy, size: 22),
             suffixIcon: readOnly
-                ? const Icon(Icons.lock_outline_rounded,
-                color: _grey, size: 18)
+                ? const Icon(Icons.lock_outline_rounded, color: _grey, size: 18)
                 : null,
             contentPadding: const EdgeInsets.symmetric(vertical: 16),
             disabledBorder: border(_border),
@@ -423,21 +432,21 @@ class _ContactDetailsPageState extends State<ContactDetailsPage> {
             ),
             child: _saving
                 ? const SizedBox(
-              width: 22,
-              height: 22,
-              child: CircularProgressIndicator(
-                strokeWidth: 2.5,
-                color: _navy,
-              ),
-            )
+                    width: 22,
+                    height: 22,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2.5,
+                      color: _navy,
+                    ),
+                  )
                 : Text(
-              'Salva modifiche',
-              style: GoogleFonts.montserrat(
-                fontSize: 16,
-                fontWeight: FontWeight.w800,
-                color: _navy,
-              ),
-            ),
+                    'Salva modifiche',
+                    style: GoogleFonts.montserrat(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                      color: _navy,
+                    ),
+                  ),
           ),
         ),
       ],

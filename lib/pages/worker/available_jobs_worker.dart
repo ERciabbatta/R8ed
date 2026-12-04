@@ -12,8 +12,18 @@ const _grey = Color(0xFF7A8499);
 const _border = Color(0xFF9AA0B5);
 
 const _months = [
-  'GEN', 'FEB', 'MAR', 'APR', 'MAG', 'GIU',
-  'LUG', 'AGO', 'SET', 'OTT', 'NOV', 'DIC',
+  'GEN',
+  'FEB',
+  'MAR',
+  'APR',
+  'MAG',
+  'GIU',
+  'LUG',
+  'AGO',
+  'SET',
+  'OTT',
+  'NOV',
+  'DIC',
 ];
 
 class AvailableJobsCard extends StatefulWidget {
@@ -73,8 +83,7 @@ class AvailableJobsCardState extends State<AvailableJobsCard> {
 
   // Recupera la posizione attuale del lavoratore.
   Future<Position> _getCurrentPosition() async {
-    final serviceEnabled =
-    await Geolocator.isLocationServiceEnabled();
+    final serviceEnabled = await Geolocator.isLocationServiceEnabled();
 
     if (!serviceEnabled) {
       throw Exception(
@@ -82,8 +91,7 @@ class AvailableJobsCardState extends State<AvailableJobsCard> {
       );
     }
 
-    LocationPermission permission =
-    await Geolocator.checkPermission();
+    LocationPermission permission = await Geolocator.checkPermission();
 
     if (permission == LocationPermission.denied) {
       permission = await Geolocator.requestPermission();
@@ -132,16 +140,13 @@ class AvailableJobsCardState extends State<AvailableJobsCard> {
 
       if (value is Map) {
         latitude = value['latitude'] ?? value['lat'];
-        longitude = value['longitude'] ??
-            value['lng'] ??
-            value['lon'];
+        longitude = value['longitude'] ?? value['lng'] ?? value['lon'];
         break;
       }
     }
 
     latitude ??= job['latitude'] ?? job['lat'];
-    longitude ??=
-        job['longitude'] ?? job['lng'] ?? job['lon'];
+    longitude ??= job['longitude'] ?? job['lng'] ?? job['lon'];
 
     final lat = double.tryParse(latitude?.toString() ?? '');
     final lon = double.tryParse(longitude?.toString() ?? '');
@@ -152,22 +157,17 @@ class AvailableJobsCardState extends State<AvailableJobsCard> {
       return null;
     }
 
-    return {
-      'latitude': lat,
-      'longitude': lon,
-    };
+    return {'latitude': lat, 'longitude': lon};
   }
 
-  double _distanceKm(
-      Position workerPosition,
-      Map<String, double> jobPosition,
-      ) {
+  double _distanceKm(Position workerPosition, Map<String, double> jobPosition) {
     return Geolocator.distanceBetween(
-      workerPosition.latitude,
-      workerPosition.longitude,
-      jobPosition['latitude']!,
-      jobPosition['longitude']!,
-    ) / 1000;
+          workerPosition.latitude,
+          workerPosition.longitude,
+          jobPosition['latitude']!,
+          jobPosition['longitude']!,
+        ) /
+        1000;
   }
 
   Future<void> _loadMore() async {
@@ -188,7 +188,8 @@ class AvailableJobsCardState extends State<AvailableJobsCard> {
     try {
       _workerPosition ??= await _getCurrentPosition();
       if (!mounted) return;
-      if (_cards.isEmpty) _cards = await JobService.fetchActiveServiceCards(uid);
+      if (_cards.isEmpty)
+        _cards = await JobService.fetchActiveServiceCards(uid);
       if (!mounted) return;
 
       if (_cards.isEmpty) {
@@ -228,18 +229,19 @@ class AvailableJobsCardState extends State<AvailableJobsCard> {
       setState(() {
         _jobs.addAll(results);
         _jobs.sort((a, b) {
-          final matchOrder = ((b['match'] as num?) ?? 0)
-              .compareTo((a['match'] as num?) ?? 0);
+          final matchOrder = ((b['match'] as num?) ?? 0).compareTo(
+            (a['match'] as num?) ?? 0,
+          );
           return matchOrder != 0
               ? matchOrder
               : _millis(b).compareTo(_millis(a));
         });
         _loading = false;
       });
-    } catch (error) {
+    } catch (_) {
       if (!mounted) return;
       setState(() {
-        _error = error.toString().replaceFirst('Exception: ', '');
+        _error = 'Non è stato possibile caricare i lavori. Riprova.';
         _loading = false;
       });
     }
@@ -247,7 +249,7 @@ class AvailableJobsCardState extends State<AvailableJobsCard> {
 
   String _money(num v) => v.round().toString().replaceAllMapped(
     RegExp(r'\B(?=(\d{3})+(?!\d))'),
-        (_) => '.',
+    (_) => '.',
   );
 
   String _price(Map<String, dynamic> j) {
@@ -259,9 +261,7 @@ class AvailableJobsCardState extends State<AvailableJobsCard> {
       case 'hourly':
         return amount == null ? '' : '€ ${_money(amount)}/h';
       case 'performance':
-        return amount == null
-            ? ''
-            : '€ ${_money(amount)} a prestazione';
+        return amount == null ? '' : '€ ${_money(amount)} a prestazione';
       default:
         final v = budget ?? amount;
         return v == null ? '' : '€ ${_money(v)}';
@@ -277,14 +277,13 @@ class AvailableJobsCardState extends State<AvailableJobsCard> {
   }
 
   String _subtitle(Map<String, dynamic> job) {
-    final place = [job['company'], job['city']]
-        .where((e) => e != null && e.toString().isNotEmpty)
-        .join(' · ');
+    final place = [
+      job['company'],
+      job['city'],
+    ].where((e) => e != null && e.toString().isNotEmpty).join(' · ');
 
     final distance = job['distance_km'] as double?;
-    final distanceText = distance == null
-        ? ''
-        : '${distance.round()} km';
+    final distanceText = distance == null ? '' : '${distance.round()} km';
 
     final d = _date(job['date']);
     final start = job['start']?.toString() ?? '';
@@ -316,9 +315,7 @@ class AvailableJobsCardState extends State<AvailableJobsCard> {
       borderRadius: BorderRadius.circular(14),
       onTap: () => Navigator.of(context).push(
         MaterialPageRoute(
-          builder: (_) => JobDetailWorker(
-            jobId: job['id'].toString(),
-          ),
+          builder: (_) => JobDetailWorker(jobId: job['id'].toString()),
         ),
       ),
       child: Container(
@@ -404,11 +401,7 @@ class AvailableJobsCardState extends State<AvailableJobsCard> {
               ),
             ],
             const SizedBox(width: 4),
-            const Icon(
-              Icons.chevron_right_rounded,
-              color: _navy,
-              size: 28,
-            ),
+            const Icon(Icons.chevron_right_rounded, color: _navy, size: 28),
           ],
         ),
       ),
@@ -418,11 +411,7 @@ class AvailableJobsCardState extends State<AvailableJobsCard> {
   Widget _header(int count) {
     return Row(
       children: [
-        const Icon(
-          Icons.work_outline_rounded,
-          color: _navy,
-          size: 30,
-        ),
+        const Icon(Icons.work_outline_rounded, color: _navy, size: 30),
         const SizedBox(width: 10),
         const SizedBox(width: 14),
         Expanded(
@@ -449,11 +438,7 @@ class AvailableJobsCardState extends State<AvailableJobsCard> {
                     color: _navy,
                   ),
                 ),
-                const Icon(
-                  Icons.chevron_right_rounded,
-                  color: _navy,
-                  size: 18,
-                ),
+                const Icon(Icons.chevron_right_rounded, color: _navy, size: 18),
               ],
             ),
           )
@@ -486,10 +471,7 @@ class AvailableJobsCardState extends State<AvailableJobsCard> {
         child: Text(
           text,
           textAlign: TextAlign.center,
-          style: GoogleFonts.montserrat(
-            fontSize: 12,
-            color: _grey,
-          ),
+          style: GoogleFonts.montserrat(fontSize: 12, color: _grey),
         ),
       ),
     );

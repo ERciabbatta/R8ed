@@ -3,12 +3,14 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:r8ed/widgets/app_feedback.dart';
 import 'package:google_places_autocomplete_text_field/google_places_autocomplete_text_field.dart';
 import 'package:r8ed/services/job_service.dart';
 
 // Passa la chiave tramite --dart-define, senza inserirla direttamente nel codice.
-const String _googlePlacesApiKey =
-String.fromEnvironment('GOOGLE_PLACES_API_KEY');
+const String _googlePlacesApiKey = String.fromEnvironment(
+  'GOOGLE_PLACES_API_KEY',
+);
 
 class CreateJobEmployer extends StatefulWidget {
   const CreateJobEmployer({super.key});
@@ -37,18 +39,22 @@ class _CreateJobEmployerState extends State<CreateJobEmployer> {
     ('Ore', 'Tariffa oraria', 'hourly'),
     ('Prestazione', 'A servizio', 'performance'),
   ];
-  static const _payLabels = [
-    'Tariffa oraria',
-    'Compenso a prestazione',
-  ];
-  static const _payIcons = [
-    Icons.schedule_rounded,
-    Icons.handshake_outlined,
-  ];
+  static const _payLabels = ['Tariffa oraria', 'Compenso a prestazione'];
+  static const _payIcons = [Icons.schedule_rounded, Icons.handshake_outlined];
   static const _days = ['Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab', 'Dom'];
   static const _months = [
-    'Gen', 'Feb', 'Mar', 'Apr', 'Mag', 'Giu',
-    'Lug', 'Ago', 'Set', 'Ott', 'Nov', 'Dic'
+    'Gen',
+    'Feb',
+    'Mar',
+    'Apr',
+    'Mag',
+    'Giu',
+    'Lug',
+    'Ago',
+    'Set',
+    'Ott',
+    'Nov',
+    'Dic',
   ];
   static const _maxPerRole = 99;
 
@@ -141,7 +147,8 @@ class _CreateJobEmployerState extends State<CreateJobEmployer> {
       '${_days[d.weekday - 1]} ${d.day} ${_months[d.month - 1]} ${d.year}';
 
   double get _hours {
-    var minutes = (_end.hour * 60 + _end.minute) - (_start.hour * 60 + _start.minute);
+    var minutes =
+        (_end.hour * 60 + _end.minute) - (_start.hour * 60 + _start.minute);
     if (minutes <= 0) minutes += 24 * 60;
     return minutes / 60;
   }
@@ -150,8 +157,7 @@ class _CreateJobEmployerState extends State<CreateJobEmployer> {
       h == h.roundToDouble() ? h.toStringAsFixed(0) : h.toStringAsFixed(1);
 
   int get _amount => int.tryParse(_amountCtrl.text.trim()) ?? 0;
-  int get _requiredWorkers =>
-      _roleCounts.values.fold(0, (sum, n) => sum + n);
+  int get _requiredWorkers => _roleCounts.values.fold(0, (sum, n) => sum + n);
 
   int get _total => _pay == 0 ? (_amount * _hours).round() : _amount;
 
@@ -205,8 +211,7 @@ class _CreateJobEmployerState extends State<CreateJobEmployer> {
   }
 
   void _snack(String msg) {
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(msg)));
+    showAppFeedback(context, msg, tone: AppFeedbackTone.error);
   }
 
   Future<void> _publish() async {
@@ -248,7 +253,8 @@ class _CreateJobEmployerState extends State<CreateJobEmployer> {
         'amount': _amount,
         'budget': _total,
         'date': Timestamp.fromDate(
-            DateTime(_date.year, _date.month, _date.day)),
+          DateTime(_date.year, _date.month, _date.day),
+        ),
         'start': _fmtTime(_start),
         'end': _fmtTime(_end),
         'status': 'open',
@@ -263,7 +269,7 @@ class _CreateJobEmployerState extends State<CreateJobEmployer> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _saving = false);
-      _snack('Errore durante la pubblicazione');
+      _snack('Non è stato possibile pubblicare il job. Riprova.');
     }
   }
 
@@ -390,8 +396,7 @@ class _CreateJobEmployerState extends State<CreateJobEmployer> {
     filled: true,
     fillColor: Colors.white,
     counterText: '',
-    contentPadding:
-    const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
     enabledBorder: OutlineInputBorder(
       borderRadius: BorderRadius.circular(14),
       borderSide: const BorderSide(color: _border, width: 1.2),
@@ -415,7 +420,7 @@ class _CreateJobEmployerState extends State<CreateJobEmployer> {
         ),
         child: Text(
           'Per attivare la ricerca degli indirizzi configura '
-              'GOOGLE_PLACES_API_KEY con --dart-define.',
+          'GOOGLE_PLACES_API_KEY con --dart-define.',
           style: GoogleFonts.montserrat(
             fontSize: 12,
             color: _navy,
@@ -447,10 +452,7 @@ class _CreateJobEmployerState extends State<CreateJobEmployer> {
           decoration: _decoration('Cerca via, civico o struttura'),
           predictionBuilder: (prediction) {
             return Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 14,
-                vertical: 12,
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
               child: Row(
                 children: [
                   const Icon(
@@ -462,10 +464,7 @@ class _CreateJobEmployerState extends State<CreateJobEmployer> {
                   Expanded(
                     child: Text(
                       prediction.description ?? '',
-                      style: GoogleFonts.montserrat(
-                        fontSize: 12,
-                        color: _navy,
-                      ),
+                      style: GoogleFonts.montserrat(fontSize: 12, color: _navy),
                     ),
                   ),
                 ],
@@ -479,8 +478,7 @@ class _CreateJobEmployerState extends State<CreateJobEmployer> {
             child: child,
           ),
           onChanged: (value) {
-            if (_selectedAddress != null &&
-                value.trim() != _selectedAddress) {
+            if (_selectedAddress != null && value.trim() != _selectedAddress) {
               setState(() {
                 _selectedAddress = null;
                 _placeId = null;
@@ -508,8 +506,8 @@ class _CreateJobEmployerState extends State<CreateJobEmployer> {
             final lat = double.tryParse('${prediction.lat}');
             final lng = double.tryParse('${prediction.lng}');
             final formattedAddress = prediction.formattedAddress?.trim();
-            final address = (formattedAddress != null &&
-                formattedAddress.isNotEmpty)
+            final address =
+                (formattedAddress != null && formattedAddress.isNotEmpty)
                 ? formattedAddress
                 : _locationCtrl.text.trim();
 
@@ -603,7 +601,7 @@ class _CreateJobEmployerState extends State<CreateJobEmployer> {
           _stepButton(
             Icons.remove_rounded,
             count > 1,
-                () => _changeCount(role, -1),
+            () => _changeCount(role, -1),
           ),
           SizedBox(
             width: 38,
@@ -620,7 +618,7 @@ class _CreateJobEmployerState extends State<CreateJobEmployer> {
           _stepButton(
             Icons.add_rounded,
             count < _maxPerRole,
-                () => _changeCount(role, 1),
+            () => _changeCount(role, 1),
           ),
           const SizedBox(width: 4),
           InkWell(
@@ -644,41 +642,46 @@ class _CreateJobEmployerState extends State<CreateJobEmployer> {
           optionsBuilder: (TextEditingValue value) {
             final q = value.text.trim().toLowerCase();
             if (q.isEmpty) return _availableRoles;
-            return _availableRoles
-                .where((role) => role.toLowerCase().contains(q));
-          },
-          onSelected: _toggleRole,
-          fieldViewBuilder: (context, textController, focusNode, onFieldSubmitted) {
-            _rolesCtrl = textController;
-            _rolesFocus = focusNode;
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                TextField(
-                  controller: textController,
-                  focusNode: focusNode,
-                  cursorColor: _gold,
-                  decoration: _decoration('Seleziona le figure richieste (es. Cameriere)'),
-                  style: GoogleFonts.montserrat(fontSize: 13, color: _navy),
-                ),
-                if (_roleCounts.isNotEmpty) ...[
-                  const SizedBox(height: 14),
-                  for (final role in _roleCounts.keys.toList()) _roleRow(role),
-                  Padding(
-                    padding: const EdgeInsets.only(left: 4, top: 2),
-                    child: Text(
-                      'Totale persone: $_requiredWorkers',
-                      style: GoogleFonts.montserrat(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        color: _goldDark,
-                      ),
-                    ),
-                  ),
-                ],
-              ],
+            return _availableRoles.where(
+              (role) => role.toLowerCase().contains(q),
             );
           },
+          onSelected: _toggleRole,
+          fieldViewBuilder:
+              (context, textController, focusNode, onFieldSubmitted) {
+                _rolesCtrl = textController;
+                _rolesFocus = focusNode;
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    TextField(
+                      controller: textController,
+                      focusNode: focusNode,
+                      cursorColor: _gold,
+                      decoration: _decoration(
+                        'Seleziona le figure richieste (es. Cameriere)',
+                      ),
+                      style: GoogleFonts.montserrat(fontSize: 13, color: _navy),
+                    ),
+                    if (_roleCounts.isNotEmpty) ...[
+                      const SizedBox(height: 14),
+                      for (final role in _roleCounts.keys.toList())
+                        _roleRow(role),
+                      Padding(
+                        padding: const EdgeInsets.only(left: 4, top: 2),
+                        child: Text(
+                          'Totale persone: $_requiredWorkers',
+                          style: GoogleFonts.montserrat(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: _goldDark,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                );
+              },
           optionsViewBuilder: (context, onSelected, options) {
             return Align(
               alignment: Alignment.topLeft,
@@ -702,7 +705,9 @@ class _CreateJobEmployerState extends State<CreateJobEmployer> {
                         onTap: () => onSelected(option),
                         child: Padding(
                           padding: const EdgeInsets.symmetric(
-                              horizontal: 14, vertical: 12),
+                            horizontal: 14,
+                            vertical: 12,
+                          ),
                           child: Row(
                             children: [
                               Expanded(
@@ -718,8 +723,11 @@ class _CreateJobEmployerState extends State<CreateJobEmployer> {
                                 ),
                               ),
                               if (isSelected)
-                                const Icon(Icons.check_rounded,
-                                    size: 20, color: _gold),
+                                const Icon(
+                                  Icons.check_rounded,
+                                  size: 20,
+                                  color: _gold,
+                                ),
                             ],
                           ),
                         ),
@@ -753,10 +761,7 @@ class _CreateJobEmployerState extends State<CreateJobEmployer> {
           decoration: BoxDecoration(
             color: selected ? _gold : Colors.white,
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(
-              color: selected ? _gold : _border,
-              width: 1.2,
-            ),
+            border: Border.all(color: selected ? _gold : _border, width: 1.2),
           ),
           child: Column(
             children: [
@@ -857,8 +862,9 @@ class _CreateJobEmployerState extends State<CreateJobEmployer> {
                           color: _muted,
                         ),
                         border: InputBorder.none,
-                        contentPadding:
-                        const EdgeInsets.symmetric(vertical: 12),
+                        contentPadding: const EdgeInsets.symmetric(
+                          vertical: 12,
+                        ),
                       ),
                     ),
                   ),
@@ -941,7 +947,9 @@ class _CreateJobEmployerState extends State<CreateJobEmployer> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           _sectionHeader(
-                              Icons.edit_note_rounded, 'Dettagli del job'),
+                            Icons.edit_note_rounded,
+                            'Dettagli del job',
+                          ),
                           const SizedBox(height: 16),
                           _label('Titolo del job'),
                           TextField(
@@ -949,9 +957,12 @@ class _CreateJobEmployerState extends State<CreateJobEmployer> {
                             cursorColor: _gold,
                             textCapitalization: TextCapitalization.sentences,
                             style: GoogleFonts.montserrat(
-                                fontSize: 13, color: _navy),
-                            decoration:
-                            _decoration('Es. Bartender per evento aziendale'),
+                              fontSize: 13,
+                              color: _navy,
+                            ),
+                            decoration: _decoration(
+                              'Es. Bartender per evento aziendale',
+                            ),
                           ),
                           const SizedBox(height: 18),
                           _label('Descrizione'),
@@ -963,7 +974,9 @@ class _CreateJobEmployerState extends State<CreateJobEmployer> {
                             maxLines: 6,
                             textCapitalization: TextCapitalization.sentences,
                             style: GoogleFonts.montserrat(
-                                fontSize: 13, color: _navy),
+                              fontSize: 13,
+                              color: _navy,
+                            ),
                             decoration: _decoration('Descrivi cosa cerchi'),
                           ),
                           Align(
@@ -973,7 +986,9 @@ class _CreateJobEmployerState extends State<CreateJobEmployer> {
                               child: Text(
                                 '${_descCtrl.text.length}/500',
                                 style: GoogleFonts.montserrat(
-                                    fontSize: 12, color: _grey),
+                                  fontSize: 12,
+                                  color: _grey,
+                                ),
                               ),
                             ),
                           ),
@@ -988,7 +1003,9 @@ class _CreateJobEmployerState extends State<CreateJobEmployer> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           _sectionHeader(
-                              Icons.place_outlined, 'Luogo e figure'),
+                            Icons.place_outlined,
+                            'Luogo e figure',
+                          ),
                           const SizedBox(height: 16),
                           _label('Luogo del lavoro'),
                           _locationField(),
@@ -1006,7 +1023,9 @@ class _CreateJobEmployerState extends State<CreateJobEmployer> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           _sectionHeader(
-                              Icons.payments_outlined, 'Livello e compenso'),
+                            Icons.payments_outlined,
+                            'Livello e compenso',
+                          ),
                           const SizedBox(height: 16),
                           _label('Livello professionista'),
                           Row(
@@ -1060,7 +1079,9 @@ class _CreateJobEmployerState extends State<CreateJobEmployer> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           _sectionHeader(
-                              Icons.event_available_outlined, 'Quando'),
+                            Icons.event_available_outlined,
+                            'Quando',
+                          ),
                           const SizedBox(height: 16),
                           _label('Data'),
                           _selector(
@@ -1097,20 +1118,20 @@ class _CreateJobEmployerState extends State<CreateJobEmployer> {
                         ),
                         child: _saving
                             ? const SizedBox(
-                          width: 22,
-                          height: 22,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2.4,
-                            color: _navy,
-                          ),
-                        )
+                                width: 22,
+                                height: 22,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2.4,
+                                  color: _navy,
+                                ),
+                              )
                             : Text(
-                          'Pubblica Job',
-                          style: GoogleFonts.montserrat(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
+                                'Pubblica Job',
+                                style: GoogleFonts.montserrat(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
                       ),
                     ),
                   ],

@@ -1,7 +1,8 @@
-
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:r8ed/widgets/app_feedback.dart';
 
 const _accountReasons = {
   'spam': 'Spam',
@@ -41,29 +42,24 @@ Future<void> submitReport({
       .collection('reports')
       .doc('${uid}_${targetType}_$targetId')
       .set({
-    'reporterId': uid,
-    'targetType': targetType,
-    'targetId': targetId,
-    'reason': reason,
-    'details': details ?? '',
-    'status': 'open',
-    'createdAt': FieldValue.serverTimestamp(),
-  });
+        'reporterId': uid,
+        'targetType': targetType,
+        'targetId': targetId,
+        'reason': reason,
+        'details': details ?? '',
+        'status': 'open',
+        'createdAt': FieldValue.serverTimestamp(),
+      });
 }
 
-
 Future<void> showReportSheet(
-    BuildContext context, {
-      required String targetType,
-      required String targetId,
-    }) async {
+  BuildContext context, {
+  required String targetType,
+  required String targetId,
+}) async {
   if (FirebaseAuth.instance.currentUser == null) return;
 
-  final messenger = ScaffoldMessenger.of(context);
-
-  final reasons = targetType == 'review'
-      ? _reviewReasons
-      : _accountReasons;
+  final reasons = targetType == 'review' ? _reviewReasons : _accountReasons;
 
   final result = await showModalBottomSheet<Map<String, String>>(
     context: context,
@@ -85,24 +81,32 @@ Future<void> showReportSheet(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Padding(
+                    Padding(
                       padding: EdgeInsets.all(16),
                       child: Text(
                         'Perché segnali?',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w700,
-                          fontSize: 16,
+                        style: GoogleFonts.montserrat(
+                          color: const Color(0xFF0B1A3A),
+                          fontWeight: FontWeight.w800,
+                          fontSize: 18,
                         ),
                       ),
                     ),
                     for (final e in reasons.entries)
                       ListTile(
-                        title: Text(e.value),
+                        title: Text(
+                          e.value,
+                          style: GoogleFonts.montserrat(
+                            color: const Color(0xFF0B1A3A),
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
                         trailing: selectedReason == e.key
                             ? const Icon(
-                          Icons.check_circle,
-                          color: Colors.blue,
-                        )
+                                Icons.check_circle,
+                                color: const Color(0xFFFFB800),
+                              )
                             : null,
                         onTap: () {
                           setState(() {
@@ -122,10 +126,18 @@ Future<void> showReportSheet(
                           maxLines: 3,
                           maxLength: 500,
                           decoration: InputDecoration(
-                            hintText: 'Descrivi il motivo della segnalazione...',
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(12),
+                            hintText:
+                                'Descrivi il motivo della segnalazione...',
+                            hintStyle: GoogleFonts.montserrat(
+                              color: const Color(0xFF6B7385),
+                              fontSize: 13,
                             ),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(14),
+                              borderSide: BorderSide.none,
+                            ),
+                            filled: true,
+                            fillColor: const Color(0xFFEFF2F9),
                             errorText: showError
                                 ? 'Inserisci il motivo della segnalazione'
                                 : null,
@@ -179,28 +191,27 @@ Future<void> showReportSheet(
       details: result['details'],
     );
 
-    messenger.showSnackBar(
-      const SnackBar(
-        content: Text('Segnalazione inviata'),
-      ),
+    showAppFeedback(
+      context,
+      'Segnalazione inviata.',
+      tone: AppFeedbackTone.success,
     );
   } on FirebaseException catch (e) {
-    messenger.showSnackBar(
-      SnackBar(
-        content: Text(
-          e.code == 'permission-denied'
-              ? 'Hai già segnalato questo contenuto'
-              : 'Errore: ${e.message}',
-        ),
-      ),
+    showAppFeedback(
+      context,
+      e.code == 'permission-denied'
+          ? 'Hai già segnalato questo contenuto.'
+          : 'Non è stato possibile inviare la segnalazione. Riprova.',
+      tone: AppFeedbackTone.error,
     );
-  } catch (e) {
-    messenger.showSnackBar(
-      SnackBar(content: Text('Errore: $e')),
+  } catch (_) {
+    showAppFeedback(
+      context,
+      'Non è stato possibile inviare la segnalazione. Riprova.',
+      tone: AppFeedbackTone.error,
     );
   }
 }
-
 
 class ReportProfileAction extends StatelessWidget {
   final String targetType;

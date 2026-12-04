@@ -7,6 +7,7 @@ import 'package:r8ed/pages/documents_page.dart';
 import 'package:r8ed/pages/privacy_policy.dart';
 import 'package:r8ed/pages/reset_password.dart';
 import 'package:r8ed/pages/terms_and_condition.dart';
+import 'package:r8ed/widgets/app_feedback.dart';
 import 'package:r8ed/pages/worker/job_history_worker.dart';
 import '../../widgets/logout_widget.dart';
 import '../../widgets/my_qr_code_page.dart';
@@ -36,7 +37,10 @@ class SettingsWorker extends StatelessWidget {
         style: base,
         children: [
           const TextSpan(text: 'R'),
-          TextSpan(text: '8', style: base.copyWith(color: _gold)),
+          TextSpan(
+            text: '8',
+            style: base.copyWith(color: _gold),
+          ),
           const TextSpan(text: 'ed'),
         ],
       ),
@@ -124,11 +128,7 @@ class SettingsWorker extends StatelessWidget {
                   ),
                 ),
               ),
-              const Icon(
-                Icons.chevron_right_rounded,
-                color: _navy,
-                size: 24,
-              ),
+              const Icon(Icons.chevron_right_rounded, color: _navy, size: 24),
             ],
           ),
         ),
@@ -169,9 +169,7 @@ class SettingsWorker extends StatelessWidget {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: Colors.white,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Text(
           'Elimina account',
           style: GoogleFonts.montserrat(
@@ -195,7 +193,7 @@ class SettingsWorker extends StatelessWidget {
               'Ingaggi, chat e notifiche',
               'L\'account Firebase Authentication',
             ].map(
-                  (s) => Padding(
+              (s) => Padding(
                 padding: const EdgeInsets.only(bottom: 4),
                 child: Text(
                   '• $s',
@@ -231,16 +229,11 @@ class SettingsWorker extends StatelessWidget {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: Text(
-              'Annulla',
-              style: GoogleFonts.montserrat(color: _grey),
-            ),
+            child: Text('Annulla', style: GoogleFonts.montserrat(color: _grey)),
           ),
           TextButton(
-            onPressed: () => Navigator.pop(
-              ctx,
-              confirmController.text.trim() == 'ELIMINA',
-            ),
+            onPressed: () =>
+                Navigator.pop(ctx, confirmController.text.trim() == 'ELIMINA'),
             child: Text(
               'Elimina definitivamente',
               style: GoogleFonts.montserrat(
@@ -254,7 +247,6 @@ class SettingsWorker extends StatelessWidget {
     );
     if (confirmed != true) return;
 
-    final scaffoldMessenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
     Object? deletionError;
     Object? signOutError;
@@ -276,15 +268,12 @@ class SettingsWorker extends StatelessWidget {
     if (!context.mounted) return;
     navigator.pushNamedAndRemoveUntil('/', (route) => false);
     if (deletionError != null || signOutError != null) {
-      scaffoldMessenger.showSnackBar(
-        SnackBar(
-          content: Text(
-            deletionError != null
-                ? 'Eliminazione non riuscita: $deletionError'
-                : 'Impossibile chiudere la sessione: $signOutError',
-          ),
-          backgroundColor: _red,
-        ),
+      showAppFeedback(
+        context,
+        deletionError != null
+            ? 'Eliminazione non riuscita. Riprova.'
+            : 'Impossibile chiudere la sessione.',
+        tone: AppFeedbackTone.error,
       );
     }
   }
@@ -304,8 +293,9 @@ class SettingsWorker extends StatelessWidget {
                 borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
               ),
               child: ClipRRect(
-                borderRadius:
-                const BorderRadius.vertical(top: Radius.circular(32)),
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(32),
+                ),
                 child: ListView(
                   padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
                   children: [
@@ -354,7 +344,7 @@ class SettingsWorker extends StatelessWidget {
                             builder: (_) => const JobHistoryPage(),
                           ),
                         ),
-                      )
+                      ),
                     ]),
                     _sectionTitle('Sicurezza e password'),
                     _group([

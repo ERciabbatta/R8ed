@@ -3,6 +3,8 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:r8ed/widgets/app_feedback.dart';
+import 'package:r8ed/widgets/app_list_state.dart';
 
 class DocumentsPage extends StatefulWidget {
   const DocumentsPage({super.key, required this.isWorker});
@@ -14,7 +16,6 @@ class DocumentsPage extends StatefulWidget {
 }
 
 class _DocumentsPageState extends State<DocumentsPage> {
-
   static const _navy = Color(0xFF0B1A3A);
   static const _bg = Color(0xFFEFF2F9);
   static const _grey = Color(0xFF6B7385);
@@ -99,15 +100,16 @@ class _DocumentsPageState extends State<DocumentsPage> {
           if (published[entry.key] != entry.value) entry.key: entry.value,
       };
       if (missingLinks.isNotEmpty) {
-        await publicRef.set(
-          {'public_documents': missingLinks},
-          SetOptions(merge: true),
-        );
+        await publicRef.set({
+          'public_documents': missingLinks,
+        }, SetOptions(merge: true));
       }
-    } catch (e) {
+    } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Impossibile aggiornare il profilo: $e')),
+        showAppFeedback(
+          context,
+          'Non è stato possibile aggiornare il profilo. Riprova.',
+          tone: AppFeedbackTone.error,
         );
       }
     }
@@ -118,7 +120,10 @@ class _DocumentsPageState extends State<DocumentsPage> {
     final uid = FirebaseAuth.instance.currentUser?.uid;
     final stream = uid == null
         ? null
-        : FirebaseFirestore.instance.collection(_collection).doc(uid).snapshots();
+        : FirebaseFirestore.instance
+              .collection(_collection)
+              .doc(uid)
+              .snapshots();
 
     return Scaffold(
       backgroundColor: _bg,
@@ -137,7 +142,12 @@ class _DocumentsPageState extends State<DocumentsPage> {
               builder: (context, snapshot) {
                 if (snapshot.hasError) {
                   return const Center(
-                    child: Text('Impossibile caricare i documenti.'),
+                    child: AppListState(
+                      title: 'Impossibile caricare i documenti',
+                      subtitle: 'Controlla la connessione e riprova.',
+                      icon: Icons.cloud_off_outlined,
+                      isError: true,
+                    ),
                   );
                 }
                 if (!snapshot.hasData) {
@@ -154,7 +164,9 @@ class _DocumentsPageState extends State<DocumentsPage> {
                       : documents[item.keyName];
                   if (value is String) urls[item.keyName] = value.trim();
                 }
-                final savedCount = urls.values.where((url) => url.isNotEmpty).length;
+                final savedCount = urls.values
+                    .where((url) => url.isNotEmpty)
+                    .length;
 
                 return ListView(
                   padding: const EdgeInsets.fromLTRB(20, 22, 20, 32),
@@ -248,7 +260,11 @@ class _DocumentsPageState extends State<DocumentsPage> {
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: _border),
         boxShadow: const [
-          BoxShadow(color: Color(0x100B1A3A), blurRadius: 12, offset: Offset(0, 3)),
+          BoxShadow(
+            color: Color(0x100B1A3A),
+            blurRadius: 12,
+            offset: Offset(0, 3),
+          ),
         ],
       ),
       child: Column(
@@ -290,7 +306,9 @@ class _DocumentsPageState extends State<DocumentsPage> {
                 ),
               ),
               Icon(
-                hasUrl ? Icons.check_circle_rounded : Icons.radio_button_unchecked,
+                hasUrl
+                    ? Icons.check_circle_rounded
+                    : Icons.radio_button_unchecked,
                 color: hasUrl ? _green : _grey,
                 size: 21,
               ),
@@ -345,7 +363,11 @@ class _DocumentsPageState extends State<DocumentsPage> {
   bool _isGoogleLink(String value) {
     final uri = Uri.tryParse(value);
     if (uri == null || uri.scheme != 'https') return false;
-    const hosts = ['drive.google.com', 'docs.google.com', 'drive.usercontent.google.com'];
+    const hosts = [
+      'drive.google.com',
+      'docs.google.com',
+      'drive.usercontent.google.com',
+    ];
     return hosts.any((host) => uri.host == host || uri.host.endsWith('.$host'));
   }
 
@@ -388,7 +410,9 @@ class _DocumentsPageState extends State<DocumentsPage> {
               onPressed: () {
                 final value = controller.text.trim();
                 if (!_isGoogleLink(value)) {
-                  setDialogState(() => error = 'Inserisci un link Google valido.');
+                  setDialogState(
+                    () => error = 'Inserisci un link Google valido.',
+                  );
                   return;
                 }
                 Navigator.pop(dialogContext, value);
@@ -415,25 +439,31 @@ class _DocumentsPageState extends State<DocumentsPage> {
     final batch = FirebaseFirestore.instance.batch();
     batch.set(
       privateRef,
-      item.legacyCv ? {'cv_url': link} : {'documents': {item.keyName: link}},
+      item.legacyCv
+          ? {'cv_url': link}
+          : {
+              'documents': {item.keyName: link},
+            },
       SetOptions(merge: true),
     );
-    batch.set(
-      publicRef,
-      {'public_documents': {publicKey: link}},
-      SetOptions(merge: true),
-    );
+    batch.set(publicRef, {
+      'public_documents': {publicKey: link},
+    }, SetOptions(merge: true));
     try {
       await batch.commit();
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Link salvato.')),
+        showAppFeedback(
+          context,
+          'Link salvato nel profilo.',
+          tone: AppFeedbackTone.success,
         );
       }
-    } catch (e) {
+    } catch (_) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Impossibile salvare il link: $e')),
+        showAppFeedback(
+          context,
+          'Non è stato possibile salvare il link. Riprova.',
+          tone: AppFeedbackTone.error,
         );
       }
     }
@@ -458,15 +488,16 @@ class _DocumentsPageState extends State<DocumentsPage> {
             ? {'cv_url': FieldValue.delete()}
             : {'documents.${item.keyName}': FieldValue.delete()},
       );
-      batch.update(
-        publicRef,
-        {FieldPath(['public_documents', publicKey]): FieldValue.delete()},
-      );
+      batch.update(publicRef, {
+        FieldPath(['public_documents', publicKey]): FieldValue.delete(),
+      });
       await batch.commit();
-    } catch (e) {
+    } catch (_) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Impossibile rimuovere il link: $e')),
+        showAppFeedback(
+          context,
+          'Non è stato possibile rimuovere il link. Riprova.',
+          tone: AppFeedbackTone.error,
         );
       }
     }
@@ -474,10 +505,13 @@ class _DocumentsPageState extends State<DocumentsPage> {
 
   Future<void> _openLink(BuildContext context, String value) async {
     final uri = Uri.tryParse(value);
-    if (uri == null || !await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+    if (uri == null ||
+        !await launchUrl(uri, mode: LaunchMode.externalApplication)) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Impossibile aprire il link.')),
+        showAppFeedback(
+          context,
+          'Non è stato possibile aprire il link.',
+          tone: AppFeedbackTone.error,
         );
       }
     }

@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../widgets/passport_hero.dart';
 
@@ -23,21 +23,17 @@ class Welcome extends StatelessWidget {
               const SizedBox(height: 10),
               Text(
                 'LAVORO ON-CALL SUBITO',
-                style: GoogleFonts.inter(
+                style: GoogleFonts.montserrat(
                   fontSize: 14,
                   fontWeight: FontWeight.w700,
                   color: Colors.white,
                 ),
               ),
-              const Expanded(
-                child: Center(
-                  child: PassportHero(),
-                ),
-              ),
+              const Expanded(child: Center(child: PassportHero())),
               Text(
                 'Il tuo passaporto\nper il lavoro on-call',
                 textAlign: TextAlign.center,
-                style: GoogleFonts.inter(
+                style: GoogleFonts.montserrat(
                   fontSize: 30,
                   height: 1.2,
                   fontWeight: FontWeight.w800,
@@ -47,7 +43,7 @@ class Welcome extends StatelessWidget {
               Text(
                 'Eventi e ospitalità\nin un click',
                 textAlign: TextAlign.center,
-                style: GoogleFonts.inter(
+                style: GoogleFonts.montserrat(
                   fontSize: 30,
                   height: 1.2,
                   fontWeight: FontWeight.w800,
@@ -71,7 +67,7 @@ class Welcome extends StatelessWidget {
                   ),
                   child: Text(
                     'Inizia ora',
-                    style: GoogleFonts.inter(
+                    style: GoogleFonts.montserrat(
                       fontSize: 20,
                       fontWeight: FontWeight.w800,
                       color: _bg,
@@ -85,7 +81,7 @@ class Welcome extends StatelessWidget {
                 children: [
                   Text(
                     'Hai già un account?',
-                    style: GoogleFonts.inter(
+                    style: GoogleFonts.montserrat(
                       fontSize: 15,
                       color: Colors.white,
                     ),
@@ -99,7 +95,7 @@ class Welcome extends StatelessWidget {
                     ),
                     child: Text(
                       'Accedi',
-                      style: GoogleFonts.inter(
+                      style: GoogleFonts.montserrat(
                         fontSize: 15,
                         fontWeight: FontWeight.w700,
                         color: Colors.white,
@@ -117,7 +113,7 @@ class Welcome extends StatelessWidget {
   }
 
   Widget _logo() {
-    final base = GoogleFonts.inter(
+    final base = GoogleFonts.montserrat(
       fontSize: 72,
       fontWeight: FontWeight.w800,
       letterSpacing: -2,
@@ -130,7 +126,10 @@ class Welcome extends StatelessWidget {
         style: base,
         children: [
           const TextSpan(text: 'R'),
-          TextSpan(text: '8', style: base.copyWith(color: _gold)),
+          TextSpan(
+            text: '8',
+            style: base.copyWith(color: _gold),
+          ),
           const TextSpan(text: 'ed'),
         ],
       ),
@@ -153,7 +152,7 @@ class Welcome extends StatelessWidget {
             children: [
               Text(
                 'Come vuoi iniziare?',
-                style: GoogleFonts.inter(
+                style: GoogleFonts.montserrat(
                   fontSize: 20,
                   fontWeight: FontWeight.w800,
                   color: Colors.white,
@@ -197,14 +196,14 @@ class Welcome extends StatelessWidget {
   }
 
   Widget _roleButton(
-      BuildContext context,
-      BuildContext sheetContext, {
-        required String label,
-        required IconData icon,
-        required Color background,
-        required Color foreground,
-        required String route,
-      }) {
+    BuildContext context,
+    BuildContext sheetContext, {
+    required String label,
+    required IconData icon,
+    required Color background,
+    required Color foreground,
+    required String route,
+  }) {
     return SizedBox(
       width: double.infinity,
       height: 56,
@@ -230,7 +229,7 @@ class Welcome extends StatelessWidget {
             Expanded(
               child: Text(
                 label,
-                style: GoogleFonts.inter(
+                style: GoogleFonts.montserrat(
                   fontSize: 15,
                   fontWeight: FontWeight.w600,
                   color: foreground,

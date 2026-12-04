@@ -6,10 +6,21 @@ import 'package:r8ed/pages/employer/employer_ui.dart';
 import 'package:r8ed/pages/profile_viewer.dart';
 import 'package:r8ed/services/crypto_service.dart';
 import 'package:r8ed/widgets/paginated_firestore_list.dart';
+import 'package:r8ed/widgets/app_feedback.dart';
 
 const _months = [
-  'Gen', 'Feb', 'Mar', 'Apr', 'Mag', 'Giu',
-  'Lug', 'Ago', 'Set', 'Ott', 'Nov', 'Dic',
+  'Gen',
+  'Feb',
+  'Mar',
+  'Apr',
+  'Mag',
+  'Giu',
+  'Lug',
+  'Ago',
+  'Set',
+  'Ott',
+  'Nov',
+  'Dic',
 ];
 
 String _time(dynamic v) {
@@ -31,8 +42,7 @@ class MessagesEmployer extends StatefulWidget {
 
 class _MessagesEmployerState extends State<MessagesEmployer> {
   late final String _uid = FirebaseAuth.instance.currentUser?.uid ?? '';
-  late final Query<Map<String, dynamic>> _query =
-  FirebaseFirestore.instance
+  late final Query<Map<String, dynamic>> _query = FirebaseFirestore.instance
       .collection('conversations')
       .where('participants', arrayContains: _uid)
       .orderBy('last_message_at', descending: true);
@@ -69,16 +79,16 @@ class _MessagesEmployerState extends State<MessagesEmployer> {
         onTap: workerId.isEmpty
             ? null
             : () => Navigator.of(context).push(
-          MaterialPageRoute(
-            builder: (_) => ChatEmployer(
-              workerId: workerId,
-              workerName: name,
-              jobId: firstText(c, ['job_id']).isEmpty
-                  ? null
-                  : firstText(c, ['job_id']),
-            ),
-          ),
-        ),
+                MaterialPageRoute(
+                  builder: (_) => ChatEmployer(
+                    workerId: workerId,
+                    workerName: name,
+                    jobId: firstText(c, ['job_id']).isEmpty
+                        ? null
+                        : firstText(c, ['job_id']),
+                  ),
+                ),
+              ),
         child: ItemCard(
           child: Row(
             children: [
@@ -145,10 +155,10 @@ class _MessagesEmployerState extends State<MessagesEmployer> {
       title: 'Messaggi',
       subtitle: 'Le tue conversazioni con i worker.',
       child: QueryList(
-      query: _query,
+        query: _query,
         refreshEnabled: false,
         emptyText:
-        'Nessuna conversazione.\nApri un job e scrivi a un candidato.',
+            'Nessuna conversazione.\nApri un job e scrivi a un candidato.',
         sort: _newest,
         itemBuilder: (context, c) => _item(c),
       ),
@@ -176,9 +186,9 @@ class _ChatEmployerState extends State<ChatEmployer> {
   final _ctrl = TextEditingController();
   late final String _uid = FirebaseAuth.instance.currentUser?.uid ?? '';
   late final DocumentReference<Map<String, dynamic>> _convRef =
-  FirebaseFirestore.instance
-      .collection('conversations')
-      .doc('${_uid}_${widget.workerId}');
+      FirebaseFirestore.instance
+          .collection('conversations')
+          .doc('${_uid}_${widget.workerId}');
   String _employerName = 'Datore di lavoro';
 
   @override
@@ -202,10 +212,12 @@ class _ChatEmployerState extends State<ChatEmployer> {
           .collection('employers')
           .doc(_uid)
           .get();
-      final fromDb = firstText(
-        d.data() ?? {},
-        ['company_name', 'business_name', 'full_name', 'name'],
-      );
+      final fromDb = firstText(d.data() ?? {}, [
+        'company_name',
+        'business_name',
+        'full_name',
+        'name',
+      ]);
       if (fromDb.isNotEmpty) name = fromDb;
     } catch (_) {}
     if (name.isNotEmpty && mounted) setState(() => _employerName = name);
@@ -214,10 +226,11 @@ class _ChatEmployerState extends State<ChatEmployer> {
   Future<void> _send() async {
     final text = _ctrl.text.trim();
     if (text.isEmpty || _uid.isEmpty) return;
-    final messenger = ScaffoldMessenger.of(context);
     try {
-      final cipher =
-      await CryptoService.instance.encrypt(text, widget.workerId);
+      final cipher = await CryptoService.instance.encrypt(
+        text,
+        widget.workerId,
+      );
       _ctrl.clear();
       await _convRef.set({
         'participants': [_uid, widget.workerId],
@@ -233,8 +246,12 @@ class _ChatEmployerState extends State<ChatEmployer> {
         'text': cipher,
         'created_at': FieldValue.serverTimestamp(),
       });
-    } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text('Errore: $e')));
+    } catch (_) {
+      showAppFeedback(
+        context,
+        'Messaggio non inviato. Controlla la connessione e riprova.',
+        tone: AppFeedbackTone.error,
+      );
     }
   }
 
@@ -245,8 +262,9 @@ class _ChatEmployerState extends State<ChatEmployer> {
       child: Container(
         margin: const EdgeInsets.symmetric(vertical: 4),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
-        constraints:
-        BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.75),
+        constraints: BoxConstraints(
+          maxWidth: MediaQuery.of(context).size.width * 0.75,
+        ),
         decoration: BoxDecoration(
           color: mine ? kNavy : Colors.white,
           borderRadius: BorderRadius.only(
@@ -304,9 +322,8 @@ class _ChatEmployerState extends State<ChatEmployer> {
               child: GestureDetector(
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute(
-                    builder: (_) => WorkerProfileViewer(
-                      workerId: widget.workerId,
-                    ),
+                    builder: (_) =>
+                        WorkerProfileViewer(workerId: widget.workerId),
                   ),
                 ),
                 child: Text(
@@ -346,12 +363,16 @@ class _ChatEmployerState extends State<ChatEmployer> {
                   style: GoogleFonts.montserrat(fontSize: 14, color: kNavy),
                   decoration: InputDecoration(
                     hintText: 'Scrivi un messaggio...',
-                    hintStyle:
-                    GoogleFonts.montserrat(fontSize: 14, color: kGrey),
+                    hintStyle: GoogleFonts.montserrat(
+                      fontSize: 14,
+                      color: kGrey,
+                    ),
                     filled: true,
                     fillColor: Colors.white,
                     contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 18, vertical: 13),
+                      horizontal: 18,
+                      vertical: 13,
+                    ),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(26),
                       borderSide: const BorderSide(color: kBorder, width: 1.2),
@@ -373,11 +394,7 @@ class _ChatEmployerState extends State<ChatEmployer> {
                     color: kGold,
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(
-                    Icons.send_rounded,
-                    color: kNavy,
-                    size: 22,
-                  ),
+                  child: const Icon(Icons.send_rounded, color: kNavy, size: 22),
                 ),
               ),
             ],
@@ -402,14 +419,15 @@ class _ChatEmployerState extends State<ChatEmployer> {
                 borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
               ),
               child: ClipRRect(
-                borderRadius:
-                const BorderRadius.vertical(top: Radius.circular(28)),
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(28),
+                ),
                 child: LivePaginatedMessageList(
-                  query: _convRef.collection('messages').orderBy(
-                    'created_at',
-                    descending: true,
-                  ),
-                  emptyText: 'Scrivi il primo messaggio a ${widget.workerName}.',
+                  query: _convRef
+                      .collection('messages')
+                      .orderBy('created_at', descending: true),
+                  emptyText:
+                      'Scrivi il primo messaggio a ${widget.workerName}.',
                   padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
                   progressColor: kGold,
                   itemBuilder: (context, message) => _bubble(message),

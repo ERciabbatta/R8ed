@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:r8ed/widgets/app_feedback.dart';
+import 'package:r8ed/widgets/app_list_state.dart';
 import 'package:r8ed/pages/employer/messages_employer.dart';
 import 'package:r8ed/pages/employer/employer_ui.dart';
 import 'package:r8ed/pages/profile_viewer.dart';
@@ -29,13 +31,15 @@ class _JobDetailEmployerState extends State<JobDetailEmployer> {
   static const _grey = Color(0xFF4A5368);
   static const _border = Color(0xFF9AA0B5);
   static const _muted = Color(0xFFB4BED3);
+  static const _red = Color(0xFFD64545);
 
   final _db = FirebaseFirestore.instance;
 
-  late final DocumentReference<Map<String, dynamic>> _jobRef =
-  _db.collection('jobs').doc(widget.jobId);
-  late final Stream<DocumentSnapshot<Map<String, dynamic>>> _jobStream =
-  _jobRef.snapshots();
+  late final DocumentReference<Map<String, dynamic>> _jobRef = _db
+      .collection('jobs')
+      .doc(widget.jobId);
+  late final Stream<DocumentSnapshot<Map<String, dynamic>>> _jobStream = _jobRef
+      .snapshots();
   late final Stream<QuerySnapshot<Map<String, dynamic>>> _propStream = _db
       .collection(_proposalsCollection)
       .where('job_id', isEqualTo: widget.jobId)
@@ -49,14 +53,16 @@ class _JobDetailEmployerState extends State<JobDetailEmployer> {
 
   String _propState(Map<String, dynamic> p) {
     final s = norm(p['status']);
-    if (s == 'accepted' || s == 'accettata' || s == 'assegnato') return 'accepted';
-    if (s == 'rejected' || s == 'rifiutata' || s == 'cancelled') return 'rejected';
+    if (s == 'accepted' || s == 'accettata' || s == 'assegnato')
+      return 'accepted';
+    if (s == 'rejected' || s == 'rifiutata' || s == 'cancelled')
+      return 'rejected';
     return 'pending';
   }
 
   String _money(num v) => v.round().toString().replaceAllMapped(
     RegExp(r'\B(?=(\d{3})+(?!\d))'),
-        (_) => '.',
+    (_) => '.',
   );
 
   String _price(Map<String, dynamic> j) {
@@ -81,12 +87,17 @@ class _JobDetailEmployerState extends State<JobDetailEmployer> {
     return l[0].toUpperCase() + l.substring(1);
   }
 
-  void _snack(String msg) {
+  void _snack(String msg, {AppFeedbackTone tone = AppFeedbackTone.neutral}) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+    showAppFeedback(context, msg, tone: tone);
   }
 
-  Future<bool> _confirm(String title, String text, String action) async {
+  Future<bool> _confirm(
+    String title,
+    String text,
+    String action, {
+    bool destructive = false,
+  }) async {
     final r = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
@@ -105,7 +116,7 @@ class _JobDetailEmployerState extends State<JobDetailEmployer> {
           TextButton(
             onPressed: () => Navigator.pop(c, false),
             child: Text(
-              'Indietro',
+              'Annulla',
               style: GoogleFonts.montserrat(
                 fontWeight: FontWeight.w700,
                 color: _grey,
@@ -118,7 +129,7 @@ class _JobDetailEmployerState extends State<JobDetailEmployer> {
               action,
               style: GoogleFonts.montserrat(
                 fontWeight: FontWeight.w800,
-                color: _goldDark,
+                color: destructive ? _red : _navy,
               ),
             ),
           ),
@@ -128,7 +139,13 @@ class _JobDetailEmployerState extends State<JobDetailEmployer> {
     return r == true;
   }
 
-  void _notify(WriteBatch b, String uid, String type, String title, String body) {
+  void _notify(
+    WriteBatch b,
+    String uid,
+    String type,
+    String title,
+    String body,
+  ) {
     if (uid.isEmpty) return;
     b.set(_db.collection('notifications').doc(), {
       'user_id': uid,
@@ -145,20 +162,28 @@ class _JobDetailEmployerState extends State<JobDetailEmployer> {
       firstText(p, ['worker_id', 'user_id']);
 
   Future<void> _assign(
-      Map<String, dynamic> job,
-      Map<String, dynamic> chosen,
-      List<Map<String, dynamic>> all,
-      ) async {
+    Map<String, dynamic> job,
+    Map<String, dynamic> chosen,
+    List<Map<String, dynamic>> all,
+  ) async {
     final workerId = _workerOf(chosen);
-    if (workerId.isEmpty) return _snack('Worker non valido');
+    if (workerId.isEmpty) {
+      return _snack('Worker non valido.', tone: AppFeedbackTone.error);
+    }
     final title = firstText(job, ['title', 'role'], 'Job');
     final assigned = assignedWorkerIds(job);
     final capacity = requiredWorkers(job);
     if (assigned.contains(workerId)) {
-      return _snack('Questo worker è già assegnato');
+      return _snack(
+        'Questo worker è già assegnato.',
+        tone: AppFeedbackTone.error,
+      );
     }
     if (assigned.length >= capacity) {
-      return _snack('Non ci sono più posti disponibili');
+      return _snack(
+        'Non ci sono più posti disponibili.',
+        tone: AppFeedbackTone.error,
+      );
     }
     final nextAssigned = [...assigned, workerId];
     final filled = nextAssigned.length >= capacity;
@@ -193,8 +218,9 @@ class _JobDetailEmployerState extends State<JobDetailEmployer> {
 
         final updatedAssigned = [...currentAssigned, workerId];
         tx.update(_jobRef, {
-          'status':
-          updatedAssigned.length >= currentCapacity ? 'matched' : 'open',
+          'status': updatedAssigned.length >= currentCapacity
+              ? 'matched'
+              : 'open',
           'assigned_worker_ids': updatedAssigned,
           'assigned_worker_id': updatedAssigned.first,
           'assigned_at': FieldValue.serverTimestamp(),
@@ -204,7 +230,7 @@ class _JobDetailEmployerState extends State<JobDetailEmployer> {
       });
 
       if (assignedCount < 0) {
-        _snack('Il posto non è più disponibile');
+        _snack('Il posto non è più disponibile.', tone: AppFeedbackTone.error);
         return;
       }
 
@@ -220,9 +246,10 @@ class _JobDetailEmployerState extends State<JobDetailEmployer> {
       if (actuallyFilled) {
         for (final p in all) {
           if (p['id'] == chosen['id'] || _propState(p) != 'pending') continue;
-          b.update(_db.collection(_proposalsCollection).doc(p['id'].toString()), {
-            'status': 'rejected',
-          });
+          b.update(
+            _db.collection(_proposalsCollection).doc(p['id'].toString()),
+            {'status': 'rejected'},
+          );
           _notify(
             b,
             _workerOf(p),
@@ -233,23 +260,27 @@ class _JobDetailEmployerState extends State<JobDetailEmployer> {
         }
       }
       await b.commit();
-      _snack('Job assegnato');
-    } catch (e) {
-      _snack('Errore: $e');
+      _snack('Job assegnato.', tone: AppFeedbackTone.success);
+    } catch (_) {
+      _snack(
+        'Non è stato possibile assegnare il worker. Riprova.',
+        tone: AppFeedbackTone.error,
+      );
     } finally {
       if (mounted) setState(() => _busy = false);
     }
   }
 
   Future<void> _cancel(
-      Map<String, dynamic> job,
-      List<Map<String, dynamic>> all,
-      ) async {
+    Map<String, dynamic> job,
+    List<Map<String, dynamic>> all,
+  ) async {
     final title = firstText(job, ['title', 'role'], 'Job');
     final ok = await _confirm(
       'Annulla job',
       'Vuoi annullare "$title"? I worker coinvolti verranno avvisati.',
       'Annulla job',
+      destructive: true,
     );
     if (!ok) return;
 
@@ -272,9 +303,12 @@ class _JobDetailEmployerState extends State<JobDetailEmployer> {
         );
       }
       await b.commit();
-      _snack('Job annullato');
-    } catch (e) {
-      _snack('Errore: $e');
+      _snack('Job annullato.', tone: AppFeedbackTone.success);
+    } catch (_) {
+      _snack(
+        'Non è stato possibile annullare il job. Riprova.',
+        tone: AppFeedbackTone.error,
+      );
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -379,10 +413,7 @@ class _JobDetailEmployerState extends State<JobDetailEmployer> {
             width: 92,
             child: Text(
               label,
-              style: GoogleFonts.montserrat(
-                fontSize: 13,
-                color: _grey,
-              ),
+              style: GoogleFonts.montserrat(fontSize: 13, color: _grey),
             ),
           ),
           Expanded(
@@ -403,7 +434,11 @@ class _JobDetailEmployerState extends State<JobDetailEmployer> {
   Widget _statePill(String state) {
     switch (state) {
       case 'matched':
-        return pill('Assegnato', const Color(0xFFDDE8FA), const Color(0xFF2F5FB3));
+        return pill(
+          'Assegnato',
+          const Color(0xFFDDE8FA),
+          const Color(0xFF2F5FB3),
+        );
       case 'completed':
         return pill('Completato', _goldSoft, _goldDark);
       case 'cancelled':
@@ -555,8 +590,11 @@ class _JobDetailEmployerState extends State<JobDetailEmployer> {
                   WorkerName(
                     workerId: assigned,
                     fallback: 'Worker',
-                    builder: (context, name) =>
-                        _infoRow(Icons.person_outline_rounded, 'Assegnato a', name),
+                    builder: (context, name) => _infoRow(
+                      Icons.person_outline_rounded,
+                      'Assegnato a',
+                      name,
+                    ),
                   ),
               ],
             ),
@@ -569,10 +607,10 @@ class _JobDetailEmployerState extends State<JobDetailEmployer> {
   // ───────────────────────── Candidature ─────────────────────────
 
   Widget _applicantRow(
-      Map<String, dynamic> p,
-      Map<String, dynamic> job,
-      List<Map<String, dynamic>> all,
-      ) {
+    Map<String, dynamic> p,
+    Map<String, dynamic> job,
+    List<Map<String, dynamic>> all,
+  ) {
     final workerId = _workerOf(p);
     final st = _propState(p);
     final note = firstText(p, ['message', 'note']);
@@ -598,11 +636,11 @@ class _JobDetailEmployerState extends State<JobDetailEmployer> {
                     onTap: workerId.isEmpty
                         ? null
                         : () => Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) =>
-                            WorkerProfileViewer(workerId: workerId),
-                      ),
-                    ),
+                            MaterialPageRoute(
+                              builder: (_) =>
+                                  WorkerProfileViewer(workerId: workerId),
+                            ),
+                          ),
                     child: Text(
                       name,
                       maxLines: 1,
@@ -660,9 +698,13 @@ class _JobDetailEmployerState extends State<JobDetailEmployer> {
               children: [
                 Expanded(
                   child: OutlinedButton.icon(
-                    onPressed:
-                    workerId.isEmpty ? null : () => _openChat(workerId, name),
-                    icon: const Icon(Icons.chat_bubble_outline_rounded, size: 18),
+                    onPressed: workerId.isEmpty
+                        ? null
+                        : () => _openChat(workerId, name),
+                    icon: const Icon(
+                      Icons.chat_bubble_outline_rounded,
+                      size: 18,
+                    ),
                     label: Text(
                       'Chat',
                       style: GoogleFonts.montserrat(
@@ -718,7 +760,14 @@ class _JobDetailEmployerState extends State<JobDetailEmployer> {
       stream: _propStream,
       builder: (context, snap) {
         if (snap.hasError) {
-          return _card(child: _emptyText('Errore: ${snap.error}'));
+          return _card(
+            child: const AppListState(
+              title: 'Impossibile caricare le candidature',
+              subtitle: 'Aggiorna la pagina e riprova.',
+              icon: Icons.cloud_off_outlined,
+              isError: true,
+            ),
+          );
         }
         if (!snap.hasData) {
           return _card(
@@ -729,13 +778,14 @@ class _JobDetailEmployerState extends State<JobDetailEmployer> {
           );
         }
 
-        final all = snap.data!.docs.map((d) => {...d.data(), 'id': d.id}).toList()
-          ..sort((a, b) {
-            final aa = _propState(a) == 'accepted' ? 0 : 1;
-            final bb = _propState(b) == 'accepted' ? 0 : 1;
-            if (aa != bb) return aa.compareTo(bb);
-            return byNewest(a, b);
-          });
+        final all =
+            snap.data!.docs.map((d) => {...d.data(), 'id': d.id}).toList()
+              ..sort((a, b) {
+                final aa = _propState(a) == 'accepted' ? 0 : 1;
+                final bb = _propState(b) == 'accepted' ? 0 : 1;
+                if (aa != bb) return aa.compareTo(bb);
+                return byNewest(a, b);
+              });
 
         return Column(
           children: [
@@ -796,16 +846,21 @@ class _JobDetailEmployerState extends State<JobDetailEmployer> {
         stream: _jobStream,
         builder: (context, snap) {
           if (snap.hasError) {
-            return _page(_card(child: _emptyText('Errore: ${snap.error}')));
+            return _page(
+              const AppListState(
+                title: 'Impossibile caricare il job',
+                subtitle: 'Aggiorna la pagina e riprova.',
+                icon: Icons.cloud_off_outlined,
+                isError: true,
+              ),
+            );
           }
           if (!snap.hasData) {
             return _page(
               _card(
                 child: const Padding(
                   padding: EdgeInsets.all(12),
-                  child: Center(
-                    child: CircularProgressIndicator(color: _gold),
-                  ),
+                  child: Center(child: CircularProgressIndicator(color: _gold)),
                 ),
               ),
             );

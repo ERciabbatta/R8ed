@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:r8ed/widgets/app_list_state.dart';
 import 'package:r8ed/pages/employer/employer_ui.dart';
 import 'package:r8ed/pages/profile_viewer.dart';
 import 'package:r8ed/services/job_service.dart';
@@ -82,41 +83,47 @@ class _CandidatesEmployerState extends State<CandidatesEmployer> {
     final uid = FirebaseAuth.instance.currentUser?.uid ?? '';
     final db = FirebaseFirestore.instance;
     await Future.wait([
-      db.collection('job_matches').where('employer_id', isEqualTo: uid)
+      db
+          .collection('job_matches')
+          .where('employer_id', isEqualTo: uid)
           .get(const GetOptions(source: Source.server)),
-      db.collection('proposals').where('employer_id', isEqualTo: uid)
+      db
+          .collection('proposals')
+          .where('employer_id', isEqualTo: uid)
           .get(const GetOptions(source: Source.server)),
-      db.collection('jobs').where('employer_id', isEqualTo: uid)
+      db
+          .collection('jobs')
+          .where('employer_id', isEqualTo: uid)
           .get(const GetOptions(source: Source.server)),
     ]);
   }
 
   late final Stream<QuerySnapshot<Map<String, dynamic>>> _matchesStream =
-  FirebaseFirestore.instance
-      .collection('job_matches')
-      .where(
-    'employer_id',
-    isEqualTo: FirebaseAuth.instance.currentUser?.uid ?? '',
-  )
-      .snapshots();
+      FirebaseFirestore.instance
+          .collection('job_matches')
+          .where(
+            'employer_id',
+            isEqualTo: FirebaseAuth.instance.currentUser?.uid ?? '',
+          )
+          .snapshots();
 
   late final Stream<QuerySnapshot<Map<String, dynamic>>> _jobsStream =
-  FirebaseFirestore.instance
-      .collection('jobs')
-      .where(
-    'employer_id',
-    isEqualTo: FirebaseAuth.instance.currentUser?.uid ?? '',
-  )
-      .snapshots();
+      FirebaseFirestore.instance
+          .collection('jobs')
+          .where(
+            'employer_id',
+            isEqualTo: FirebaseAuth.instance.currentUser?.uid ?? '',
+          )
+          .snapshots();
 
   late final Stream<QuerySnapshot<Map<String, dynamic>>> _proposalsStream =
-  FirebaseFirestore.instance
-      .collection('proposals')
-      .where(
-    'employer_id',
-    isEqualTo: FirebaseAuth.instance.currentUser?.uid ?? '',
-  )
-      .snapshots();
+      FirebaseFirestore.instance
+          .collection('proposals')
+          .where(
+            'employer_id',
+            isEqualTo: FirebaseAuth.instance.currentUser?.uid ?? '',
+          )
+          .snapshots();
 
   String _jobState(Map<String, dynamic> job) {
     final state = jobStatus(job);
@@ -124,9 +131,9 @@ class _CandidatesEmployerState extends State<CandidatesEmployer> {
   }
 
   String _candidateState(
-      Map<String, dynamic> candidate,
-      Map<String, dynamic> jobsById,
-      ) {
+    Map<String, dynamic> candidate,
+    Map<String, dynamic> jobsById,
+  ) {
     final job = jobsById[candidate['job_id']?.toString()] ?? {};
     if (_jobExpired(job)) return 'passato';
     final proposalStatus = norm(candidate['status']);
@@ -175,18 +182,14 @@ class _CandidatesEmployerState extends State<CandidatesEmployer> {
     );
   }
 
-  Widget _item(
-      Map<String, dynamic> candidate,
-      Map<String, dynamic> jobsById,
-      ) {
+  Widget _item(Map<String, dynamic> candidate, Map<String, dynamic> jobsById) {
     final workerId = candidate['worker_id']?.toString() ?? '';
     final match = (candidate['match'] as num?)?.toInt();
     final job = jobsById[candidate['job_id']?.toString()] ?? {};
-    final title = firstText(
-      candidate,
-      ['job_title', 'title'],
-      firstText(job, ['title', 'role']),
-    );
+    final title = firstText(candidate, [
+      'job_title',
+      'title',
+    ], firstText(job, ['title', 'role']));
     final compensation = _compensation(job);
     final state = _candidateState(candidate, jobsById);
     return WorkerName(
@@ -197,10 +200,10 @@ class _CandidatesEmployerState extends State<CandidatesEmployer> {
         onTap: workerId.isEmpty
             ? null
             : () => Navigator.of(context).push(
-          MaterialPageRoute(
-            builder: (_) => WorkerProfileViewer(workerId: workerId),
-          ),
-        ),
+                MaterialPageRoute(
+                  builder: (_) => WorkerProfileViewer(workerId: workerId),
+                ),
+              ),
         child: ItemCard(
           child: Row(
             children: [
@@ -307,7 +310,9 @@ class _CandidatesEmployerState extends State<CandidatesEmployer> {
                               child: Text(
                                 'Errore nel caricamento dei candidati',
                                 style: GoogleFonts.montserrat(
-                                    fontSize: 13, color: kGrey),
+                                  fontSize: 13,
+                                  color: kGrey,
+                                ),
                               ),
                             ),
                           ),
@@ -325,10 +330,7 @@ class _CandidatesEmployerState extends State<CandidatesEmployer> {
                   final jobsById = <String, Map<String, dynamic>>{
                     for (final d in jobsSnap.data!.docs) d.id: d.data(),
                   };
-                  _rejectExpiredProposals(
-                    proposalsSnap.data!.docs,
-                    jobsById,
-                  );
+                  _rejectExpiredProposals(proposalsSnap.data!.docs, jobsById);
                   final allByKey = <String, Map<String, dynamic>>{};
                   for (final d in matchesSnap.data!.docs) {
                     final candidate = {...d.data(), 'id': d.id};
@@ -340,28 +342,26 @@ class _CandidatesEmployerState extends State<CandidatesEmployer> {
                     final candidate = {...d.data(), 'id': d.id};
                     final key =
                         '${candidate['worker_id'] ?? d.id}_${candidate['job_id'] ?? ''}';
-                    allByKey[key] = {
-                      ...?allByKey[key],
-                      ...candidate,
-                    };
+                    allByKey[key] = {...?allByKey[key], ...candidate};
                   }
                   final candidates = allByKey.values.toList();
                   final selected = _selected == 'Tutti'
                       ? candidates
                       : candidates
-                      .where(
-                        (c) =>
-                    _candidateState(c, jobsById) ==
-                        (_selected == 'Attivi'
-                            ? 'attivo'
-                            : _selected == 'In attesa'
-                            ? 'in attesa'
-                            : 'passato'),
-                  )
-                      .toList();
+                            .where(
+                              (c) =>
+                                  _candidateState(c, jobsById) ==
+                                  (_selected == 'Attivi'
+                                      ? 'attivo'
+                                      : _selected == 'In attesa'
+                                      ? 'in attesa'
+                                      : 'passato'),
+                            )
+                            .toList();
                   selected.sort(
-                        (a, b) => ((b['match'] as num?) ?? 0)
-                        .compareTo((a['match'] as num?) ?? 0),
+                    (a, b) => ((b['match'] as num?) ?? 0).compareTo(
+                      (a['match'] as num?) ?? 0,
+                    ),
                   );
                   return Column(
                     children: [
@@ -385,13 +385,15 @@ class _CandidatesEmployerState extends State<CandidatesEmployer> {
                             itemCount: selected.isEmpty ? 1 : selected.length,
                             itemBuilder: (context, i) => selected.isEmpty
                                 ? SizedBox(
-                                    height: MediaQuery.sizeOf(context).height * .6,
+                                    height:
+                                        MediaQuery.sizeOf(context).height * .6,
                                     child: Center(
-                                      child: Text(
-                                        'Nessun candidato in questo stato.',
-                                        textAlign: TextAlign.center,
-                                        style: GoogleFonts.montserrat(
-                                            fontSize: 13, color: kGrey),
+                                      child: const AppListState(
+                                        title:
+                                            'Nessun candidato in questo stato',
+                                        subtitle:
+                                            'Prova a scegliere un altro filtro.',
+                                        icon: Icons.people_outline_rounded,
                                       ),
                                     ),
                                   )

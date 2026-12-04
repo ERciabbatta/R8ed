@@ -1,9 +1,10 @@
-﻿import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:r8ed/pages/reset_password.dart';
 import 'package:r8ed/services/authService.dart';
+import 'package:r8ed/widgets/app_feedback.dart';
 import 'employer/home_employer.dart';
 import 'worker/home_worker.dart';
 
@@ -36,9 +37,7 @@ class _LoginState extends State<Login> {
   }
 
   void _showMessage(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
+    showAppFeedback(context, message, tone: AppFeedbackTone.error);
   }
 
   Future<void> _login() async {
@@ -81,7 +80,7 @@ class _LoginState extends State<Login> {
 
       Navigator.of(context).pushAndRemoveUntil(
         MaterialPageRoute(builder: (_) => destination!),
-            (route) => false,
+        (route) => false,
       );
     } catch (e) {
       if (!mounted) return;
@@ -95,9 +94,8 @@ class _LoginState extends State<Login> {
     FocusScope.of(context).unfocus();
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => ResetPassword(
-          initialEmail: _emailController.text.trim(),
-        ),
+        builder: (_) =>
+            ResetPassword(initialEmail: _emailController.text.trim()),
       ),
     );
   }
@@ -114,7 +112,10 @@ class _LoginState extends State<Login> {
         style: base,
         children: [
           const TextSpan(text: 'R'),
-          TextSpan(text: '8', style: base.copyWith(color: _gold)),
+          TextSpan(
+            text: '8',
+            style: base.copyWith(color: _gold),
+          ),
           const TextSpan(text: 'ed'),
         ],
       ),
@@ -200,18 +201,20 @@ class _LoginState extends State<Login> {
         hintStyle: GoogleFonts.montserrat(fontSize: 15, color: _navy),
         suffixIcon: password
             ? IconButton(
-          onPressed: () => setState(() => _obscure = !_obscure),
-          icon: Icon(
-            _obscure
-                ? Icons.visibility_off_rounded
-                : Icons.visibility_rounded,
-            color: _navy,
-            size: 24,
-          ),
-        )
+                onPressed: () => setState(() => _obscure = !_obscure),
+                icon: Icon(
+                  _obscure
+                      ? Icons.visibility_off_rounded
+                      : Icons.visibility_rounded,
+                  color: _navy,
+                  size: 24,
+                ),
+              )
             : null,
-        contentPadding:
-        const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 18,
+          vertical: 16,
+        ),
         enabledBorder: _border(_line, 1.5),
         focusedBorder: _border(_navy, 1.8),
       ),
@@ -224,9 +227,7 @@ class _LoginState extends State<Login> {
       width: double.infinity,
       child: Stack(
         children: [
-          Positioned.fill(
-            child: CustomPaint(painter: _AmbiencePainter()),
-          ),
+          Positioned.fill(child: CustomPaint(painter: _AmbiencePainter())),
           Positioned(
             left: 36,
             top: 78,
@@ -349,21 +350,21 @@ class _LoginState extends State<Login> {
                         ),
                         child: _loading
                             ? const SizedBox(
-                          width: 22,
-                          height: 22,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2.5,
-                            color: _navy,
-                          ),
-                        )
+                                width: 22,
+                                height: 22,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2.5,
+                                  color: _navy,
+                                ),
+                              )
                             : Text(
-                          'Accedi',
-                          style: GoogleFonts.montserrat(
-                            fontSize: 17,
-                            fontWeight: FontWeight.w800,
-                            color: _navy,
-                          ),
-                        ),
+                                'Accedi',
+                                style: GoogleFonts.montserrat(
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.w800,
+                                  color: _navy,
+                                ),
+                              ),
                       ),
                     ),
                     const SizedBox(height: 16),
@@ -447,12 +448,7 @@ class _AmbiencePainter extends CustomPainter {
 
     final stem = Paint()..color = const Color(0xFF8C6B2A);
     canvas.drawRect(
-      Rect.fromLTRB(
-        lamp.dx - 1.5,
-        lamp.dy + 8,
-        lamp.dx + 1.5,
-        h * 0.9 - 3,
-      ),
+      Rect.fromLTRB(lamp.dx - 1.5, lamp.dy + 8, lamp.dx + 1.5, h * 0.9 - 3),
       stem,
     );
     canvas.drawOval(

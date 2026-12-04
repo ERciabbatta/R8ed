@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:r8ed/widgets/app_list_state.dart';
 
 class PaginatedFirestoreList extends StatefulWidget {
   final Query<Map<String, dynamic>> query;
@@ -30,8 +31,7 @@ class PaginatedFirestoreList extends StatefulWidget {
   });
 
   @override
-  State<PaginatedFirestoreList> createState() =>
-      _PaginatedFirestoreListState();
+  State<PaginatedFirestoreList> createState() => _PaginatedFirestoreListState();
 }
 
 class _PaginatedFirestoreListState extends State<PaginatedFirestoreList> {
@@ -49,29 +49,32 @@ class _PaginatedFirestoreListState extends State<PaginatedFirestoreList> {
   @override
   void initState() {
     super.initState();
-    _subscription = widget.query.limit(widget.pageSize).snapshots().listen(
-      (snapshot) {
-        if (!mounted) return;
-        setState(() {
-          for (final doc in snapshot.docs) {
-            _firstPage[doc.id] = doc;
-          }
-          _cursor ??= snapshot.docs.isEmpty ? null : snapshot.docs.last;
-          if (_olderPages.isEmpty) {
-            _hasMore = snapshot.docs.length == widget.pageSize;
-          }
-          _loading = false;
-          _error = null;
-        });
-      },
-      onError: (Object error) {
-        if (!mounted) return;
-        setState(() {
-          _error = error;
-          _loading = false;
-        });
-      },
-    );
+    _subscription = widget.query
+        .limit(widget.pageSize)
+        .snapshots()
+        .listen(
+          (snapshot) {
+            if (!mounted) return;
+            setState(() {
+              for (final doc in snapshot.docs) {
+                _firstPage[doc.id] = doc;
+              }
+              _cursor ??= snapshot.docs.isEmpty ? null : snapshot.docs.last;
+              if (_olderPages.isEmpty) {
+                _hasMore = snapshot.docs.length == widget.pageSize;
+              }
+              _loading = false;
+              _error = null;
+            });
+          },
+          onError: (Object error) {
+            if (!mounted) return;
+            setState(() {
+              _error = error;
+              _loading = false;
+            });
+          },
+        );
   }
 
   @override
@@ -161,20 +164,29 @@ class _PaginatedFirestoreListState extends State<PaginatedFirestoreList> {
             return SizedBox(
               height: MediaQuery.sizeOf(context).height * .6,
               child: Center(
-                child: Text(
-                  'Impossibile caricare gli elementi. Riprova.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: widget.errorColor),
+                child: AppListState(
+                  title: 'Impossibile caricare gli elementi',
+                  subtitle: 'Controlla la connessione e riprova.',
+                  icon: Icons.cloud_off_outlined,
+                  isError: true,
+                  actionLabel: 'Riprova',
+                  onAction: _loadMore,
                 ),
               ),
             );
           }
           return SizedBox(
             height: MediaQuery.sizeOf(context).height * .6,
-            child: Center(child: Text(widget.emptyText, textAlign: TextAlign.center)),
+            child: Center(
+              child: AppListState(
+                title: widget.emptyText,
+                icon: Icons.inbox_outlined,
+              ),
+            ),
           );
         }
-        if (index < items.length) return widget.itemBuilder(context, items[index]);
+        if (index < items.length)
+          return widget.itemBuilder(context, items[index]);
         if (_loadingMore) {
           return Padding(
             padding: const EdgeInsets.all(16),
@@ -237,30 +249,33 @@ class _LivePaginatedMessageListState extends State<LivePaginatedMessageList> {
   @override
   void initState() {
     super.initState();
-    _subscription = widget.query.limit(widget.pageSize).snapshots().listen(
-      (snapshot) {
-        if (!mounted) return;
-        setState(() {
-          for (final doc in snapshot.docs) {
-            _messages[doc.id] = doc;
-          }
-          final firstSnapshot = _cursor == null;
-          _cursor ??= snapshot.docs.isEmpty ? null : snapshot.docs.last;
-          if (firstSnapshot) {
-            _hasOlder = snapshot.docs.length == widget.pageSize;
-          }
-          _loadingInitial = false;
-          _error = null;
-        });
-      },
-      onError: (Object error) {
-        if (!mounted) return;
-        setState(() {
-          _error = error;
-          _loadingInitial = false;
-        });
-      },
-    );
+    _subscription = widget.query
+        .limit(widget.pageSize)
+        .snapshots()
+        .listen(
+          (snapshot) {
+            if (!mounted) return;
+            setState(() {
+              for (final doc in snapshot.docs) {
+                _messages[doc.id] = doc;
+              }
+              final firstSnapshot = _cursor == null;
+              _cursor ??= snapshot.docs.isEmpty ? null : snapshot.docs.last;
+              if (firstSnapshot) {
+                _hasOlder = snapshot.docs.length == widget.pageSize;
+              }
+              _loadingInitial = false;
+              _error = null;
+            });
+          },
+          onError: (Object error) {
+            if (!mounted) return;
+            setState(() {
+              _error = error;
+              _loadingInitial = false;
+            });
+          },
+        );
   }
 
   @override
@@ -325,10 +340,22 @@ class _LivePaginatedMessageListState extends State<LivePaginatedMessageList> {
       );
     }
     if (_error != null && docs.isEmpty) {
-      return const Center(child: Text('Impossibile caricare i messaggi.'));
+      return const Center(
+        child: AppListState(
+          title: 'Impossibile caricare i messaggi',
+          subtitle: 'Controlla la connessione e riprova.',
+          icon: Icons.cloud_off_outlined,
+          isError: true,
+        ),
+      );
     }
     if (docs.isEmpty && !_hasOlder) {
-      return Center(child: Text(widget.emptyText));
+      return Center(
+        child: AppListState(
+          title: widget.emptyText,
+          icon: Icons.chat_bubble_outline_rounded,
+        ),
+      );
     }
     return ListView.builder(
       reverse: true,
@@ -351,7 +378,9 @@ class _LivePaginatedMessageListState extends State<LivePaginatedMessageList> {
           child: TextButton.icon(
             onPressed: _loadOlder,
             icon: Icon(_error == null ? Icons.expand_less : Icons.refresh),
-            label: Text(_error == null ? 'Carica messaggi precedenti' : 'Riprova'),
+            label: Text(
+              _error == null ? 'Carica messaggi precedenti' : 'Riprova',
+            ),
           ),
         );
       },

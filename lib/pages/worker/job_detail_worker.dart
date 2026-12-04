@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:r8ed/widgets/app_feedback.dart';
 import 'package:r8ed/services/job_service.dart';
 import 'package:r8ed/pages/profile_viewer.dart';
 import 'package:r8ed/widgets/job_status.dart';
@@ -23,8 +24,18 @@ const _redSoft = Color(0xFFFBE0E0);
 const _days = ['Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab', 'Dom'];
 
 const _months = [
-  'gen', 'feb', 'mar', 'apr', 'mag', 'giu',
-  'lug', 'ago', 'set', 'ott', 'nov', 'dic',
+  'gen',
+  'feb',
+  'mar',
+  'apr',
+  'mag',
+  'giu',
+  'lug',
+  'ago',
+  'set',
+  'ott',
+  'nov',
+  'dic',
 ];
 
 class JobDetailWorker extends StatefulWidget {
@@ -39,19 +50,21 @@ class JobDetailWorker extends StatefulWidget {
 class _JobDetailWorkerState extends State<JobDetailWorker> {
   late final String _uid = FirebaseAuth.instance.currentUser?.uid ?? '';
 
-  late final DocumentReference<Map<String, dynamic>> _jobRef =
-  FirebaseFirestore.instance.collection('jobs').doc(widget.jobId);
+  late final DocumentReference<Map<String, dynamic>> _jobRef = FirebaseFirestore
+      .instance
+      .collection('jobs')
+      .doc(widget.jobId);
 
   late final DocumentReference<Map<String, dynamic>> _propRef =
-  FirebaseFirestore.instance
-      .collection('proposals')
-      .doc('${widget.jobId}_$_uid');
+      FirebaseFirestore.instance
+          .collection('proposals')
+          .doc('${widget.jobId}_$_uid');
 
-  late final Stream<DocumentSnapshot<Map<String, dynamic>>> _jobStream =
-  _jobRef.snapshots();
+  late final Stream<DocumentSnapshot<Map<String, dynamic>>> _jobStream = _jobRef
+      .snapshots();
 
   late final Stream<DocumentSnapshot<Map<String, dynamic>>> _propStream =
-  _propRef.snapshots();
+      _propRef.snapshots();
 
   Future<Map<String, dynamic>>? _employerFuture;
 
@@ -87,10 +100,12 @@ class _JobDetailWorkerState extends State<JobDetailWorker> {
     if (raw is List) {
       for (final e in raw) {
         if (e is Map) {
-          final name = _text(
-            Map<String, dynamic>.from(e),
-            ['role', 'name', 'title', 'figure'],
-          );
+          final name = _text(Map<String, dynamic>.from(e), [
+            'role',
+            'name',
+            'title',
+            'figure',
+          ]);
           var count = 0;
           for (final k in [
             'count',
@@ -116,7 +131,8 @@ class _JobDetailWorkerState extends State<JobDetailWorker> {
 
     if (counts.isEmpty) return [];
 
-    final extra = job['roles_count'] ?? job['role_counts'] ?? job['roles_needed'];
+    final extra =
+        job['roles_count'] ?? job['role_counts'] ?? job['roles_needed'];
     if (extra is Map) {
       for (final k in counts.keys.toList()) {
         final c = _toInt(extra[k]);
@@ -124,9 +140,7 @@ class _JobDetailWorkerState extends State<JobDetailWorker> {
       }
     }
 
-    return counts.entries
-        .map((e) => (name: e.key, count: e.value))
-        .toList();
+    return counts.entries.map((e) => (name: e.key, count: e.value)).toList();
   }
 
   String _jobState(Map<String, dynamic> j) {
@@ -158,13 +172,14 @@ class _JobDetailWorkerState extends State<JobDetailWorker> {
 
   String _money(num v) => v.round().toString().replaceAllMapped(
     RegExp(r'\B(?=(\d{3})+(?!\d))'),
-        (_) => '.',
+    (_) => '.',
   );
 
   String _locationText(Map<String, dynamic> job) {
     final location = job['location'];
     if (location is Map) {
-      final address = location['formatted_address'] ??
+      final address =
+          location['formatted_address'] ??
           location['address'] ??
           location['street'];
       if (address != null && address.toString().trim().isNotEmpty) {
@@ -226,11 +241,9 @@ class _JobDetailWorkerState extends State<JobDetailWorker> {
     return types[type] ?? (type.isEmpty ? '' : type);
   }
 
-  void _snack(String msg) {
+  void _snack(String msg, {AppFeedbackTone tone = AppFeedbackTone.neutral}) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(msg)),
-    );
+    showAppFeedback(context, msg, tone: tone);
   }
 
   Future<void> _accept(Map<String, dynamic> job) async {
@@ -239,7 +252,7 @@ class _JobDetailWorkerState extends State<JobDetailWorker> {
     final employerId = _text(job, ['employer_id']);
 
     if (employerId.isEmpty) {
-      _snack('Datore di lavoro non disponibile');
+      _snack('Datore di lavoro non disponibile.', tone: AppFeedbackTone.error);
       return;
     }
 
@@ -251,18 +264,22 @@ class _JobDetailWorkerState extends State<JobDetailWorker> {
       if (!existing.exists) {
         final db = FirebaseFirestore.instance;
 
-        final employerSnap =
-        await db.collection('employers').doc(employerId).get();
+        final employerSnap = await db
+            .collection('employers')
+            .doc(employerId)
+            .get();
 
         final workerSnap = await db.collection('users').doc(_uid).get();
 
         final employer = employerSnap.data() ?? <String, dynamic>{};
         final worker = workerSnap.data() ?? <String, dynamic>{};
 
-        final company = _text(
-          employer,
-          ['company_name', 'business_name', 'company', 'name'],
-        );
+        final company = _text(employer, [
+          'company_name',
+          'business_name',
+          'company',
+          'name',
+        ]);
 
         final workerName = [
           _text(worker, ['first_name']),
@@ -271,8 +288,9 @@ class _JobDetailWorkerState extends State<JobDetailWorker> {
 
         final jobTitle = _text(job, ['title', 'role']);
 
-        final conversationRef =
-        db.collection('conversations').doc('${employerId}_$_uid');
+        final conversationRef = db
+            .collection('conversations')
+            .doc('${employerId}_$_uid');
 
         final batch = db.batch();
 
@@ -287,28 +305,24 @@ class _JobDetailWorkerState extends State<JobDetailWorker> {
           'match': match ?? 0,
         });
 
-        batch.set(
-          conversationRef,
-          {
-            'participants': [employerId, _uid],
-            'employer_id': employerId,
-            'worker_id': _uid,
-            'employer_name': company.isEmpty ? 'Datore di lavoro' : company,
-            'worker_name': workerName.isEmpty ? 'Worker' : workerName,
-            'job_id': widget.jobId,
-            'last_message':
-            'Mi sono candidato al lavoro${jobTitle.isEmpty ? '' : ': $jobTitle'}.',
-            'last_message_at': FieldValue.serverTimestamp(),
-          },
-          SetOptions(merge: true),
-        );
+        batch.set(conversationRef, {
+          'participants': [employerId, _uid],
+          'employer_id': employerId,
+          'worker_id': _uid,
+          'employer_name': company.isEmpty ? 'Datore di lavoro' : company,
+          'worker_name': workerName.isEmpty ? 'Worker' : workerName,
+          'job_id': widget.jobId,
+          'last_message':
+              'Mi sono candidato al lavoro${jobTitle.isEmpty ? '' : ': $jobTitle'}.',
+          'last_message_at': FieldValue.serverTimestamp(),
+        }, SetOptions(merge: true));
 
         final messageRef = conversationRef.collection('messages').doc();
 
         batch.set(messageRef, {
           'sender_id': _uid,
           'text':
-          'Mi sono candidato al lavoro${jobTitle.isEmpty ? '' : ': $jobTitle'}.',
+              'Mi sono candidato al lavoro${jobTitle.isEmpty ? '' : ': $jobTitle'}.',
           'created_at': FieldValue.serverTimestamp(),
         });
 
@@ -328,9 +342,12 @@ class _JobDetailWorkerState extends State<JobDetailWorker> {
         await batch.commit();
       }
 
-      _snack('Candidatura inviata');
-    } catch (e) {
-      _snack('Errore: $e');
+      _snack('Candidatura inviata.', tone: AppFeedbackTone.success);
+    } catch (_) {
+      _snack(
+        'Non è stato possibile inviare la candidatura. Riprova.',
+        tone: AppFeedbackTone.error,
+      );
     } finally {
       if (mounted) {
         setState(() => _busy = false);
@@ -350,7 +367,10 @@ class _JobDetailWorkerState extends State<JobDetailWorker> {
         style: base,
         children: [
           const TextSpan(text: 'R'),
-          TextSpan(text: '8', style: base.copyWith(color: _gold)),
+          TextSpan(
+            text: '8',
+            style: base.copyWith(color: _gold),
+          ),
           const TextSpan(text: 'ed'),
         ],
       ),
@@ -440,14 +460,14 @@ class _JobDetailWorkerState extends State<JobDetailWorker> {
       child: url.isEmpty
           ? placeholder
           : Image.network(
-        url,
-        width: 88,
-        height: 88,
-        cacheWidth: 176,
-        cacheHeight: 176,
-        fit: BoxFit.cover,
-        errorBuilder: (_, _, _) => placeholder,
-      ),
+              url,
+              width: 88,
+              height: 88,
+              cacheWidth: 176,
+              cacheHeight: 176,
+              fit: BoxFit.cover,
+              errorBuilder: (_, _, _) => placeholder,
+            ),
     );
   }
 
@@ -483,10 +503,7 @@ class _JobDetailWorkerState extends State<JobDetailWorker> {
                   const SizedBox(height: 2),
                   Text(
                     second,
-                    style: GoogleFonts.montserrat(
-                      fontSize: 13,
-                      color: _grey,
-                    ),
+                    style: GoogleFonts.montserrat(fontSize: 13, color: _grey),
                   ),
                 ],
               ],
@@ -545,27 +562,32 @@ class _JobDetailWorkerState extends State<JobDetailWorker> {
     _employerFuture ??= employerId.isEmpty
         ? null
         : FirebaseFirestore.instance
-            .collection('employers')
-            .doc(employerId)
-            .get()
-            .then((snapshot) => {
+              .collection('employers')
+              .doc(employerId)
+              .get()
+              .then(
+                (snapshot) => {
                   'employer': snapshot.data() ?? <String, dynamic>{},
-                });
+                },
+              );
 
     return FutureBuilder<Map<String, dynamic>>(
       future: _employerFuture,
       builder: (context, snap) {
-        final employer = snap.data?['employer'] as Map<String, dynamic>? ??
+        final employer =
+            snap.data?['employer'] as Map<String, dynamic>? ??
             <String, dynamic>{};
 
         final person =
-        '${_text(employer, ['first_name'])} ${_text(employer, ['last_name'])}'
-            .trim();
+            '${_text(employer, ['first_name'])} ${_text(employer, ['last_name'])}'
+                .trim();
 
-        final company = _text(
-          employer,
-          ['company_name', 'business_name', 'company', 'name'],
-        );
+        final company = _text(employer, [
+          'company_name',
+          'business_name',
+          'company',
+          'name',
+        ]);
 
         final created = _date(employer['created_at']);
 
@@ -573,11 +595,11 @@ class _JobDetailWorkerState extends State<JobDetailWorker> {
           onTap: employerId.isEmpty
               ? null
               : () => Navigator.of(context).push(
-            MaterialPageRoute(
-              builder: (_) =>
-                  EmployerProfileViewer(employerId: employerId),
-            ),
-          ),
+                  MaterialPageRoute(
+                    builder: (_) =>
+                        EmployerProfileViewer(employerId: employerId),
+                  ),
+                ),
           borderRadius: BorderRadius.circular(14),
           child: Row(
             children: [
@@ -588,11 +610,7 @@ class _JobDetailWorkerState extends State<JobDetailWorker> {
                   color: _navy,
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(
-                  Icons.person_rounded,
-                  color: _gold,
-                  size: 28,
-                ),
+                child: const Icon(Icons.person_rounded, color: _gold, size: 28),
               ),
               const SizedBox(width: 14),
               Expanded(
@@ -681,20 +699,20 @@ class _JobDetailWorkerState extends State<JobDetailWorker> {
                 ),
                 child: _busy
                     ? const SizedBox(
-                  width: 22,
-                  height: 22,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2.4,
-                    color: Colors.white,
-                  ),
-                )
+                        width: 22,
+                        height: 22,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2.4,
+                          color: Colors.white,
+                        ),
+                      )
                     : Text(
-                  'Accetta',
-                  style: GoogleFonts.montserrat(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
+                        'Accetta',
+                        style: GoogleFonts.montserrat(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
               ),
             ),
           ),
@@ -773,11 +791,7 @@ class _JobDetailWorkerState extends State<JobDetailWorker> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                _statusPill(
-                                  jobState,
-                                  propState,
-                                  assignedToMe,
-                                ),
+                                _statusPill(jobState, propState, assignedToMe),
                                 const SizedBox(height: 12),
                                 Text(
                                   title.isEmpty ? 'Job' : title,
@@ -872,10 +886,7 @@ class _JobDetailWorkerState extends State<JobDetailWorker> {
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
-          child: SafeArea(
-            top: false,
-            child: _actions(jobState, propState),
-          ),
+          child: SafeArea(top: false, child: _actions(jobState, propState)),
         ),
       ],
     );
@@ -925,10 +936,7 @@ class _JobDetailWorkerState extends State<JobDetailWorker> {
                 Text(
                   'Area Lavoratore',
                   textAlign: TextAlign.center,
-                  style: GoogleFonts.montserrat(
-                    fontSize: 14,
-                    color: _muted,
-                  ),
+                  style: GoogleFonts.montserrat(fontSize: 14, color: _muted),
                 ),
               ],
             ),
@@ -941,8 +949,9 @@ class _JobDetailWorkerState extends State<JobDetailWorker> {
                 borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
               ),
               child: ClipRRect(
-                borderRadius:
-                const BorderRadius.vertical(top: Radius.circular(32)),
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(32),
+                ),
                 child: StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
                   stream: _jobStream,
                   builder: (context, jobSnap) {
@@ -977,7 +986,8 @@ class _JobDetailWorkerState extends State<JobDetailWorker> {
                     final job = jobSnap.data!.data()!;
 
                     return StreamBuilder<
-                        DocumentSnapshot<Map<String, dynamic>>>(
+                      DocumentSnapshot<Map<String, dynamic>>
+                    >(
                       stream: _propStream,
                       builder: (context, propSnap) {
                         return _body(job, propSnap.data?.data());

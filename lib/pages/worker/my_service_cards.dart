@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:r8ed/pages/worker/create_service_card.dart';
+import 'package:r8ed/widgets/app_feedback.dart';
 
 class MyServiceCards extends StatefulWidget {
   const MyServiceCards({super.key});
@@ -40,14 +41,11 @@ class _MyServiceCardsState extends State<MyServiceCards> {
 
   /// Chiede conferma e, se confermato, elimina definitivamente la scheda.
   Future<void> _confirmDelete(String id, String name) async {
-    final messenger = ScaffoldMessenger.of(context);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: Colors.white,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Text(
           'Eliminare la scheda?',
           style: GoogleFonts.montserrat(
@@ -93,12 +91,16 @@ class _MyServiceCardsState extends State<MyServiceCards> {
           .collection('service_cards')
           .doc(id)
           .delete();
-      messenger.showSnackBar(
-        const SnackBar(content: Text('Scheda eliminata')),
+      showAppFeedback(
+        context,
+        'Scheda eliminata.',
+        tone: AppFeedbackTone.success,
       );
-    } catch (e) {
-      messenger.showSnackBar(
-        SnackBar(content: Text('Errore: $e')),
+    } catch (_) {
+      showAppFeedback(
+        context,
+        'Non è stato possibile eliminare la scheda. Riprova.',
+        tone: AppFeedbackTone.error,
       );
     }
   }
@@ -171,22 +173,14 @@ class _MyServiceCardsState extends State<MyServiceCards> {
         borderRadius: BorderRadius.circular(16),
         image: hasPhoto
             ? DecorationImage(
-          image: ResizeImage(
-            NetworkImage(url),
-            width: 152,
-            height: 152,
-          ),
-          fit: BoxFit.cover,
-        )
+                image: ResizeImage(NetworkImage(url), width: 152, height: 152),
+                fit: BoxFit.cover,
+              )
             : null,
       ),
       child: hasPhoto
           ? null
-          : Icon(
-        _iconFor(name),
-        color: MyServiceCards._gold,
-        size: 38,
-      ),
+          : Icon(_iconFor(name), color: MyServiceCards._gold, size: 38),
     );
   }
 
@@ -294,12 +288,13 @@ class _MyServiceCardsState extends State<MyServiceCards> {
                       materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                       thumbColor: const WidgetStatePropertyAll(Colors.white),
                       trackColor: WidgetStateProperty.resolveWith(
-                            (states) => states.contains(WidgetState.selected)
+                        (states) => states.contains(WidgetState.selected)
                             ? MyServiceCards._navy
                             : const Color(0xFFD5D8E0),
                       ),
-                      trackOutlineColor:
-                      const WidgetStatePropertyAll(Colors.transparent),
+                      trackOutlineColor: const WidgetStatePropertyAll(
+                        Colors.transparent,
+                      ),
                     ),
                   ],
                 ),
@@ -367,7 +362,10 @@ class _MyServiceCardsState extends State<MyServiceCards> {
         style: base,
         children: [
           const TextSpan(text: 'R'),
-          TextSpan(text: '8', style: base.copyWith(color: MyServiceCards._gold)),
+          TextSpan(
+            text: '8',
+            style: base.copyWith(color: MyServiceCards._gold),
+          ),
           const TextSpan(text: 'ed'),
         ],
       ),
@@ -444,8 +442,9 @@ class _MyServiceCardsState extends State<MyServiceCards> {
                 borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
               ),
               child: ClipRRect(
-                borderRadius:
-                const BorderRadius.vertical(top: Radius.circular(32)),
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(32),
+                ),
                 child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
                   stream: _stream(),
                   builder: (context, snap) {

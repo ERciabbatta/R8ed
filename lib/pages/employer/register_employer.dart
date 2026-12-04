@@ -1,13 +1,15 @@
-﻿import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:r8ed/pages/privacy_policy.dart';
 import 'package:r8ed/pages/terms_and_condition.dart';
+import 'package:r8ed/widgets/app_feedback.dart';
 import 'package:r8ed/services/authService.dart';
 import 'package:google_places_autocomplete_text_field/google_places_autocomplete_text_field.dart';
 
-const String _googlePlacesApiKey =
-String.fromEnvironment('GOOGLE_PLACES_API_KEY');
+const String _googlePlacesApiKey = String.fromEnvironment(
+  'GOOGLE_PLACES_API_KEY',
+);
 
 class RegisterEmployer extends StatefulWidget {
   final Map<String, dynamic> userData;
@@ -143,14 +145,12 @@ class _RegisterEmployerState extends State<RegisterEmployer> {
   }
 
   void _showError(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
+    showAppFeedback(context, message, tone: AppFeedbackTone.error);
   }
 
   OutlineInputBorder _border(Color color, double width) {
     return OutlineInputBorder(
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(14),
       borderSide: BorderSide(color: color, width: width),
     );
   }
@@ -206,15 +206,11 @@ class _RegisterEmployerState extends State<RegisterEmployer> {
             hint: 'Via, numero civico, città',
             suffixIcon: _locationSelected
                 ? const Icon(
-              Icons.verified_rounded,
-              color: Colors.green,
-              size: 24,
-            )
-                : const Icon(
-              Icons.location_on_rounded,
-              color: _navy,
-              size: 24,
-            ),
+                    Icons.verified_rounded,
+                    color: Colors.green,
+                    size: 24,
+                  )
+                : const Icon(Icons.location_on_rounded, color: _navy, size: 24),
           ),
           style: GoogleFonts.montserrat(fontSize: 15, color: _navy),
           onSuggestionClicked: (prediction) {
@@ -340,7 +336,9 @@ class _RegisterEmployerState extends State<RegisterEmployer> {
     }
 
     if (!_acceptedTerms) {
-      _showError('Accetta Termini e Condizioni e Privacy Policy per continuare');
+      _showError(
+        'Accetta Termini e Condizioni e Privacy Policy per continuare',
+      );
       return;
     }
 
@@ -370,12 +368,15 @@ class _RegisterEmployerState extends State<RegisterEmployer> {
 
       if (!mounted) return;
 
-      _showError('Registrazione completata, ora accedi');
-
-      Navigator.of(context).pushNamedAndRemoveUntil(
-        '/login',
-            (route) => route.isFirst,
+      showAppFeedback(
+        context,
+        'Registrazione completata. Ora puoi accedere.',
+        tone: AppFeedbackTone.success,
       );
+
+      Navigator.of(
+        context,
+      ).pushNamedAndRemoveUntil('/login', (route) => route.isFirst);
     } catch (e) {
       if (!mounted) return;
       _showError(AuthService.errorMessage(e));
@@ -399,7 +400,10 @@ class _RegisterEmployerState extends State<RegisterEmployer> {
         style: base,
         children: [
           const TextSpan(text: 'R'),
-          TextSpan(text: '8', style: base.copyWith(color: _gold)),
+          TextSpan(
+            text: '8',
+            style: base.copyWith(color: _gold),
+          ),
           const TextSpan(text: 'ed'),
         ],
       ),
@@ -504,11 +508,7 @@ class _RegisterEmployerState extends State<RegisterEmployer> {
       onTap: onTap,
       cursorColor: _navy,
       style: GoogleFonts.montserrat(fontSize: 15, color: _navy),
-      decoration: _decoration(
-        label: label,
-        hint: hint,
-        suffixIcon: suffixIcon,
-      ),
+      decoration: _decoration(label: label, hint: hint, suffixIcon: suffixIcon),
     );
   }
 
@@ -562,9 +562,7 @@ class _RegisterEmployerState extends State<RegisterEmployer> {
                 GestureDetector(
                   onTap: () => Navigator.push(
                     context,
-                    MaterialPageRoute(
-                      builder: (_) => const PrivacyPolicy(),
-                    ),
+                    MaterialPageRoute(builder: (_) => const PrivacyPolicy()),
                   ),
                   child: Text('Privacy Policy', style: link),
                 ),
@@ -733,21 +731,21 @@ class _RegisterEmployerState extends State<RegisterEmployer> {
                   ),
                   child: _loading
                       ? const SizedBox(
-                    width: 22,
-                    height: 22,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2.5,
-                      color: _navy,
-                    ),
-                  )
+                          width: 22,
+                          height: 22,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2.5,
+                            color: _navy,
+                          ),
+                        )
                       : Text(
-                    'Crea account',
-                    style: GoogleFonts.montserrat(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w800,
-                      color: _navy,
-                    ),
-                  ),
+                          'Crea account',
+                          style: GoogleFonts.montserrat(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w800,
+                            color: _navy,
+                          ),
+                        ),
                 ),
               ),
               const SizedBox(height: 16),
@@ -756,10 +754,7 @@ class _RegisterEmployerState extends State<RegisterEmployer> {
                 children: [
                   Text(
                     'Hai già un account? ',
-                    style: GoogleFonts.montserrat(
-                      fontSize: 14,
-                      color: _grey,
-                    ),
+                    style: GoogleFonts.montserrat(fontSize: 14, color: _grey),
                   ),
                   GestureDetector(
                     onTap: () =>

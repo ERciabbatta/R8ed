@@ -62,8 +62,13 @@ class _PassportPainter extends CustomPainter {
     _drawDashed(canvas, Path()..addArc(rect, rad(55), rad(50)), paint);
   }
 
-  void _drawDashed(Canvas canvas, Path path, Paint paint,
-      {double dash = 16, double gap = 14}) {
+  void _drawDashed(
+    Canvas canvas,
+    Path path,
+    Paint paint, {
+    double dash = 16,
+    double gap = 14,
+  }) {
     for (final metric in path.computeMetrics()) {
       double d = 0;
       while (d < metric.length) {
@@ -145,8 +150,9 @@ class _PassportPainter extends CustomPainter {
       canvas.translate(c.dx, c.dy);
       canvas.rotate(angle);
       canvas.drawOval(
-          Rect.fromCenter(center: Offset.zero, width: rx * 2, height: ry * 2),
-          paint);
+        Rect.fromCenter(center: Offset.zero, width: rx * 2, height: ry * 2),
+        paint,
+      );
       canvas.restore();
     }
 
@@ -166,7 +172,10 @@ class _PassportPainter extends CustomPainter {
     canvas.translate(25, 190);
     canvas.rotate(-0.251);
 
-    final cover = RRect.fromRectAndRadius(const Rect.fromLTWH(0, 0, pw, ph), radius);
+    final cover = RRect.fromRectAndRadius(
+      const Rect.fromLTWH(0, 0, pw, ph),
+      radius,
+    );
 
     // pagine / spessore sul lato destro
     canvas.drawRRect(
@@ -204,7 +213,7 @@ class _PassportPainter extends CustomPainter {
       textDirection: TextDirection.ltr,
       text: TextSpan(
         text: 'PASSAPORTO\nDELLE STELLE',
-        style: GoogleFonts.inter(
+        style: GoogleFonts.montserrat(
           fontSize: 31,
           height: 1.15,
           fontWeight: FontWeight.w800,
@@ -264,7 +273,10 @@ class _PassportPainter extends CustomPainter {
     canvas.drawCircle(c, r, p);
 
     // meridiano ellittico + asse verticale
-    canvas.drawOval(Rect.fromCenter(center: c, width: r * 0.95, height: r * 2), p);
+    canvas.drawOval(
+      Rect.fromCenter(center: c, width: r * 0.95, height: r * 2),
+      p,
+    );
     canvas.drawLine(Offset(c.dx, c.dy - r), Offset(c.dx, c.dy + r), p);
 
     // equatore

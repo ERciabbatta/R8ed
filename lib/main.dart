@@ -11,6 +11,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:r8ed/widgets/push_service.dart';
 import 'package:r8ed/services/user_service.dart';
 import 'package:r8ed/app_router/app_router.dart';
+import 'package:r8ed/theme/app_theme.dart';
 import 'firebase_options.dart';
 
 void main() async {
@@ -27,9 +28,7 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'R8ed',
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
-      ),
+      theme: buildR8Theme(),
       home: const AuthGate(),
       routes: AppRouter.routes,
     );
@@ -53,10 +52,7 @@ class AuthGate extends StatelessWidget {
           return const Welcome();
         }
 
-        return _AuthDestination(
-          key: ValueKey(user.uid),
-          user: user,
-        );
+        return _AuthDestination(key: ValueKey(user.uid), user: user);
       },
     );
   }
@@ -127,10 +123,7 @@ class _AuthLoadingScreen extends StatelessWidget {
       body: Center(
         child: FractionallySizedBox(
           widthFactor: 0.7,
-          child: AspectRatio(
-            aspectRatio: 1,
-            child: PassportHero(),
-          ),
+          child: AspectRatio(aspectRatio: 1, child: PassportHero()),
         ),
       ),
     );
@@ -149,9 +142,6 @@ class MyHomePage extends StatefulWidget {
 class _MyHomePageState extends State<MyHomePage> {
   @override
   Widget build(BuildContext context) {
-    return const Scaffold(
-      appBar: null,
-      body: null,
-    );
+    return const Scaffold(appBar: null, body: null);
   }
 }

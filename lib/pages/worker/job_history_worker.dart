@@ -3,6 +3,8 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:r8ed/widgets/job_status.dart';
+import 'package:r8ed/widgets/app_filter_chips.dart';
+import 'package:r8ed/widgets/app_list_state.dart';
 
 enum _S { pending, accepted, completed, cancelled, expired }
 
@@ -28,7 +30,6 @@ class _JobHistoryPageState extends State<JobHistoryPage> {
   static const _grey = Color(0xFF6B7385);
   static const _muted = Color(0xFFB4BED3);
   static const _border = Color(0xFF9AA0B5);
-  static const _chip = Color(0xFFE3E6EE);
 
   _S? _filter; // null = Tutti
   Stream<List<_Item>>? _stream;
@@ -83,7 +84,12 @@ class _JobHistoryPageState extends State<JobHistoryPage> {
 
   static String _employerName(Map<String, dynamic>? e) {
     if (e == null) return '';
-    for (final k in ['company_name', 'business_name', 'name', 'employer_name']) {
+    for (final k in [
+      'company_name',
+      'business_name',
+      'name',
+      'employer_name',
+    ]) {
       final v = e[k]?.toString().trim() ?? '';
       if (v.isNotEmpty) return v;
     }
@@ -94,7 +100,10 @@ class _JobHistoryPageState extends State<JobHistoryPage> {
     final es = (eng['status'] ?? '').toString().trim().toLowerCase();
     final js = job == null ? '' : jobStatus(job);
 
-    if (es == 'cancelled' || es == 'canceled' || es == 'annullato' || js == 'cancelled') {
+    if (es == 'cancelled' ||
+        es == 'canceled' ||
+        es == 'annullato' ||
+        js == 'cancelled') {
       return _S.cancelled;
     }
     if (es == 'completed' || es == 'completato') return _S.completed;
@@ -122,8 +131,16 @@ class _JobHistoryPageState extends State<JobHistoryPage> {
     }).toList();
 
     items.sort((a, b) {
-      final da = _date(a.job?['date']) ?? _date(a.eng['date']) ?? _date(a.eng['created_at']) ?? DateTime(1970);
-      final db = _date(b.job?['date']) ?? _date(b.eng['date']) ?? _date(b.eng['created_at']) ?? DateTime(1970);
+      final da =
+          _date(a.job?['date']) ??
+          _date(a.eng['date']) ??
+          _date(a.eng['created_at']) ??
+          DateTime(1970);
+      final db =
+          _date(b.job?['date']) ??
+          _date(b.eng['date']) ??
+          _date(b.eng['created_at']) ??
+          DateTime(1970);
       return db.compareTo(da);
     });
     return items;
@@ -132,13 +149,29 @@ class _JobHistoryPageState extends State<JobHistoryPage> {
   static ({String label, Color color, IconData icon}) _style(_S s) {
     switch (s) {
       case _S.pending:
-        return (label: 'Da accettare', color: const Color(0xFFE0A100), icon: Icons.hourglass_top_rounded);
+        return (
+          label: 'Da accettare',
+          color: const Color(0xFFE0A100),
+          icon: Icons.hourglass_top_rounded,
+        );
       case _S.accepted:
-        return (label: 'In attesa', color: const Color(0xFF1E6FD9), icon: Icons.check_circle_outline_rounded);
+        return (
+          label: 'In attesa',
+          color: const Color(0xFF1E6FD9),
+          icon: Icons.check_circle_outline_rounded,
+        );
       case _S.completed:
-        return (label: 'Completato', color: const Color(0xFF2E7D32), icon: Icons.verified_rounded);
+        return (
+          label: 'Completato',
+          color: const Color(0xFF2E7D32),
+          icon: Icons.verified_rounded,
+        );
       case _S.cancelled:
-        return (label: 'Annullato', color: const Color(0xFFD64545), icon: Icons.cancel_rounded);
+        return (
+          label: 'Annullato',
+          color: const Color(0xFFD64545),
+          icon: Icons.cancel_rounded,
+        );
       case _S.expired:
         return (label: 'Scaduto', color: _grey, icon: Icons.event_busy_rounded);
     }
@@ -170,7 +203,11 @@ class _JobHistoryPageState extends State<JobHistoryPage> {
                 children: [
                   IconButton(
                     onPressed: () => Navigator.pop(context),
-                    icon: const Icon(Icons.chevron_left_rounded, color: _muted, size: 34),
+                    icon: const Icon(
+                      Icons.chevron_left_rounded,
+                      color: _muted,
+                      size: 34,
+                    ),
                   ),
                   Text(
                     'Storico lavori',
@@ -192,87 +229,114 @@ class _JobHistoryPageState extends State<JobHistoryPage> {
                 borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
               ),
               child: ClipRRect(
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(32),
+                ),
                 child: _stream == null
                     ? const Center(child: Text('Utente non autenticato'))
                     : StreamBuilder<List<_Item>>(
-                  stream: _stream,
-                  builder: (context, snap) {
-                    if (snap.hasError) {
-                      return RefreshIndicator(
-                        color: _gold,
-                        onRefresh: _refresh,
-                        child: ListView(
-                          physics: const AlwaysScrollableScrollPhysics(),
-                          children: [
-                            SizedBox(
-                              height: MediaQuery.sizeOf(context).height * .6,
-                              child: Center(
-                                child: Padding(
-                                  padding: const EdgeInsets.all(24),
-                                  child: Text('Errore: ${snap.error}',
-                                      textAlign: TextAlign.center),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      );
-                    }
-                    if (!snap.hasData) {
-                      return const Center(child: CircularProgressIndicator());
-                    }
-                    final all = snap.data!;
-                    final counts = <_S?, int>{null: all.length};
-                    for (final i in all) {
-                      counts[i.state] = (counts[i.state] ?? 0) + 1;
-                    }
-                    final shown = _filter == null
-                        ? all
-                        : all.where((i) => i.state == _filter).toList();
-
-                    return Column(
-                      children: [
-                        _filterBar(counts),
-                        Expanded(
-                          child: shown.isEmpty
-                              ? Center(
-                            child: RefreshIndicator(
+                        stream: _stream,
+                        builder: (context, snap) {
+                          if (snap.hasError) {
+                            return RefreshIndicator(
                               color: _gold,
                               onRefresh: _refresh,
                               child: ListView(
                                 physics: const AlwaysScrollableScrollPhysics(),
                                 children: [
                                   SizedBox(
-                                    height: MediaQuery.sizeOf(context).height * .6,
+                                    height:
+                                        MediaQuery.sizeOf(context).height * .6,
                                     child: Center(
-                                      child: Text(
-                                        'Nessun lavoro trovato',
-                                        style: GoogleFonts.montserrat(
-                                            color: _grey, fontSize: 15),
+                                      child: Padding(
+                                        padding: const EdgeInsets.all(24),
+                                        child: const AppListState(
+                                          title:
+                                              'Impossibile caricare lo storico',
+                                          subtitle:
+                                              'Aggiorna la pagina e riprova.',
+                                          icon: Icons.cloud_off_outlined,
+                                          isError: true,
+                                        ),
                                       ),
                                     ),
                                   ),
                                 ],
                               ),
-                            ),
-                          )
-                          : RefreshIndicator(
-                            color: _gold,
-                            onRefresh: _refresh,
-                            child: ListView.separated(
-                            physics: const AlwaysScrollableScrollPhysics(),
-                            padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
-                            itemCount: shown.length,
-                            separatorBuilder: (_, _) => const SizedBox(height: 12),
-                            itemBuilder: (_, i) => _card(shown[i]),
-                          ),
-                          ),
-                        ),
-                      ],
-                    );
-                  },
-                ),
+                            );
+                          }
+                          if (!snap.hasData) {
+                            return const Center(
+                              child: CircularProgressIndicator(),
+                            );
+                          }
+                          final all = snap.data!;
+                          final counts = <_S?, int>{null: all.length};
+                          for (final i in all) {
+                            counts[i.state] = (counts[i.state] ?? 0) + 1;
+                          }
+                          final shown = _filter == null
+                              ? all
+                              : all.where((i) => i.state == _filter).toList();
+
+                          return Column(
+                            children: [
+                              _filterBar(counts),
+                              Expanded(
+                                child: shown.isEmpty
+                                    ? Center(
+                                        child: RefreshIndicator(
+                                          color: _gold,
+                                          onRefresh: _refresh,
+                                          child: ListView(
+                                            physics:
+                                                const AlwaysScrollableScrollPhysics(),
+                                            children: [
+                                              SizedBox(
+                                                height:
+                                                    MediaQuery.sizeOf(
+                                                      context,
+                                                    ).height *
+                                                    .6,
+                                                child: Center(
+                                                  child: Text(
+                                                    'Nessun lavoro trovato',
+                                                    style:
+                                                        GoogleFonts.montserrat(
+                                                          color: _grey,
+                                                          fontSize: 15,
+                                                        ),
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      )
+                                    : RefreshIndicator(
+                                        color: _gold,
+                                        onRefresh: _refresh,
+                                        child: ListView.separated(
+                                          physics:
+                                              const AlwaysScrollableScrollPhysics(),
+                                          padding: const EdgeInsets.fromLTRB(
+                                            20,
+                                            8,
+                                            20,
+                                            32,
+                                          ),
+                                          itemCount: shown.length,
+                                          separatorBuilder: (_, _) =>
+                                              const SizedBox(height: 12),
+                                          itemBuilder: (_, i) =>
+                                              _card(shown[i]),
+                                        ),
+                                      ),
+                              ),
+                            ],
+                          );
+                        },
+                      ),
               ),
             ),
           ),
@@ -282,43 +346,28 @@ class _JobHistoryPageState extends State<JobHistoryPage> {
   }
 
   Widget _filterBar(Map<_S?, int> counts) {
-    return SizedBox(
-      height: 64,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.fromLTRB(20, 14, 20, 10),
-        itemCount: _filters.length,
-        separatorBuilder: (_, _) => const SizedBox(width: 8),
-        itemBuilder: (_, i) {
-          final (value, label) = _filters[i];
-          final selected = _filter == value;
-          return GestureDetector(
-            onTap: () => setState(() => _filter = value),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: selected ? _navy : _chip,
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Text(
-                '$label (${counts[value] ?? 0})',
-                style: GoogleFonts.montserrat(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                  color: selected ? _gold : _navy,
-                ),
-              ),
-            ),
-          );
-        },
-      ),
+    final options = _filters.map((filter) => filter.$2).toList();
+    final selected = _filters.firstWhere((filter) => filter.$1 == _filter).$2;
+    return AppFilterChips(
+      options: options,
+      selected: selected,
+      counts: {
+        for (final (value, label) in _filters) label: counts[value] ?? 0,
+      },
+      onChanged: (label) {
+        final selectedFilter = _filters.firstWhere(
+          (filter) => filter.$2 == label,
+        );
+        setState(() => _filter = selectedFilter.$1);
+      },
     );
   }
 
   Widget _card(_Item it) {
     final style = _style(it.state);
-    final title = (it.eng['job_title'] ?? it.job?['title'] ?? 'Lavoro senza titolo').toString();
+    final title =
+        (it.eng['job_title'] ?? it.job?['title'] ?? 'Lavoro senza titolo')
+            .toString();
     final date = _date(it.job?['date']) ?? _date(it.eng['date']);
     final dim = it.state == _S.cancelled || it.state == _S.expired;
 
@@ -329,7 +378,11 @@ class _JobHistoryPageState extends State<JobHistoryPage> {
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: _border, width: 1.2),
         boxShadow: const [
-          BoxShadow(color: Color(0x140B1A3A), blurRadius: 16, offset: Offset(0, 4)),
+          BoxShadow(
+            color: Color(0x140B1A3A),
+            blurRadius: 16,
+            offset: Offset(0, 4),
+          ),
         ],
       ),
       child: Column(
@@ -344,13 +397,18 @@ class _JobHistoryPageState extends State<JobHistoryPage> {
                     fontSize: 16,
                     fontWeight: FontWeight.w800,
                     color: dim ? _grey : _navy,
-                    decoration: it.state == _S.cancelled ? TextDecoration.lineThrough : null,
+                    decoration: it.state == _S.cancelled
+                        ? TextDecoration.lineThrough
+                        : null,
                   ),
                 ),
               ),
               const SizedBox(width: 8),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 5,
+                ),
                 decoration: BoxDecoration(
                   color: style.color.withOpacity(0.12),
                   borderRadius: BorderRadius.circular(20),
@@ -375,14 +433,20 @@ class _JobHistoryPageState extends State<JobHistoryPage> {
           ),
           if (it.employerName.isNotEmpty) ...[
             const SizedBox(height: 6),
-            Text(it.employerName, style: GoogleFonts.montserrat(fontSize: 13, color: _grey)),
+            Text(
+              it.employerName,
+              style: GoogleFonts.montserrat(fontSize: 13, color: _grey),
+            ),
           ],
           const SizedBox(height: 6),
           Row(
             children: [
               const Icon(Icons.calendar_today_rounded, size: 14, color: _grey),
               const SizedBox(width: 6),
-              Text(_fmt(date), style: GoogleFonts.montserrat(fontSize: 12.5, color: _grey)),
+              Text(
+                _fmt(date),
+                style: GoogleFonts.montserrat(fontSize: 12.5, color: _grey),
+              ),
             ],
           ),
         ],

@@ -7,6 +7,7 @@ import 'package:r8ed/pages/worker/settings_worker.dart';
 import 'package:r8ed/pages/worker/create_service_card.dart';
 import 'package:r8ed/pages/worker/my_service_cards.dart';
 import 'package:r8ed/pages/all_reviews.dart';
+import 'package:r8ed/widgets/app_feedback.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:liquid_glass_ios_widgets/liquid_glass_ios_widgets.dart';
 
@@ -27,8 +28,18 @@ class ProfileWorker extends StatelessWidget {
   static const double kBottomNavHeight = 90;
 
   static const _months = [
-    'Gen', 'Feb', 'Mar', 'Apr', 'Mag', 'Giu',
-    'Lug', 'Ago', 'Set', 'Ott', 'Nov', 'Dic',
+    'Gen',
+    'Feb',
+    'Mar',
+    'Apr',
+    'Mag',
+    'Giu',
+    'Lug',
+    'Ago',
+    'Set',
+    'Ott',
+    'Nov',
+    'Dic',
   ];
 
   Stream<DocumentSnapshot<Map<String, dynamic>>>? _stream() {
@@ -108,9 +119,7 @@ class ProfileWorker extends StatelessWidget {
                 onPressed: () {
                   Navigator.push(
                     context,
-                    MaterialPageRoute(
-                      builder: (_) => const SettingsWorker(),
-                    ),
+                    MaterialPageRoute(builder: (_) => const SettingsWorker()),
                   );
                 },
               )
@@ -119,9 +128,7 @@ class ProfileWorker extends StatelessWidget {
                 onPressed: () {
                   Navigator.push(
                     context,
-                    MaterialPageRoute(
-                      builder: (_) => const SettingsWorker(),
-                    ),
+                    MaterialPageRoute(builder: (_) => const SettingsWorker()),
                   );
                 },
                 icon: const Icon(
@@ -169,8 +176,8 @@ class ProfileWorker extends StatelessWidget {
     final first = (data['first_name'] as String?)?.trim() ?? '';
     final last = (data['last_name'] as String?)?.trim() ?? '';
     final initials =
-    '${first.isEmpty ? '' : first[0]}${last.isEmpty ? '' : last[0]}'
-        .toUpperCase();
+        '${first.isEmpty ? '' : first[0]}${last.isEmpty ? '' : last[0]}'
+            .toUpperCase();
     final hasPhoto = photo != null && photo.isNotEmpty;
     return SizedBox(
       width: 76,
@@ -187,25 +194,25 @@ class ProfileWorker extends StatelessWidget {
               shape: BoxShape.circle,
               image: hasPhoto
                   ? DecorationImage(
-                image: ResizeImage(
-                  NetworkImage(photo),
-                  width: 152,
-                  height: 152,
-                ),
-                fit: BoxFit.cover,
-              )
+                      image: ResizeImage(
+                        NetworkImage(photo),
+                        width: 152,
+                        height: 152,
+                      ),
+                      fit: BoxFit.cover,
+                    )
                   : null,
             ),
             child: hasPhoto
                 ? null
                 : Text(
-              initials.isEmpty ? '?' : initials,
-              style: GoogleFonts.montserrat(
-                fontSize: 30,
-                fontWeight: FontWeight.w800,
-                color: _gold,
-              ),
-            ),
+                    initials.isEmpty ? '?' : initials,
+                    style: GoogleFonts.montserrat(
+                      fontSize: 30,
+                      fontWeight: FontWeight.w800,
+                      color: _gold,
+                    ),
+                  ),
           ),
           Positioned(
             right: -4,
@@ -227,19 +234,17 @@ class ProfileWorker extends StatelessWidget {
   }
 
   Widget _identityCard(
-      Map<String, dynamic> data, {
-        double? reviewRating,
-        int? reviewCount,
-      }) {
+    Map<String, dynamic> data, {
+    double? reviewRating,
+    int? reviewCount,
+  }) {
     final first = (data['first_name'] as String?)?.trim() ?? '';
     final last = (data['last_name'] as String?)?.trim() ?? '';
     final fullName = '$first $last'.trim();
     final roles = _strings(data, 'roles');
     final city = (data['city'] as String?)?.trim() ?? '';
-    final rating =
-        reviewRating ?? (data['rating_average'] as num?)?.toDouble();
-    final count =
-        reviewCount ?? (data['reviews_count'] as num?)?.toInt() ?? 0;
+    final rating = reviewRating ?? (data['rating_average'] as num?)?.toDouble();
+    final count = reviewCount ?? (data['reviews_count'] as num?)?.toInt() ?? 0;
     final tags = _strings(data, 'tags');
 
     return _card(
@@ -329,23 +334,23 @@ class ProfileWorker extends StatelessWidget {
               children: tags
                   .map(
                     (tag) => Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 8,
-                  ),
-                  decoration: BoxDecoration(
-                    color: _chip,
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Text(
-                    tag,
-                    style: GoogleFonts.montserrat(
-                      fontSize: 14,
-                      color: _navy,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 8,
+                      ),
+                      decoration: BoxDecoration(
+                        color: _chip,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Text(
+                        tag,
+                        style: GoogleFonts.montserrat(
+                          fontSize: 14,
+                          color: _navy,
+                        ),
+                      ),
                     ),
-                  ),
-                ),
-              )
+                  )
                   .toList(),
             ),
           ],
@@ -355,11 +360,11 @@ class ProfileWorker extends StatelessWidget {
   }
 
   Widget _sectionHeader(
-      String title,
-      String action, {
-        VoidCallback? onActionTap,
-        Widget? trailing,
-      }) {
+    String title,
+    String action, {
+    VoidCallback? onActionTap,
+    Widget? trailing,
+  }) {
     return Row(
       children: [
         Expanded(
@@ -383,10 +388,7 @@ class ProfileWorker extends StatelessWidget {
             ),
           ),
         ),
-        if (trailing != null) ...[
-          const SizedBox(width: 10),
-          trailing,
-        ],
+        if (trailing != null) ...[const SizedBox(width: 10), trailing],
       ],
     );
   }
@@ -453,7 +455,10 @@ class ProfileWorker extends StatelessWidget {
     );
   }
 
-  Widget _skillsSection(BuildContext context, List<Map<String, dynamic>> cards) {
+  Widget _skillsSection(
+    BuildContext context,
+    List<Map<String, dynamic>> cards,
+  ) {
     final rows = <Widget>[];
     final shown = cards.take(4).toList();
     for (var i = 0; i < shown.length; i += 2) {
@@ -543,10 +548,7 @@ class ProfileWorker extends StatelessWidget {
           ),
           if (by.isNotEmpty) ...[
             const SizedBox(height: 8),
-            Text(
-              by,
-              style: GoogleFonts.montserrat(fontSize: 13, color: _grey),
-            ),
+            Text(by, style: GoogleFonts.montserrat(fontSize: 13, color: _grey)),
           ],
         ],
       ),
@@ -578,18 +580,27 @@ class ProfileWorker extends StatelessWidget {
     if (uid == null) return;
     final db = FirebaseFirestore.instance;
     await Future.wait([
-      db.collection(_usersCollection).doc(uid)
+      db
+          .collection(_usersCollection)
+          .doc(uid)
           .get(const GetOptions(source: Source.server)),
-      db.collection('reviews').where('worker_id', isEqualTo: uid)
-          .orderBy('created_at', descending: true).limit(5)
+      db
+          .collection('reviews')
+          .where('worker_id', isEqualTo: uid)
+          .orderBy('created_at', descending: true)
+          .limit(5)
           .get(const GetOptions(source: Source.server)),
-      db.collection('service_cards').where('worker_id', isEqualTo: uid)
+      db
+          .collection('service_cards')
+          .where('worker_id', isEqualTo: uid)
           .get(const GetOptions(source: Source.server)),
     ]);
   }
 
   Widget _reviewsSection(
-      BuildContext context, List<Map<String, dynamic>> reviews) {
+    BuildContext context,
+    List<Map<String, dynamic>> reviews,
+  ) {
     final sorted = newestReviews(reviews);
     final shown = sorted.take(3).toList();
     return _card(
@@ -624,7 +635,7 @@ class ProfileWorker extends StatelessWidget {
             )
           else
             ...shown.expand(
-                  (r) => [
+              (r) => [
                 _reviewCard(r),
                 if (r != shown.last) const SizedBox(height: 10),
               ],
@@ -698,61 +709,56 @@ class ProfileWorker extends StatelessWidget {
   Future<void> _saveCv(BuildContext context, String url) async {
     final uid = FirebaseAuth.instance.currentUser?.uid;
     if (uid == null) return;
-    final messenger = ScaffoldMessenger.of(context);
     try {
       final db = FirebaseFirestore.instance;
       final batch = db.batch();
-      batch.set(
-        db.collection('private_workers').doc(uid),
-        {
-          'cv_url': url,
-          'cv_updated_at': FieldValue.serverTimestamp(),
-        },
-        SetOptions(merge: true),
-      );
-      batch.set(
-        db.collection('workers').doc(uid),
-        {
-          'public_documents': {'curriculum': url},
-        },
-        SetOptions(merge: true),
-      );
+      batch.set(db.collection('private_workers').doc(uid), {
+        'cv_url': url,
+        'cv_updated_at': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+      batch.set(db.collection('workers').doc(uid), {
+        'public_documents': {'curriculum': url},
+      }, SetOptions(merge: true));
       await batch.commit();
-      messenger.showSnackBar(
-        const SnackBar(content: Text('Link curriculum salvato')),
+      showAppFeedback(
+        context,
+        'Link curriculum salvato.',
+        tone: AppFeedbackTone.success,
       );
-    } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text('Errore: $e')));
+    } catch (_) {
+      showAppFeedback(
+        context,
+        'Non è stato possibile salvare il link. Riprova.',
+        tone: AppFeedbackTone.error,
+      );
     }
   }
 
   Future<void> _removeCv(BuildContext context) async {
     final uid = FirebaseAuth.instance.currentUser?.uid;
     if (uid == null) return;
-    final messenger = ScaffoldMessenger.of(context);
     try {
       final db = FirebaseFirestore.instance;
       final batch = db.batch();
-      batch.update(
-        db.collection('private_workers').doc(uid),
-        {
-          'cv_url': FieldValue.delete(),
-          'cv_updated_at': FieldValue.delete(),
-        },
-      );
-      batch.update(
-        db.collection('workers').doc(uid),
-        {
-          FieldPath(['public_documents', 'curriculum']):
-              FieldValue.delete(),
-        },
-      );
+      batch.update(db.collection('private_workers').doc(uid), {
+        'cv_url': FieldValue.delete(),
+        'cv_updated_at': FieldValue.delete(),
+      });
+      batch.update(db.collection('workers').doc(uid), {
+        FieldPath(['public_documents', 'curriculum']): FieldValue.delete(),
+      });
       await batch.commit();
-      messenger.showSnackBar(
-        const SnackBar(content: Text('Curriculum rimosso')),
+      showAppFeedback(
+        context,
+        'Curriculum rimosso.',
+        tone: AppFeedbackTone.success,
       );
-    } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text('Errore: $e')));
+    } catch (_) {
+      showAppFeedback(
+        context,
+        'Non è stato possibile rimuovere il curriculum. Riprova.',
+        tone: AppFeedbackTone.error,
+      );
     }
   }
 
@@ -762,8 +768,10 @@ class ProfileWorker extends StatelessWidget {
       mode: LaunchMode.externalApplication,
     );
     if (!ok && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Impossibile aprire il link')),
+      showAppFeedback(
+        context,
+        'Non è stato possibile aprire il link.',
+        tone: AppFeedbackTone.error,
       );
     }
   }
@@ -898,82 +906,91 @@ class ProfileWorker extends StatelessWidget {
           return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
             stream: _reviewsStream(),
             builder: (context, reviewsSnapshot) {
-              final storedReviews = reviewsSnapshot.data?.docs
-                  .map((doc) => doc.data())
-                  .toList() ??
+              final storedReviews =
+                  reviewsSnapshot.data?.docs
+                      .map((doc) => doc.data())
+                      .toList() ??
                   <Map<String, dynamic>>[];
               final reviews = storedReviews.isEmpty
                   ? _maps(data, 'reviews')
                   : storedReviews;
               reviews.removeWhere(
-                  (review) => review['moderation_status'] == 'hidden');
+                (review) => review['moderation_status'] == 'hidden',
+              );
               final scores = reviews
-                  .map((review) =>
-              (review['score'] ?? review['rating']) as num?)
+                  .map(
+                    (review) => (review['score'] ?? review['rating']) as num?,
+                  )
                   .whereType<num>()
                   .map((score) => score.toDouble())
                   .toList();
-              final average = (data['rating_average'] as num?)?.toDouble() ??
+              final average =
+                  (data['rating_average'] as num?)?.toDouble() ??
                   (scores.isEmpty
                       ? null
                       : scores.reduce((a, b) => a + b) / scores.length);
-              final reviewCount = (data['reviews_count'] as num?)?.toInt() ??
+              final reviewCount =
+                  (data['reviews_count'] as num?)?.toInt() ??
                   (scores.isEmpty ? reviews.length : scores.length);
               return RefreshIndicator(
                 color: _gold,
                 onRefresh: _refresh,
                 child: SingleChildScrollView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                child: Column(
-                  children: [
-                    _topBar(context),
-                    Stack(
-                      children: [
-                        const Positioned(
-                          top: 0,
-                          left: 0,
-                          right: 0,
-                          height: 130,
-                          child: ColoredBox(color: _navy),
-                        ),
-                        Padding(
-                          padding: EdgeInsets.fromLTRB(
-                            16,
-                            0,
-                            16,
-                            24 + kBottomNavHeight + MediaQuery.of(context).padding.bottom,
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  child: Column(
+                    children: [
+                      _topBar(context),
+                      Stack(
+                        children: [
+                          const Positioned(
+                            top: 0,
+                            left: 0,
+                            right: 0,
+                            height: 130,
+                            child: ColoredBox(color: _navy),
                           ),
-                          child: Column(
-                            children: [
-                              _identityCard(
-                                data,
-                                reviewRating: average,
-                                reviewCount: reviewCount,
-                              ),
-                              const SizedBox(height: 18),
-                              StreamBuilder<
-                                  QuerySnapshot<Map<String, dynamic>>>(
-                                stream: _cardsStream(),
-                                builder: (context, snap) {
-                                  final cards = snap.data?.docs
-                                      .map((d) => d.data())
-                                      .toList() ??
-                                      <Map<String, dynamic>>[];
-                                  return _skillsSection(context, cards);
-                                },
-                              ),
-                              const SizedBox(height: 18),
-                              _reviewsSection(context, reviews),
-                              const SizedBox(height: 18),
-                              _curriculumButton(context),
-                            ],
+                          Padding(
+                            padding: EdgeInsets.fromLTRB(
+                              16,
+                              0,
+                              16,
+                              24 +
+                                  kBottomNavHeight +
+                                  MediaQuery.of(context).padding.bottom,
+                            ),
+                            child: Column(
+                              children: [
+                                _identityCard(
+                                  data,
+                                  reviewRating: average,
+                                  reviewCount: reviewCount,
+                                ),
+                                const SizedBox(height: 18),
+                                StreamBuilder<
+                                  QuerySnapshot<Map<String, dynamic>>
+                                >(
+                                  stream: _cardsStream(),
+                                  builder: (context, snap) {
+                                    final cards =
+                                        snap.data?.docs
+                                            .map((d) => d.data())
+                                            .toList() ??
+                                        <Map<String, dynamic>>[];
+                                    return _skillsSection(context, cards);
+                                  },
+                                ),
+                                const SizedBox(height: 18),
+                                _reviewsSection(context, reviews),
+                                const SizedBox(height: 18),
+                                _curriculumButton(context),
+                              ],
+                            ),
                           ),
-                        ),
-                      ],
-                    ),
-                  ],
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
-              ),
               );
             },
           );

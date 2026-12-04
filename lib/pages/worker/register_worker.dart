@@ -1,9 +1,10 @@
-﻿import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:r8ed/services/job_service.dart';
 import 'package:r8ed/pages/privacy_policy.dart';
 import 'package:r8ed/pages/terms_and_condition.dart';
+import 'package:r8ed/widgets/app_feedback.dart';
 import 'package:r8ed/services/authService.dart';
 
 class RegisterWorker extends StatefulWidget {
@@ -103,9 +104,7 @@ class _RegisterWorkerState extends State<RegisterWorker> {
   }
 
   void _showError(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
+    showAppFeedback(context, message, tone: AppFeedbackTone.error);
   }
 
   bool _validate() {
@@ -128,7 +127,9 @@ class _RegisterWorkerState extends State<RegisterWorker> {
       return false;
     }
     if (!_acceptedTerms) {
-      _showError('Accetta Termini e Condizioni e Privacy Policy per continuare');
+      _showError(
+        'Accetta Termini e Condizioni e Privacy Policy per continuare',
+      );
       return false;
     }
     return true;
@@ -150,11 +151,14 @@ class _RegisterWorkerState extends State<RegisterWorker> {
       );
       await FirebaseAuth.instance.signOut();
       if (!mounted) return;
-      _showError('Registrazione completata, ora accedi');
-      Navigator.of(context).pushNamedAndRemoveUntil(
-        '/login',
-            (route) => route.isFirst,
+      showAppFeedback(
+        context,
+        'Registrazione completata. Ora puoi accedere.',
+        tone: AppFeedbackTone.success,
       );
+      Navigator.of(
+        context,
+      ).pushNamedAndRemoveUntil('/login', (route) => route.isFirst);
     } catch (e) {
       if (!mounted) return;
       _showError(AuthService.errorMessage(e));
@@ -175,7 +179,10 @@ class _RegisterWorkerState extends State<RegisterWorker> {
         style: base,
         children: [
           const TextSpan(text: 'R'),
-          TextSpan(text: '8', style: base.copyWith(color: _gold)),
+          TextSpan(
+            text: '8',
+            style: base.copyWith(color: _gold),
+          ),
           const TextSpan(text: 'ed'),
         ],
       ),
@@ -301,8 +308,10 @@ class _RegisterWorkerState extends State<RegisterWorker> {
         hintText: hint,
         hintStyle: GoogleFonts.montserrat(fontSize: 15, color: _navy),
         suffixIcon: suffixIcon,
-        contentPadding:
-        const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 18,
+          vertical: 16,
+        ),
         enabledBorder: _border(_line, 1.5),
         focusedBorder: _border(_navy, 1.8),
       ),
@@ -319,23 +328,25 @@ class _RegisterWorkerState extends State<RegisterWorker> {
       style: GoogleFonts.montserrat(fontSize: 15, color: _navy),
       hint: Text(
         _loadingRoles ? 'Caricamento...' : 'Seleziona il tuo ruolo',
-        style: GoogleFonts.montserrat(fontSize: 15, color: _navy),
+        style: GoogleFonts.montserrat(fontSize: 15, color: _grey),
       ),
       items: _roles
           .map(
             (role) => DropdownMenuItem<String>(
-          value: role,
-          child: Text(
-            role,
-            style: GoogleFonts.montserrat(fontSize: 15, color: _navy),
-          ),
-        ),
-      )
+              value: role,
+              child: Text(
+                role,
+                style: GoogleFonts.montserrat(fontSize: 15, color: _navy),
+              ),
+            ),
+          )
           .toList(),
       onChanged: (value) => setState(() => _role = value),
       decoration: InputDecoration(
-        contentPadding:
-        const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 18,
+          vertical: 16,
+        ),
         enabledBorder: _border(_line, 1.5),
         focusedBorder: _border(_navy, 1.8),
       ),
@@ -392,9 +403,7 @@ class _RegisterWorkerState extends State<RegisterWorker> {
                 GestureDetector(
                   onTap: () => Navigator.push(
                     context,
-                    MaterialPageRoute(
-                      builder: (_) => const PrivacyPolicy(),
-                    ),
+                    MaterialPageRoute(builder: (_) => const PrivacyPolicy()),
                   ),
                   child: Text('Privacy Policy', style: link),
                 ),
@@ -536,26 +545,26 @@ class _RegisterWorkerState extends State<RegisterWorker> {
                     elevation: 0,
                     shadowColor: Colors.transparent,
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: BorderRadius.circular(14),
                     ),
                   ),
                   child: _loading
                       ? const SizedBox(
-                    width: 22,
-                    height: 22,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2.5,
-                      color: _navy,
-                    ),
-                  )
+                          width: 22,
+                          height: 22,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2.5,
+                            color: _navy,
+                          ),
+                        )
                       : Text(
-                    'Crea account',
-                    style: GoogleFonts.montserrat(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w800,
-                      color: _navy,
-                    ),
-                  ),
+                          'Crea account',
+                          style: GoogleFonts.montserrat(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w800,
+                            color: _navy,
+                          ),
+                        ),
                 ),
               ),
               const SizedBox(height: 16),
@@ -564,10 +573,7 @@ class _RegisterWorkerState extends State<RegisterWorker> {
                 children: [
                   Text(
                     'Hai già un account? ',
-                    style: GoogleFonts.montserrat(
-                      fontSize: 14,
-                      color: _grey,
-                    ),
+                    style: GoogleFonts.montserrat(fontSize: 14, color: _grey),
                   ),
                   GestureDetector(
                     onTap: () =>

@@ -6,6 +6,7 @@ import 'package:r8ed/pages/employer/employer_ui.dart';
 import 'package:r8ed/pages/all_reviews.dart';
 import 'package:r8ed/widgets/job_status.dart';
 import 'package:r8ed/widgets/report_button.dart';
+import 'package:r8ed/widgets/app_feedback.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 const _bg = Color(0xFFEFF2F9);
@@ -20,8 +21,18 @@ const _chip = Color(0xFFE3E6EE);
 const _greenSoft = Color(0xFFD8F0E2);
 
 const _monthNames = [
-  'Gen', 'Feb', 'Mar', 'Apr', 'Mag', 'Giu',
-  'Lug', 'Ago', 'Set', 'Ott', 'Nov', 'Dic',
+  'Gen',
+  'Feb',
+  'Mar',
+  'Apr',
+  'Mag',
+  'Giu',
+  'Lug',
+  'Ago',
+  'Set',
+  'Ott',
+  'Nov',
+  'Dic',
 ];
 
 String _formatDate(dynamic v) {
@@ -93,10 +104,10 @@ BoxDecoration _tileDecoration() {
 }
 
 Widget _sectionHeader(
-    String title, {
-      String? action,
-      VoidCallback? onActionTap,
-    }) {
+  String title, {
+  String? action,
+  VoidCallback? onActionTap,
+}) {
   return Row(
     children: [
       Expanded(
@@ -159,9 +170,7 @@ Widget _outlinedAction({
       style: OutlinedButton.styleFrom(
         backgroundColor: Colors.white,
         side: const BorderSide(color: _navy, width: 1.4),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(28),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
       ),
     ),
   );
@@ -207,10 +216,7 @@ Widget _reviewCard(Map<String, dynamic> raw) {
         ],
         if (by.isNotEmpty) ...[
           const SizedBox(height: 8),
-          Text(
-            by,
-            style: GoogleFonts.montserrat(fontSize: 13, color: _grey),
-          ),
+          Text(by, style: GoogleFonts.montserrat(fontSize: 13, color: _grey)),
         ],
       ],
     ),
@@ -283,10 +289,12 @@ class _ProfilePage extends StatelessWidget {
   }
 
   Widget _avatar() {
-    final words =
-    name.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
-    final initials =
-    words.take(2).map((w) => w[0]).join().toUpperCase();
+    final words = name
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((w) => w.isNotEmpty)
+        .toList();
+    final initials = words.take(2).map((w) => w[0]).join().toUpperCase();
     final hasPhoto = photoUrl.isNotEmpty;
     return SizedBox(
       width: 76,
@@ -303,25 +311,25 @@ class _ProfilePage extends StatelessWidget {
               shape: BoxShape.circle,
               image: hasPhoto
                   ? DecorationImage(
-                image: ResizeImage(
-                  NetworkImage(photoUrl),
-                  width: 152,
-                  height: 152,
-                ),
-                fit: BoxFit.cover,
-              )
+                      image: ResizeImage(
+                        NetworkImage(photoUrl),
+                        width: 152,
+                        height: 152,
+                      ),
+                      fit: BoxFit.cover,
+                    )
                   : null,
             ),
             child: hasPhoto
                 ? null
                 : Text(
-              initials.isEmpty ? '?' : initials,
-              style: GoogleFonts.montserrat(
-                fontSize: 30,
-                fontWeight: FontWeight.w800,
-                color: _gold,
-              ),
-            ),
+                    initials.isEmpty ? '?' : initials,
+                    style: GoogleFonts.montserrat(
+                      fontSize: 30,
+                      fontWeight: FontWeight.w800,
+                      color: _gold,
+                    ),
+                  ),
           ),
           Positioned(
             right: -4,
@@ -433,23 +441,23 @@ class _ProfilePage extends StatelessWidget {
               children: tags
                   .map(
                     (tag) => Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 8,
-                  ),
-                  decoration: BoxDecoration(
-                    color: _chip,
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Text(
-                    tag,
-                    style: GoogleFonts.montserrat(
-                      fontSize: 14,
-                      color: _navy,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 8,
+                      ),
+                      decoration: BoxDecoration(
+                        color: _chip,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Text(
+                        tag,
+                        style: GoogleFonts.montserrat(
+                          fontSize: 14,
+                          color: _navy,
+                        ),
+                      ),
                     ),
-                  ),
-                ),
-              )
+                  )
                   .toList(),
             ),
           ],
@@ -466,36 +474,36 @@ class _ProfilePage extends StatelessWidget {
         color: _gold,
         onRefresh: onRefresh,
         child: SingleChildScrollView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        child: Column(
-          children: [
-            _topBar(context),
-            Stack(
-              children: [
-                const Positioned(
-                  top: 0,
-                  left: 0,
-                  right: 0,
-                  height: 130,
-                  child: ColoredBox(color: _navy),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-                  child: Column(
-                    children: [
-                      _identityCard(),
-                      for (final s in sections) ...[
-                        const SizedBox(height: 18),
-                        s,
-                      ],
-                    ],
+          physics: const AlwaysScrollableScrollPhysics(),
+          child: Column(
+            children: [
+              _topBar(context),
+              Stack(
+                children: [
+                  const Positioned(
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    height: 130,
+                    child: ColoredBox(color: _navy),
                   ),
-                ),
-              ],
-            ),
-          ],
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                    child: Column(
+                      children: [
+                        _identityCard(),
+                        for (final s in sections) ...[
+                          const SizedBox(height: 18),
+                          s,
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
-      ),
       ),
     );
   }
@@ -509,16 +517,19 @@ class _PhoneCard extends StatelessWidget {
   Future<void> _call(BuildContext context) async {
     final cleaned = phone.replaceAll(RegExp(r'[^0-9+]'), '');
     final uri = Uri.parse('tel:$cleaned');
-    final messenger = ScaffoldMessenger.of(context);
     try {
       if (!await launchUrl(uri)) {
-        messenger.showSnackBar(
-          const SnackBar(content: Text('Impossibile avviare la chiamata')),
+        showAppFeedback(
+          context,
+          'Non è stato possibile avviare la chiamata.',
+          tone: AppFeedbackTone.error,
         );
       }
     } catch (_) {
-      messenger.showSnackBar(
-        const SnackBar(content: Text('Impossibile avviare la chiamata')),
+      showAppFeedback(
+        context,
+        'Non è stato possibile avviare la chiamata.',
+        tone: AppFeedbackTone.error,
       );
     }
   }
@@ -651,18 +662,20 @@ class EmployerProfileViewer extends StatelessWidget {
               stream: db
                   .collection('reviews')
                   .where('employer_id', isEqualTo: employerId)
-              .orderBy('created_at', descending: true)
-              .limit(5)
+                  .orderBy('created_at', descending: true)
+                  .limit(5)
                   .snapshots(),
               builder: (context, reviewsSnap) {
-                final jobs = (jobsSnap.data?.docs ?? [])
-                    .map((d) => {...d.data(), 'id': d.id})
-                    .where(jobHasAvailableSlots)
-                    .toList()
-                  ..sort(byNewest);
+                final jobs =
+                    (jobsSnap.data?.docs ?? [])
+                        .map((d) => {...d.data(), 'id': d.id})
+                        .where(jobHasAvailableSlots)
+                        .toList()
+                      ..sort(byNewest);
                 final reviews = newestReviews(
-                  (reviewsSnap.data?.docs ?? [])
-                      .map((d) => {...d.data(), 'id': d.id}),
+                  (reviewsSnap.data?.docs ?? []).map(
+                    (d) => {...d.data(), 'id': d.id},
+                  ),
                 );
                 final scores = reviews
                     .map((r) => (r['rating'] ?? r['score']) as num?)
@@ -672,11 +685,12 @@ class EmployerProfileViewer extends StatelessWidget {
                 final computed = scores.isEmpty
                     ? null
                     : scores.reduce((a, b) => a + b) / scores.length;
-                final company = firstText(
-                  employer,
-                  ['company_name', 'business_name', 'company', 'name'],
-                  'Azienda',
-                );
+                final company = firstText(employer, [
+                  'company_name',
+                  'business_name',
+                  'company',
+                  'name',
+                ], 'Azienda');
                 final phone = firstText(employer, [
                   'company_phone',
                   'phone',
@@ -685,8 +699,9 @@ class EmployerProfileViewer extends StatelessWidget {
                 ]);
                 final rating =
                     (employer['rating_average'] as num?)?.toDouble() ??
-                        computed;
-                final count = (employer['reviews_count'] as num?)?.toInt() ??
+                    computed;
+                final count =
+                    (employer['reviews_count'] as num?)?.toInt() ??
                     reviews.length;
                 final isOther =
                     FirebaseAuth.instance.currentUser?.uid != employerId;
@@ -696,13 +711,21 @@ class EmployerProfileViewer extends StatelessWidget {
                 return _ProfilePage(
                   onRefresh: () async {
                     await Future.wait([
-                      db.collection('employers').doc(employerId)
+                      db
+                          .collection('employers')
+                          .doc(employerId)
                           .get(const GetOptions(source: Source.server)),
-                      db.collection('jobs').where('employer_id', isEqualTo: employerId)
-                          .orderBy('created_at', descending: true).limit(6)
+                      db
+                          .collection('jobs')
+                          .where('employer_id', isEqualTo: employerId)
+                          .orderBy('created_at', descending: true)
+                          .limit(6)
                           .get(const GetOptions(source: Source.server)),
-                      db.collection('reviews').where('employer_id', isEqualTo: employerId)
-                          .orderBy('created_at', descending: true).limit(5)
+                      db
+                          .collection('reviews')
+                          .where('employer_id', isEqualTo: employerId)
+                          .orderBy('created_at', descending: true)
+                          .limit(5)
                           .get(const GetOptions(source: Source.server)),
                     ]);
                   },
@@ -710,11 +733,11 @@ class EmployerProfileViewer extends StatelessWidget {
                   name: company,
                   actions: isOther
                       ? [
-                    ReportProfileAction(
-                      targetType: 'employer',
-                      targetId: employerId,
-                    ),
-                  ]
+                          ReportProfileAction(
+                            targetType: 'employer',
+                            targetId: employerId,
+                          ),
+                        ]
                       : null,
                   subtitle: firstText(employer, ['vat_number']).isEmpty
                       ? 'Azienda'
@@ -768,10 +791,7 @@ class _PublicDocumentsSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final labels = isWorker
-        ? const {
-            'curriculum': 'Curriculum',
-            'certifications': 'Certificazioni',
-          }
+        ? const {'curriculum': 'Curriculum', 'certifications': 'Certificazioni'}
         : const {
             'company_registration': 'Visura o documento aziendale',
             'certifications': 'Certificazioni aziendali',
@@ -789,7 +809,10 @@ class _PublicDocumentsSection extends StatelessWidget {
           _sectionHeader('Documenti'),
           const SizedBox(height: 8),
           for (var i = 0; i < entries.length; i++) ...[
-            _PublicDocumentLink(title: entries[i].$1, url: entries[i].$2 as String),
+            _PublicDocumentLink(
+              title: entries[i].$1,
+              url: entries[i].$2 as String,
+            ),
             if (i != entries.length - 1)
               const Divider(height: 1, color: _border),
           ],
@@ -824,8 +847,10 @@ class _PublicDocumentLink extends StatelessWidget {
         uri == null ||
         !await launchUrl(uri, mode: LaunchMode.externalApplication)) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Impossibile aprire il documento.')),
+        showAppFeedback(
+          context,
+          'Non è stato possibile aprire il documento.',
+          tone: AppFeedbackTone.error,
         );
       }
     }
@@ -952,22 +977,26 @@ class WorkerProfileViewer extends StatelessWidget {
                     .where((card) => card['active'] != false)
                     .toList();
                 final reviews = newestReviews(
-                  (reviewsSnap.data?.docs ?? [])
-                      .map((d) => {...d.data(), 'id': d.id}),
+                  (reviewsSnap.data?.docs ?? []).map(
+                    (d) => {...d.data(), 'id': d.id},
+                  ),
                 );
                 final fallbackReviews = _maps(user, 'reviews');
-                final shownReviews =
-                reviews.isEmpty ? fallbackReviews : reviews;
+                final shownReviews = reviews.isEmpty
+                    ? fallbackReviews
+                    : reviews;
                 final scores = reviews
                     .map((r) => (r['rating'] ?? r['score']) as num?)
                     .whereType<num>()
                     .map((r) => r.toDouble())
                     .toList();
-                final computed = (user['rating_average'] as num?)?.toDouble() ??
+                final computed =
+                    (user['rating_average'] as num?)?.toDouble() ??
                     (scores.isEmpty
                         ? null
                         : scores.reduce((a, b) => a + b) / scores.length);
-                final count = (user['reviews_count'] as num?)?.toInt() ??
+                final count =
+                    (user['reviews_count'] as num?)?.toInt() ??
                     (scores.isEmpty ? fallbackReviews.length : scores.length);
                 final isOther =
                     FirebaseAuth.instance.currentUser?.uid != workerId;
@@ -979,12 +1008,19 @@ class WorkerProfileViewer extends StatelessWidget {
                 return _ProfilePage(
                   onRefresh: () async {
                     await Future.wait([
-                      db.collection('workers').doc(workerId)
+                      db
+                          .collection('workers')
+                          .doc(workerId)
                           .get(const GetOptions(source: Source.server)),
-                      db.collection('service_cards').where('worker_id', isEqualTo: workerId)
+                      db
+                          .collection('service_cards')
+                          .where('worker_id', isEqualTo: workerId)
                           .get(const GetOptions(source: Source.server)),
-                      db.collection('reviews').where('worker_id', isEqualTo: workerId)
-                          .orderBy('created_at', descending: true).limit(5)
+                      db
+                          .collection('reviews')
+                          .where('worker_id', isEqualTo: workerId)
+                          .orderBy('created_at', descending: true)
+                          .limit(5)
                           .get(const GetOptions(source: Source.server)),
                     ]);
                   },
@@ -992,16 +1028,16 @@ class WorkerProfileViewer extends StatelessWidget {
                   name: displayName,
                   actions: isOther
                       ? [
-                    ReportProfileAction(
-                      targetType: 'worker',
-                      targetId: workerId,
-                    ),
-                  ]
+                          ReportProfileAction(
+                            targetType: 'worker',
+                            targetId: workerId,
+                          ),
+                        ]
                       : null,
                   subtitle: (user['roles'] is List)
                       ? (user['roles'] as List)
-                      .map((e) => e.toString())
-                      .join(' · ')
+                            .map((e) => e.toString())
+                            .join(' · ')
                       : null,
                   city: firstText(user, ['city']),
                   rating: computed,
@@ -1013,10 +1049,7 @@ class WorkerProfileViewer extends StatelessWidget {
                       documents: publicDocuments,
                       isWorker: true,
                     ),
-                    _ServiceCardsSection(
-                      cards: cards,
-                      workerName: displayName,
-                    ),
+                    _ServiceCardsSection(cards: cards, workerName: displayName),
                     _ReviewsSection(
                       reviews: shownReviews,
                       targetId: workerId,
@@ -1065,15 +1098,12 @@ class WorkerProfileViewer extends StatelessWidget {
   }
 
   static List<Map<String, dynamic>> _maps(
-      Map<String, dynamic> data,
-      String key,
-      ) {
+    Map<String, dynamic> data,
+    String key,
+  ) {
     final raw = data[key];
     return raw is List
-        ? raw
-        .whereType<Map>()
-        .map((e) => Map<String, dynamic>.from(e))
-        .toList()
+        ? raw.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList()
         : [];
   }
 }
@@ -1082,10 +1112,7 @@ class _ServiceCardsSection extends StatelessWidget {
   final List<Map<String, dynamic>> cards;
   final String workerName;
 
-  const _ServiceCardsSection({
-    required this.cards,
-    required this.workerName,
-  });
+  const _ServiceCardsSection({required this.cards, required this.workerName});
 
   @override
   Widget build(BuildContext context) {
@@ -1099,14 +1126,14 @@ class _ServiceCardsSection extends StatelessWidget {
             action: cards.length > 3 ? 'Vedi tutte' : null,
             onActionTap: cards.length > 3
                 ? () => Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => _AllServiceCardsPage(
-                  workerName: workerName,
-                  cards: cards,
-                ),
-              ),
-            )
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => _AllServiceCardsPage(
+                        workerName: workerName,
+                        cards: cards,
+                      ),
+                    ),
+                  )
                 : null,
           ),
           const SizedBox(height: 14),
@@ -1127,10 +1154,7 @@ class _AllServiceCardsPage extends StatelessWidget {
   final String workerName;
   final List<Map<String, dynamic>> cards;
 
-  const _AllServiceCardsPage({
-    required this.workerName,
-    required this.cards,
-  });
+  const _AllServiceCardsPage({required this.workerName, required this.cards});
 
   @override
   Widget build(BuildContext context) {
@@ -1188,8 +1212,9 @@ class _AllServiceCardsPage extends StatelessWidget {
                 borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
               ),
               child: ClipRRect(
-                borderRadius:
-                const BorderRadius.vertical(top: Radius.circular(32)),
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(32),
+                ),
                 child: ListView.separated(
                   padding: const EdgeInsets.fromLTRB(20, 24, 20, 28),
                   itemCount: cards.length,
@@ -1274,20 +1299,20 @@ class _ServiceCardTile extends StatelessWidget {
                   image: photoUrl.isEmpty
                       ? null
                       : DecorationImage(
-                    image: ResizeImage(
-                      NetworkImage(photoUrl),
-                      width: 128,
-                      height: 128,
-                    ),
-                    fit: BoxFit.cover,
-                  ),
+                          image: ResizeImage(
+                            NetworkImage(photoUrl),
+                            width: 128,
+                            height: 128,
+                          ),
+                          fit: BoxFit.cover,
+                        ),
                 ),
                 child: photoUrl.isEmpty
                     ? const Icon(
-                  Icons.workspace_premium_rounded,
-                  color: _gold,
-                  size: 32,
-                )
+                        Icons.workspace_premium_rounded,
+                        color: _gold,
+                        size: 32,
+                      )
                     : null,
               ),
               const SizedBox(width: 14),
@@ -1310,7 +1335,8 @@ class _ServiceCardTile extends StatelessWidget {
                       children: [
                         if (level.isNotEmpty)
                           _pill(level, colors.bg, colors.fg),
-                        if (rating == null) _pill('Nuova', _goldSoft, _goldDark),
+                        if (rating == null)
+                          _pill('Nuova', _goldSoft, _goldDark),
                       ],
                     ),
                   ],
@@ -1374,10 +1400,10 @@ class _ServiceCardTile extends StatelessWidget {
                       mode: LaunchMode.externalApplication,
                     )) {
                   if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Link portfolio non disponibile'),
-                      ),
+                    showAppFeedback(
+                      context,
+                      'Link portfolio non disponibile.',
+                      tone: AppFeedbackTone.error,
                     );
                   }
                 }
@@ -1451,7 +1477,7 @@ class _ReviewDialogState extends State<_ReviewDialog> {
               mainAxisAlignment: MainAxisAlignment.center,
               children: List.generate(
                 5,
-                    (index) => GestureDetector(
+                (index) => GestureDetector(
                   onTap: () => setState(() => _score = index + 1),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 2),
@@ -1490,8 +1516,9 @@ class _ReviewDialogState extends State<_ReviewDialog> {
           child: Text('Annulla', style: GoogleFonts.montserrat(color: _grey)),
         ),
         TextButton(
-          onPressed: () => Navigator.of(context)
-              .pop(_ReviewDraft(_score, _controller.text.trim())),
+          onPressed: () => Navigator.of(
+            context,
+          ).pop(_ReviewDraft(_score, _controller.text.trim())),
           child: Text(
             'Pubblica',
             style: GoogleFonts.montserrat(
@@ -1550,7 +1577,6 @@ class LeaveReviewButton extends StatelessWidget {
   }
 
   Future<void> _openDialog(BuildContext pageContext) async {
-    final messenger = ScaffoldMessenger.of(pageContext);
     final draft = await showDialog<_ReviewDraft>(
       context: pageContext,
       builder: (_) => _ReviewDialog(targetName: targetName),
@@ -1559,12 +1585,16 @@ class LeaveReviewButton extends StatelessWidget {
 
     try {
       await _submit(draft.score, draft.text);
-      messenger.showSnackBar(
-        const SnackBar(content: Text('Recensione pubblicata')),
+      showAppFeedback(
+        pageContext,
+        'Recensione pubblicata.',
+        tone: AppFeedbackTone.success,
       );
-    } catch (e) {
-      messenger.showSnackBar(
-        SnackBar(content: Text('Errore: $e')),
+    } catch (_) {
+      showAppFeedback(
+        pageContext,
+        'Non è stato possibile pubblicare la recensione. Riprova.',
+        tone: AppFeedbackTone.error,
       );
     }
   }
@@ -1590,145 +1620,135 @@ class EmployerPersonViewer extends StatelessWidget {
     return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
       stream: db.collection('employers').doc(employerId).snapshots(),
       builder: (context, employerSnap) {
-            return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-              stream: db
-                  .collection('reviews')
-                  .where('employer_person_id', isEqualTo: employerId)
-                  .orderBy('created_at', descending: true)
-                  .limit(5)
-                  .snapshots(),
-              builder: (context, reviewsSnap) {
-                final employer =
-                    employerSnap.data?.data() ?? <String, dynamic>{};
+        return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+          stream: db
+              .collection('reviews')
+              .where('employer_person_id', isEqualTo: employerId)
+              .orderBy('created_at', descending: true)
+              .limit(5)
+              .snapshots(),
+          builder: (context, reviewsSnap) {
+            final employer = employerSnap.data?.data() ?? <String, dynamic>{};
 
-                String pick(List<String> keys) => firstText(employer, keys);
+            String pick(List<String> keys) => firstText(employer, keys);
 
-                final firstName = pick(['first_name']);
-                final lastName = pick(['last_name']);
-                final fullName = '$firstName $lastName'.trim();
-                final displayName =
-                fullName.isEmpty ? 'Datore di lavoro' : fullName;
-                final city = pick(['city']);
-                final bio = firstText(employer, ['bio', 'description']);
-                final company = firstText(
-                  employer,
-                  ['company_name', 'business_name', 'company'],
-                );
+            final firstName = pick(['first_name']);
+            final lastName = pick(['last_name']);
+            final fullName = '$firstName $lastName'.trim();
+            final displayName = fullName.isEmpty
+                ? 'Datore di lavoro'
+                : fullName;
+            final city = pick(['city']);
+            final bio = firstText(employer, ['bio', 'description']);
+            final company = firstText(employer, [
+              'company_name',
+              'business_name',
+              'company',
+            ]);
 
-                final reviews = newestReviews(
-                  (reviewsSnap.data?.docs ?? [])
-                      .map((d) => {...d.data(), 'id': d.id}),
-                );
-                final scores = reviews
-                    .map((r) => (r['rating'] ?? r['score']) as num?)
-                    .whereType<num>()
-                    .map((r) => r.toDouble())
-                    .toList();
-                final rating =
-                    (employer['employer_person_rating_average'] as num?)
-                            ?.toDouble() ??
-                        (scores.isEmpty
-                            ? null
-                            : scores.reduce((a, b) => a + b) / scores.length);
-                final reviewCount =
-                    (employer['employer_person_reviews_count'] as num?)
-                            ?.toInt() ??
-                        scores.length;
-                final isOther =
-                    FirebaseAuth.instance.currentUser?.uid != employerId;
-
-                return _ProfilePage(
-                  onRefresh: () async {
-                    await Future.wait([
-                      db.collection('employers').doc(employerId)
-                          .get(const GetOptions(source: Source.server)),
-                      db.collection('reviews').where('employer_person_id', isEqualTo: employerId)
-                          .orderBy('created_at', descending: true).limit(5)
-                          .get(const GetOptions(source: Source.server)),
-                    ]);
-                  },
-                  title: 'Profilo datore',
-                  name: displayName,
-                  actions: isOther
-                      ? [
-                    ReportProfileAction(
-                      targetType: 'employer_person',
-                      targetId: employerId,
-                    ),
-                  ]
-                      : null,
-                  subtitle: company.isEmpty ? 'Datore di lavoro' : company,
-                  city: city,
-                  rating: rating,
-                  reviewsCount: reviewCount,
-                  photoUrl: pick(['photo_url']),
-                  tags: const [],
-                  sections: [
-                    _card(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          _sectionHeader('Informazioni'),
-                          const SizedBox(height: 4),
-                          _infoRow(
-                            Icons.person_rounded,
-                            'Nome',
-                            firstName,
-                          ),
-                          _infoRow(
-                            Icons.person_rounded,
-                            'Cognome',
-                            lastName,
-                          ),
-                          if (company.isNotEmpty)
-                            _infoRow(
-                              Icons.business_rounded,
-                              'Azienda',
-                              company,
-                            ),
-                          if (city.isNotEmpty)
-                            _infoRow(
-                              Icons.location_on_rounded,
-                              'Città',
-                              city,
-                            ),
-                        ],
-                      ),
-                    ),
-                    if (bio.isNotEmpty)
-                      _card(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            _sectionHeader('Chi sono'),
-                            const SizedBox(height: 10),
-                            Text(
-                              bio,
-                              style: GoogleFonts.montserrat(
-                                fontSize: 15,
-                                color: _navy,
-                                height: 1.5,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    _ReviewsSection(
-                      reviews: reviews,
-                      targetId: employerId,
-                      targetType: 'employer_person',
-                      pageTitle: 'Recensioni datore',
-                    ),
-                    if (isOther)
-                      LeaveReviewButton(
-                        targetId: employerId,
-                        targetType: 'employer_person',
-                        targetName: displayName,
-                      ),
-                  ],
-                );
-              },
+            final reviews = newestReviews(
+              (reviewsSnap.data?.docs ?? []).map(
+                (d) => {...d.data(), 'id': d.id},
+              ),
             );
+            final scores = reviews
+                .map((r) => (r['rating'] ?? r['score']) as num?)
+                .whereType<num>()
+                .map((r) => r.toDouble())
+                .toList();
+            final rating =
+                (employer['employer_person_rating_average'] as num?)
+                    ?.toDouble() ??
+                (scores.isEmpty
+                    ? null
+                    : scores.reduce((a, b) => a + b) / scores.length);
+            final reviewCount =
+                (employer['employer_person_reviews_count'] as num?)?.toInt() ??
+                scores.length;
+            final isOther =
+                FirebaseAuth.instance.currentUser?.uid != employerId;
+
+            return _ProfilePage(
+              onRefresh: () async {
+                await Future.wait([
+                  db
+                      .collection('employers')
+                      .doc(employerId)
+                      .get(const GetOptions(source: Source.server)),
+                  db
+                      .collection('reviews')
+                      .where('employer_person_id', isEqualTo: employerId)
+                      .orderBy('created_at', descending: true)
+                      .limit(5)
+                      .get(const GetOptions(source: Source.server)),
+                ]);
+              },
+              title: 'Profilo datore',
+              name: displayName,
+              actions: isOther
+                  ? [
+                      ReportProfileAction(
+                        targetType: 'employer_person',
+                        targetId: employerId,
+                      ),
+                    ]
+                  : null,
+              subtitle: company.isEmpty ? 'Datore di lavoro' : company,
+              city: city,
+              rating: rating,
+              reviewsCount: reviewCount,
+              photoUrl: pick(['photo_url']),
+              tags: const [],
+              sections: [
+                _card(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _sectionHeader('Informazioni'),
+                      const SizedBox(height: 4),
+                      _infoRow(Icons.person_rounded, 'Nome', firstName),
+                      _infoRow(Icons.person_rounded, 'Cognome', lastName),
+                      if (company.isNotEmpty)
+                        _infoRow(Icons.business_rounded, 'Azienda', company),
+                      if (city.isNotEmpty)
+                        _infoRow(Icons.location_on_rounded, 'Città', city),
+                    ],
+                  ),
+                ),
+                if (bio.isNotEmpty)
+                  _card(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _sectionHeader('Chi sono'),
+                        const SizedBox(height: 10),
+                        Text(
+                          bio,
+                          style: GoogleFonts.montserrat(
+                            fontSize: 15,
+                            color: _navy,
+                            height: 1.5,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                _ReviewsSection(
+                  reviews: reviews,
+                  targetId: employerId,
+                  targetType: 'employer_person',
+                  pageTitle: 'Recensioni datore',
+                ),
+                if (isOther)
+                  LeaveReviewButton(
+                    targetId: employerId,
+                    targetType: 'employer_person',
+                    targetName: displayName,
+                  ),
+              ],
+            );
+          },
+        );
       },
     );
   }

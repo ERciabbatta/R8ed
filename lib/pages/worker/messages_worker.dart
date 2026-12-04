@@ -5,6 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:r8ed/pages/profile_viewer.dart';
 import 'package:r8ed/services/crypto_service.dart';
 import 'package:r8ed/widgets/paginated_firestore_list.dart';
+import 'package:r8ed/widgets/app_feedback.dart';
 
 const _bg = Color(0xFFEFF2F9);
 const _navy = Color(0xFF0B1A3A);
@@ -17,8 +18,18 @@ const _border = Color(0xFF9AA0B5);
 const double kBottomNavHeight = 90;
 
 const _months = [
-  'Gen', 'Feb', 'Mar', 'Apr', 'Mag', 'Giu',
-  'Lug', 'Ago', 'Set', 'Ott', 'Nov', 'Dic',
+  'Gen',
+  'Feb',
+  'Mar',
+  'Apr',
+  'Mag',
+  'Giu',
+  'Lug',
+  'Ago',
+  'Set',
+  'Ott',
+  'Nov',
+  'Dic',
 ];
 
 String _formatTime(dynamic v) {
@@ -66,9 +77,9 @@ String _t(Map<String, dynamic> d, List<String> keys) {
 }
 
 Future<_EmployerNames> _loadEmployerNames(
-    String employerId,
-    String fallbackCompany,
-    ) async {
+  String employerId,
+  String fallbackCompany,
+) async {
   if (employerId.isEmpty) return _EmployerNames('', fallbackCompany);
   final cached = _namesCache[employerId];
   if (cached != null) return cached;
@@ -84,8 +95,12 @@ Future<_EmployerNames> _loadEmployerNames(
 
     final person = personFrom(employer);
 
-    var company =
-    _t(employer, ['company_name', 'business_name', 'company', 'name']);
+    var company = _t(employer, [
+      'company_name',
+      'business_name',
+      'company',
+      'name',
+    ]);
     if (company.isEmpty) company = fallbackCompany;
 
     return _namesCache[employerId] = _EmployerNames(person, company);
@@ -187,7 +202,11 @@ class _MessagesWorkerState extends State<MessagesWorker> {
                       style: GoogleFonts.montserrat(fontSize: 13, color: _grey),
                     ),
                     const SizedBox(height: 4),
-                    const Icon(Icons.chevron_right_rounded, color: _navy, size: 28),
+                    const Icon(
+                      Icons.chevron_right_rounded,
+                      color: _navy,
+                      size: 28,
+                    ),
                   ],
                 ),
               ],
@@ -284,7 +303,7 @@ class _ChatPageState extends State<ChatPage> {
   late final DocumentReference<Map<String, dynamic>> _convRef;
   late final Future<String> _peer = _resolvePeer();
   late final Future<_EmployerNames> _names = _peer.then(
-        (p) => _loadEmployerNames(p, widget.employerName),
+    (p) => _loadEmployerNames(p, widget.employerName),
   );
 
   @override
@@ -312,7 +331,6 @@ class _ChatPageState extends State<ChatPage> {
   Future<void> _send() async {
     final text = _ctrl.text.trim();
     if (text.isEmpty || _uid.isEmpty) return;
-    final messenger = ScaffoldMessenger.of(context);
     try {
       final peer = await _peer;
       final cipher = await CryptoService.instance.encrypt(text, peer);
@@ -326,8 +344,12 @@ class _ChatPageState extends State<ChatPage> {
         'text': cipher,
         'created_at': FieldValue.serverTimestamp(),
       });
-    } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text('Errore: $e')));
+    } catch (_) {
+      showAppFeedback(
+        context,
+        'Messaggio non inviato. Controlla la connessione e riprova.',
+        tone: AppFeedbackTone.error,
+      );
     }
   }
 
@@ -362,13 +384,14 @@ class _ChatPageState extends State<ChatPage> {
                     color: _navy,
                   ),
                 ),
-                trailing:
-                const Icon(Icons.chevron_right_rounded, color: _grey),
+                trailing: const Icon(Icons.chevron_right_rounded, color: _grey),
                 onTap: () {
                   Navigator.pop(sheetCtx);
-                  Navigator.of(context).push(MaterialPageRoute(
-                    builder: (_) => EmployerPersonViewer(employerId: peer),
-                  ));
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => EmployerPersonViewer(employerId: peer),
+                    ),
+                  );
                 },
               ),
               ListTile(
@@ -380,13 +403,14 @@ class _ChatPageState extends State<ChatPage> {
                     color: _navy,
                   ),
                 ),
-                trailing:
-                const Icon(Icons.chevron_right_rounded, color: _grey),
+                trailing: const Icon(Icons.chevron_right_rounded, color: _grey),
                 onTap: () {
                   Navigator.pop(sheetCtx);
-                  Navigator.of(context).push(MaterialPageRoute(
-                    builder: (_) => EmployerProfileViewer(employerId: peer),
-                  ));
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => EmployerProfileViewer(employerId: peer),
+                    ),
+                  );
                 },
               ),
             ],
@@ -401,7 +425,7 @@ class _ChatPageState extends State<ChatPage> {
       context: context,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (sheetCtx) => SafeArea(
         child: Padding(
@@ -485,11 +509,13 @@ class _ChatPageState extends State<ChatPage> {
       alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
       child: Container(
         margin: const EdgeInsets.symmetric(vertical: 8),
-        constraints:
-        BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.75),
+        constraints: BoxConstraints(
+          maxWidth: MediaQuery.of(context).size.width * 0.75,
+        ),
         child: Column(
-          crossAxisAlignment:
-          mine ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+          crossAxisAlignment: mine
+              ? CrossAxisAlignment.end
+              : CrossAxisAlignment.start,
           children: [
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
@@ -628,8 +654,9 @@ class _ChatPageState extends State<ChatPage> {
                 borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
               ),
               child: ClipRRect(
-                borderRadius:
-                const BorderRadius.vertical(top: Radius.circular(32)),
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(32),
+                ),
                 child: FutureBuilder<String>(
                   future: _peer,
                   builder: (context, peerSnap) {
@@ -638,16 +665,17 @@ class _ChatPageState extends State<ChatPage> {
                       return const Center(child: CircularProgressIndicator());
                     }
                     return LivePaginatedMessageList(
-                      query: _convRef.collection('messages').orderBy(
-                        'created_at',
-                        descending: true,
-                      ),
+                      query: _convRef
+                          .collection('messages')
+                          .orderBy('created_at', descending: true),
                       emptyText: 'Nessun messaggio. Scrivi per iniziare.',
                       padding: EdgeInsets.fromLTRB(
                         20,
                         24,
                         20,
-                        24 + kBottomNavHeight + MediaQuery.of(context).padding.bottom,
+                        24 +
+                            kBottomNavHeight +
+                            MediaQuery.of(context).padding.bottom,
                       ),
                       progressColor: _gold,
                       itemBuilder: (context, message) => _bubble(message, peer),
@@ -693,13 +721,17 @@ class _ChatPageState extends State<ChatPage> {
                           ),
                           enabledBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(30),
-                            borderSide:
-                            const BorderSide(color: _line, width: 1.2),
+                            borderSide: const BorderSide(
+                              color: _line,
+                              width: 1.2,
+                            ),
                           ),
                           focusedBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(30),
-                            borderSide:
-                            const BorderSide(color: _navy, width: 1.5),
+                            borderSide: const BorderSide(
+                              color: _navy,
+                              width: 1.5,
+                            ),
                           ),
                         ),
                       ),

@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:r8ed/widgets/paginated_firestore_list.dart';
+import 'package:r8ed/widgets/app_filter_chips.dart';
 
 // Palette allineata a HomeWorker
 const kBg = Color(0xFFEFF2F9);
@@ -17,16 +18,28 @@ const kIconBg = Color(0xFFE6E9F2);
 const kGreen = Color(0xFF2E9E6B);
 const double kBottomNavHeight = 70;
 
-
 const _months = [
-  'Gen', 'Feb', 'Mar', 'Apr', 'Mag', 'Giu',
-  'Lug', 'Ago', 'Set', 'Ott', 'Nov', 'Dic',
+  'Gen',
+  'Feb',
+  'Mar',
+  'Apr',
+  'Mag',
+  'Giu',
+  'Lug',
+  'Ago',
+  'Set',
+  'Ott',
+  'Nov',
+  'Dic',
 ];
 
 String norm(dynamic v) => v?.toString().trim().toLowerCase() ?? '';
 
-String firstText(Map<String, dynamic> m, List<String> keys,
-    [String fallback = '']) {
+String firstText(
+  Map<String, dynamic> m,
+  List<String> keys, [
+  String fallback = '',
+]) {
   for (final k in keys) {
     final v = m[k]?.toString().trim() ?? '';
     if (v.isNotEmpty) return v;
@@ -49,8 +62,11 @@ String ago(dynamic v) {
   return '${diff.inDays}g fa';
 }
 
-int byNewest(Map<String, dynamic> a, Map<String, dynamic> b,
-    [String key = 'created_at']) {
+int byNewest(
+  Map<String, dynamic> a,
+  Map<String, dynamic> b, [
+  String key = 'created_at',
+]) {
   final ta = a[key];
   final tb = b[key];
   if (ta is! Timestamp && tb is! Timestamp) return 0;
@@ -71,7 +87,8 @@ Map<String, dynamic> normalizeReview(Map<String, dynamic> review) {
 }
 
 List<Map<String, dynamic>> newestReviews(
-    Iterable<Map<String, dynamic>> reviews) {
+  Iterable<Map<String, dynamic>> reviews,
+) {
   return reviews
       .where((review) => review['moderation_status'] != 'hidden')
       .map(normalizeReview)
@@ -145,11 +162,7 @@ Widget activityRow(Map<String, dynamic> item) {
             color: kIconBg,
             shape: BoxShape.circle,
           ),
-          child: Icon(
-            activityIcon(type),
-            color: kGold,
-            size: 24,
-          ),
+          child: Icon(activityIcon(type), color: kGold, size: 24),
         ),
         const SizedBox(width: 14),
         Expanded(
@@ -291,8 +304,9 @@ class PageShell extends StatelessWidget {
                 borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
               ),
               child: ClipRRect(
-                borderRadius:
-                const BorderRadius.vertical(top: Radius.circular(28)),
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(28),
+                ),
                 child: child,
               ),
             ),
@@ -343,39 +357,10 @@ class FilterChips extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: 60,
-      child: ListView(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-        children: options.map((o) {
-          final on = o == selected;
-          return GestureDetector(
-            onTap: () => onChanged(o),
-            child: Container(
-              margin: const EdgeInsets.only(right: 8),
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: on ? kGold : Colors.white,
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(
-                  color: on ? kGold : kBorder,
-                  width: 1.2,
-                ),
-              ),
-              child: Text(
-                o,
-                style: GoogleFonts.montserrat(
-                  fontSize: 12,
-                  fontWeight: on ? FontWeight.w800 : FontWeight.w600,
-                  color: kNavy,
-                ),
-              ),
-            ),
-          );
-        }).toList(),
-      ),
+    return AppFilterChips(
+      options: options,
+      selected: selected,
+      onChanged: onChanged,
     );
   }
 }
@@ -452,8 +437,8 @@ class _WorkerNameState extends State<WorkerName> {
       final name = firstText(m, ['full_name', 'name']);
       if (name.isNotEmpty) return name;
       final full =
-      '${firstText(m, ['first_name'])} ${firstText(m, ['last_name'])}'
-          .trim();
+          '${firstText(m, ['first_name'])} ${firstText(m, ['last_name'])}'
+              .trim();
       return full.isEmpty ? widget.fallback : full;
     } catch (_) {
       return widget.fallback;

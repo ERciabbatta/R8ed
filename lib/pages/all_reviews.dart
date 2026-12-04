@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:r8ed/widgets/app_list_state.dart';
 import 'package:r8ed/widgets/report_button.dart';
 
 class AllReviewsPage extends StatefulWidget {
@@ -30,8 +31,18 @@ class _AllReviewsPageState extends State<AllReviewsPage> {
   static const _border = Color(0xFF9AA0B5);
 
   static const _months = [
-    'Gen', 'Feb', 'Mar', 'Apr', 'Mag', 'Giu',
-    'Lug', 'Ago', 'Set', 'Ott', 'Nov', 'Dic',
+    'Gen',
+    'Feb',
+    'Mar',
+    'Apr',
+    'Mag',
+    'Giu',
+    'Lug',
+    'Ago',
+    'Set',
+    'Ott',
+    'Nov',
+    'Dic',
   ];
 
   late final Query<Map<String, dynamic>> _reviewsQuery;
@@ -72,9 +83,14 @@ class _AllReviewsPageState extends State<AllReviewsPage> {
           .map((doc) => {...doc.data(), 'id': doc.id})
           .toList();
       setState(() {
-        if (_reviews.isEmpty && fresh.isEmpty && widget.initialReviews != null) {
-          _reviews.addAll(widget.initialReviews!
-              .where((review) => review['moderation_status'] != 'hidden'));
+        if (_reviews.isEmpty &&
+            fresh.isEmpty &&
+            widget.initialReviews != null) {
+          _reviews.addAll(
+            widget.initialReviews!.where(
+              (review) => review['moderation_status'] != 'hidden',
+            ),
+          );
           _hasMore = false;
         } else {
           _reviews.addAll(fresh);
@@ -93,9 +109,9 @@ class _AllReviewsPageState extends State<AllReviewsPage> {
   }
 
   Future<void> _refresh() async {
-    final snapshot = await _reviewsQuery.limit(20).get(
-      const GetOptions(source: Source.server),
-    );
+    final snapshot = await _reviewsQuery
+        .limit(20)
+        .get(const GetOptions(source: Source.server));
     if (!mounted) return;
     final fresh = snapshot.docs
         .where((doc) => doc.data()['moderation_status'] != 'hidden')
@@ -104,10 +120,13 @@ class _AllReviewsPageState extends State<AllReviewsPage> {
     setState(() {
       _reviews
         ..clear()
-        ..addAll(fresh.isEmpty && widget.initialReviews != null
-            ? widget.initialReviews!
-                .where((review) => review['moderation_status'] != 'hidden')
-            : fresh);
+        ..addAll(
+          fresh.isEmpty && widget.initialReviews != null
+              ? widget.initialReviews!.where(
+                  (review) => review['moderation_status'] != 'hidden',
+                )
+              : fresh,
+        );
       _cursor = snapshot.docs.isEmpty ? null : snapshot.docs.last;
       _hasMore = fresh.isEmpty && widget.initialReviews != null
           ? false
@@ -176,10 +195,7 @@ class _AllReviewsPageState extends State<AllReviewsPage> {
     );
   }
 
-  Widget _reviewCard(
-      Map<String, dynamic> review, {
-        required bool canReport,
-      }) {
+  Widget _reviewCard(Map<String, dynamic> review, {required bool canReport}) {
     final rating =
         ((review['score'] ?? review['rating']) as num?)?.toDouble() ?? 0;
     final author = review['author']?.toString() ?? '';
@@ -272,71 +288,71 @@ class _AllReviewsPageState extends State<AllReviewsPage> {
               color: _gold,
               onRefresh: _refresh,
               child: ListView.separated(
-                            physics: const AlwaysScrollableScrollPhysics(),
-                            padding: const EdgeInsets.fromLTRB(16, 18, 16, 24),
-                            itemCount: _reviews.isEmpty
-                                ? 1
-                                : _reviews.length + (_hasMore || _loading ? 1 : 0),
-                            separatorBuilder: (_, _) => const SizedBox(height: 12),
-                            itemBuilder: (context, index) {
-                              if (_reviews.isEmpty) {
-                                if (_loading) {
-                                  return SizedBox(
-                                    height: MediaQuery.sizeOf(context).height * .6,
-                                    child: const Center(
-                                      child: CircularProgressIndicator(color: _gold),
-                                    ),
-                                  );
-                                }
-                                if (_error != null) {
-                                  return SizedBox(
-                                    height: MediaQuery.sizeOf(context).height * .6,
-                                    child: Center(
-                                      child: Column(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          _message('Impossibile caricare le recensioni'),
-                                          TextButton.icon(
-                                            onPressed: _loadMore,
-                                            icon: const Icon(Icons.refresh_rounded),
-                                            label: const Text('Riprova'),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  );
-                                }
-                                return SizedBox(
-                                  height: MediaQuery.sizeOf(context).height * .6,
-                                  child: _message('Ancora nessuna recensione'),
-                                );
-                              }
-                              if (index == _reviews.length) {
-                                return Center(
-                                  child: TextButton.icon(
-                                    onPressed: _loading ? null : _loadMore,
-                                    icon: _loading
-                                        ? const SizedBox(
-                                            width: 18,
-                                            height: 18,
-                                            child: CircularProgressIndicator(
-                                              strokeWidth: 2,
-                                            ),
-                                          )
-                                        : const Icon(Icons.expand_more_rounded),
-                                    label: const Text('Carica precedenti'),
-                                  ),
-                                );
-                              }
-                              final data = _reviews[index];
-                              final isMine =
-                                  data['reviewer_user_id'] == myUid;
-                              final canReport = myUid != null &&
-                                  data['id'] is String &&
-                                  !isMine;
-                              return _reviewCard(data, canReport: canReport);
-                            },
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(16, 18, 16, 24),
+                itemCount: _reviews.isEmpty
+                    ? 1
+                    : _reviews.length + (_hasMore || _loading ? 1 : 0),
+                separatorBuilder: (_, _) => const SizedBox(height: 12),
+                itemBuilder: (context, index) {
+                  if (_reviews.isEmpty) {
+                    if (_loading) {
+                      return SizedBox(
+                        height: MediaQuery.sizeOf(context).height * .6,
+                        child: const Center(
+                          child: CircularProgressIndicator(color: _gold),
+                        ),
+                      );
+                    }
+                    if (_error != null) {
+                      return SizedBox(
+                        height: MediaQuery.sizeOf(context).height * .6,
+                        child: Center(
+                          child: AppListState(
+                            title: 'Impossibile caricare le recensioni',
+                            subtitle: 'Controlla la connessione e riprova.',
+                            icon: Icons.cloud_off_outlined,
+                            isError: true,
+                            actionLabel: 'Riprova',
+                            onAction: _loadMore,
                           ),
+                        ),
+                      );
+                    }
+                    return SizedBox(
+                      height: MediaQuery.sizeOf(context).height * .6,
+                      child: const Center(
+                        child: AppListState(
+                          title: 'Ancora nessuna recensione',
+                          icon: Icons.star_outline_rounded,
+                        ),
+                      ),
+                    );
+                  }
+                  if (index == _reviews.length) {
+                    return Center(
+                      child: TextButton.icon(
+                        onPressed: _loading ? null : _loadMore,
+                        icon: _loading
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const Icon(Icons.expand_more_rounded),
+                        label: const Text('Carica precedenti'),
+                      ),
+                    );
+                  }
+                  final data = _reviews[index];
+                  final isMine = data['reviewer_user_id'] == myUid;
+                  final canReport =
+                      myUid != null && data['id'] is String && !isMine;
+                  return _reviewCard(data, canReport: canReport);
+                },
+              ),
             ),
           ),
         ],
