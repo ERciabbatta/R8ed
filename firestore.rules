@@ -85,6 +85,28 @@ service cloud.firestore {
       ]);
     }
 
+    function hasValidPublicDocuments(data) {
+      return !data.keys().hasAny(['public_documents'])
+        || (data.public_documents is map
+          && data.public_documents.keys().hasOnly([
+            'curriculum',
+            'certifications',
+            'company_registration'
+          ])
+          && (!data.public_documents.keys().hasAny(['curriculum'])
+            || (data.public_documents.curriculum is string
+              && data.public_documents.curriculum.size() > 0
+              && data.public_documents.curriculum.size() <= 2048))
+          && (!data.public_documents.keys().hasAny(['certifications'])
+            || (data.public_documents.certifications is string
+              && data.public_documents.certifications.size() > 0
+              && data.public_documents.certifications.size() <= 2048))
+          && (!data.public_documents.keys().hasAny(['company_registration'])
+            || (data.public_documents.company_registration is string
+              && data.public_documents.company_registration.size() > 0
+              && data.public_documents.company_registration.size() <= 2048)));
+    }
+
     match /roles/{roleId} {
        allow read: if true;
        allow write: if false;
@@ -169,9 +191,12 @@ service cloud.firestore {
     match /workers/{uid} {
       // Sono esposti solo documenti che non contengono campi privati.
       allow read: if signedIn() && isPublicProfileData(resource.data);
-      allow create: if isOwner(uid) && isPublicProfileData(request.resource.data);
+      allow create: if isOwner(uid)
+        && isPublicProfileData(request.resource.data)
+        && hasValidPublicDocuments(request.resource.data);
       allow update: if isOwner(uid)
         && isPublicProfileData(request.resource.data)
+        && hasValidPublicDocuments(request.resource.data)
         && !request.resource.data.diff(resource.data).affectedKeys()
           .hasAny(['stars', 'qr_code']);
       allow delete: if isOwner(uid);
@@ -179,9 +204,12 @@ service cloud.firestore {
 
     match /employers/{uid} {
       allow read: if signedIn() && isPublicProfileData(resource.data);
-      allow create: if isOwner(uid) && isPublicProfileData(request.resource.data);
+      allow create: if isOwner(uid)
+        && isPublicProfileData(request.resource.data)
+        && hasValidPublicDocuments(request.resource.data);
       allow update: if isOwner(uid)
         && isPublicProfileData(request.resource.data)
+        && hasValidPublicDocuments(request.resource.data)
         && !request.resource.data.diff(resource.data).affectedKeys()
           .hasAny(['trust_score', 'partner', 'vat_number']);
       allow delete: if isOwner(uid);

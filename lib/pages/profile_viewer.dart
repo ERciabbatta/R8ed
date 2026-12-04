@@ -690,6 +690,9 @@ class EmployerProfileViewer extends StatelessWidget {
                     reviews.length;
                 final isOther =
                     FirebaseAuth.instance.currentUser?.uid != employerId;
+                final publicDocuments =
+                    (employer['public_documents'] as Map<String, dynamic>?) ??
+                    <String, dynamic>{};
                 return _ProfilePage(
                   onRefresh: () async {
                     await Future.wait([
@@ -725,6 +728,10 @@ class EmployerProfileViewer extends StatelessWidget {
                   ],
                   sections: [
                     if (phone.isNotEmpty) _PhoneCard(phone: phone),
+                    _PublicDocumentsSection(
+                      documents: publicDocuments,
+                      isWorker: false,
+                    ),
                     _JobsSection(jobs: jobs),
                     _ReviewsSection(
                       reviews: reviews,
@@ -745,6 +752,101 @@ class EmployerProfileViewer extends StatelessWidget {
           },
         );
       },
+    );
+  }
+}
+
+class _PublicDocumentsSection extends StatelessWidget {
+  const _PublicDocumentsSection({
+    required this.documents,
+    required this.isWorker,
+  });
+
+  final Map<String, dynamic> documents;
+  final bool isWorker;
+
+  @override
+  Widget build(BuildContext context) {
+    final labels = isWorker
+        ? const {
+            'curriculum': 'Curriculum',
+            'certifications': 'Certificazioni',
+          }
+        : const {
+            'company_registration': 'Visura o documento aziendale',
+            'certifications': 'Certificazioni aziendali',
+          };
+    final entries = labels.entries
+        .map((entry) => (entry.value, documents[entry.key]))
+        .where((entry) => entry.$2 is String && (entry.$2 as String).isNotEmpty)
+        .toList();
+    if (entries.isEmpty) return const SizedBox.shrink();
+
+    return _card(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _sectionHeader('Documenti'),
+          const SizedBox(height: 8),
+          for (var i = 0; i < entries.length; i++) ...[
+            _PublicDocumentLink(title: entries[i].$1, url: entries[i].$2 as String),
+            if (i != entries.length - 1)
+              const Divider(height: 1, color: _border),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _PublicDocumentLink extends StatelessWidget {
+  const _PublicDocumentLink({required this.title, required this.url});
+
+  final String title;
+  final String url;
+
+  bool get _isAllowedLink {
+    final uri = Uri.tryParse(url);
+    if (uri == null || uri.scheme != 'https') return false;
+    const hosts = [
+      'drive.google.com',
+      'docs.google.com',
+      'drive.usercontent.google.com',
+      'goo.gl',
+      'forms.gle',
+    ];
+    return hosts.any((host) => uri.host == host || uri.host.endsWith('.$host'));
+  }
+
+  Future<void> _open(BuildContext context) async {
+    final uri = Uri.tryParse(url);
+    if (!_isAllowedLink ||
+        uri == null ||
+        !await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Impossibile aprire il documento.')),
+        );
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_isAllowedLink) return const SizedBox.shrink();
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      leading: const Icon(Icons.description_outlined, color: _navy),
+      title: Text(
+        title,
+        style: GoogleFonts.montserrat(
+          color: _navy,
+          fontWeight: FontWeight.w700,
+          fontSize: 14,
+        ),
+      ),
+      trailing: const Icon(Icons.open_in_new_rounded, color: _grey, size: 20),
+      onTap: () => _open(context),
     );
   }
 }
@@ -871,6 +973,9 @@ class WorkerProfileViewer extends StatelessWidget {
                     FirebaseAuth.instance.currentUser?.uid != workerId;
                 final displayName = name.isEmpty ? 'Worker' : name;
                 final bio = firstText(user, ['bio', 'description']);
+                final publicDocuments =
+                    (user['public_documents'] as Map<String, dynamic>?) ??
+                    <String, dynamic>{};
                 return _ProfilePage(
                   onRefresh: () async {
                     await Future.wait([
@@ -904,6 +1009,10 @@ class WorkerProfileViewer extends StatelessWidget {
                   photoUrl: firstText(user, ['photo_url']),
                   tags: _strings(user, 'tags'),
                   sections: [
+                    _PublicDocumentsSection(
+                      documents: publicDocuments,
+                      isWorker: true,
+                    ),
                     _ServiceCardsSection(
                       cards: cards,
                       workerName: displayName,

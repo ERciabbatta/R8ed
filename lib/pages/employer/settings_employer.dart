@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:r8ed/pages/contacts_details.dart';
+import 'package:r8ed/pages/documents_page.dart';
 import 'package:r8ed/pages/privacy_policy.dart';
 import 'package:r8ed/pages/reset_password.dart';
 import 'package:r8ed/pages/terms_and_condition.dart';
@@ -274,6 +275,8 @@ class SettingsEmployer extends StatelessWidget {
 
     final scaffoldMessenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
+    Object? deletionError;
+    Object? signOutError;
 
     try {
       final uid = FirebaseAuth.instance.currentUser?.uid;
@@ -284,23 +287,26 @@ class SettingsEmployer extends StatelessWidget {
       await FirebaseFunctions.instance
           .httpsCallable('deleteAccount')
           .call();
-
-      try {
-        await FirebaseAuth.instance.signOut();
-      } catch (_) {}
-
-      if (!context.mounted) return;
-
-      navigator.pushNamedAndRemoveUntil(
-        '/',
-            (route) => false,
-      );
     } catch (e) {
-      if (!context.mounted) return;
+      deletionError = e;
+    }
 
+    try {
+      await FirebaseAuth.instance.signOut();
+    } catch (e) {
+      signOutError = e;
+    }
+
+    if (!context.mounted) return;
+    navigator.pushNamedAndRemoveUntil('/', (route) => false);
+    if (deletionError != null || signOutError != null) {
       scaffoldMessenger.showSnackBar(
         SnackBar(
-          content: Text('Errore: $e'),
+          content: Text(
+            deletionError != null
+                ? 'Eliminazione non riuscita: $deletionError'
+                : 'Impossibile chiudere la sessione: $signOutError',
+          ),
           backgroundColor: _red,
         ),
       );
@@ -374,12 +380,14 @@ class SettingsEmployer extends StatelessWidget {
                         ),
                       ),
                       _row(
-                        icon: Icons.home_rounded,
-                        label: 'Indirizzo e residenza',
-                      ),
-                      _row(
                         icon: Icons.description_rounded,
                         label: 'Documenti',
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const DocumentsPage(isWorker: false),
+                          ),
+                        ),
                       ),
                     ]),
                     _sectionTitle('Sicurezza e password'),

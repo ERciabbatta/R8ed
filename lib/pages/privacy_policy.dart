@@ -163,7 +163,7 @@ const _sections = <_Section>[
     _Block.sub('Profili lavoratori'),
     _Block.bullets([
       "Nome e cognome.",
-      "Curriculum vitae tramite collegamento esterno.",
+      "Curriculum e altri documenti professionali tramite collegamenti esterni, visibili agli utenti autenticati che consultano il profilo.",
       "Recensioni ricevute.",
       "Service Card.",
     ]),
@@ -172,6 +172,7 @@ const _sections = <_Section>[
       "Nome dell'azienda.",
       "Posizione della sede.",
       "Partita IVA.",
+      "Documenti aziendali condivisi tramite collegamenti esterni.",
       "Recensioni ricevute.",
     ]),
     _Block.sub('Recensioni'),
@@ -203,9 +204,10 @@ const _sections = <_Section>[
   ]),
   _Section('9. Curriculum vitae e servizi esterni', [
     _Block.p("R8ed consente ai lavoratori di inserire un collegamento al proprio curriculum vitae."),
+    _Block.p("Il collegamento al curriculum e agli altri documenti aggiunti è mostrato agli utenti autenticati che consultano il profilo. L'utente deve aggiungere solo documenti che desidera condividere con tali utenti."),
     _Block.p("Il documento originale può essere ospitato su piattaforme esterne, quali servizi di archiviazione o reti professionali."),
     _Block.p("R8ed memorizza il collegamento fornito dall'utente e non assume il controllo dei trattamenti effettuati dai fornitori esterni."),
-    _Block.p("L'utente è responsabile delle impostazioni di condivisione del documento e deve assicurarsi che il collegamento sia accessibile esclusivamente ai soggetti ai quali intende renderlo disponibile."),
+    _Block.p("L'utente deve verificare le impostazioni di accesso applicate dal servizio esterno: i collegamenti configurati come accessibili a chiunque potrebbero consentire l'apertura del documento anche al di fuori della piattaforma."),
     _Block.p("I fornitori esterni applicano le proprie informative privacy e condizioni di utilizzo."),
   ]),
   _Section('10. Crittografia e sicurezza delle comunicazioni', [

@@ -700,10 +700,24 @@ class ProfileWorker extends StatelessWidget {
     if (uid == null) return;
     final messenger = ScaffoldMessenger.of(context);
     try {
-      await FirebaseFirestore.instance.collection('private_workers').doc(uid).set({
-        'cv_url': url,
-        'cv_updated_at': FieldValue.serverTimestamp(),
-      }, SetOptions(merge: true));
+      final db = FirebaseFirestore.instance;
+      final batch = db.batch();
+      batch.set(
+        db.collection('private_workers').doc(uid),
+        {
+          'cv_url': url,
+          'cv_updated_at': FieldValue.serverTimestamp(),
+        },
+        SetOptions(merge: true),
+      );
+      batch.set(
+        db.collection('workers').doc(uid),
+        {
+          'public_documents': {'curriculum': url},
+        },
+        SetOptions(merge: true),
+      );
+      await batch.commit();
       messenger.showSnackBar(
         const SnackBar(content: Text('Link curriculum salvato')),
       );
@@ -717,10 +731,23 @@ class ProfileWorker extends StatelessWidget {
     if (uid == null) return;
     final messenger = ScaffoldMessenger.of(context);
     try {
-      await FirebaseFirestore.instance.collection('private_workers').doc(uid).update({
-        'cv_url': FieldValue.delete(),
-        'cv_updated_at': FieldValue.delete(),
-      });
+      final db = FirebaseFirestore.instance;
+      final batch = db.batch();
+      batch.update(
+        db.collection('private_workers').doc(uid),
+        {
+          'cv_url': FieldValue.delete(),
+          'cv_updated_at': FieldValue.delete(),
+        },
+      );
+      batch.update(
+        db.collection('workers').doc(uid),
+        {
+          FieldPath(['public_documents', 'curriculum']):
+              FieldValue.delete(),
+        },
+      );
+      await batch.commit();
       messenger.showSnackBar(
         const SnackBar(content: Text('Curriculum rimosso')),
       );
