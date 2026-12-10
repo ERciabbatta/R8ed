@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:r8ed/pages/contacts_details.dart';
 import 'package:r8ed/pages/documents_page.dart';
+import 'package:r8ed/pages/notification_preferences_page.dart';
 import 'package:r8ed/pages/privacy_policy.dart';
 import 'package:r8ed/pages/reset_password.dart';
 import 'package:r8ed/pages/terms_and_condition.dart';
@@ -364,6 +365,14 @@ class SettingsWorker extends StatelessWidget {
                       _row(
                         icon: Icons.notifications_rounded,
                         label: 'Preferenze notifiche',
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const NotificationPreferencesPage(
+                              isWorker: true,
+                            ),
+                          ),
+                        ),
                       ),
                     ]),
                     _sectionTitle('Privacy'),

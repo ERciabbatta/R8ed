@@ -165,6 +165,22 @@ async function pushToUser(uid, notification, data) {
   const db = admin.firestore();
   const privateUserRef = db.doc(`private_users/${uid}`);
   const privateUser = await privateUserRef.get();
+  const preferences = privateUser.get("notification_preferences") || {};
+  if (preferences.push_enabled === false) return;
+  const categoryByType = {
+    match: "match",
+    new_application: "jobs",
+    proposal_accepted: "jobs",
+    proposal_rejected: "jobs",
+    checkin: "jobs",
+    opportunity: "jobs",
+    review: "reviews",
+    document: "system",
+    system: "system",
+    message: "messages",
+  };
+  const category = categoryByType[data.type];
+  if (category && preferences[category] === false) return;
   const tokens = privateUser.get("fcm_tokens") || [];
   if (tokens.length === 0) return;
 
